@@ -96,6 +96,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       return;
     }
     setState(() => _busy = true);
+    var saved = false;
     try {
       await _repository.save(subject.id, {
         for (final entry in changed.entries) entry.key.studentNumber: entry.value,
@@ -105,10 +106,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         entry.key.saved = entry.value;
       }
       _say('Saved.');
+      saved = true;
     } on AppFailure catch (e) {
       if (mounted) _say(e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+    // Leave once the screen is no longer busy, or the exit guard blocks it.
+    if (saved) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).maybePop();
+      });
     }
   }
 

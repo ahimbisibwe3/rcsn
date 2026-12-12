@@ -70,6 +70,9 @@ extension _StudentNumberFormatActions on _StudentNumberFormatScreenState {
       _saved = formats;
       _note = 'Saved.';
     });
+    if (mounted && _error == null && _note == 'Saved.') {
+      Navigator.of(context).maybePop();
+    }
   }
 
   Future<void> _delete() async {

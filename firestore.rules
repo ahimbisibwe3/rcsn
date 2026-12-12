@@ -3323,9 +3323,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // --- profiles/{uid}: staff and tutor photos. Each writes only their own;
-    // Principal level may remove a photo. Directors' photos stay in
-    // director_profiles. ---
+    // --- profiles/{uid}: staff and tutor photos. Each writes only their own,
+    // and only the owner can remove their own photo. Directors' photos stay
+    // in director_profiles. ---
 
     match /profiles/{uid} {
       function profileOk() {
@@ -3335,14 +3335,6 @@ service cloud.firestore {
           && d.phone is string && d.phone.size() <= 60
           && (!('photo' in d) || (d.photo is bytes && d.photo.size() <= 204800))
           && d.updatedAt == request.time;
-      }
-
-      /// Only the photo goes; nothing else changes but the time.
-      function removesPhoto() {
-        return !('photo' in request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['photo', 'updatedAt'])
-          && request.resource.data.updatedAt == request.time;
       }
 
       // The Registrar reads tutors' photos only.
@@ -3357,17 +3349,15 @@ service cloud.firestore {
         && (isActiveStaffRecord() || isActiveTutor())
         && profileOk();
       allow update: if request.auth != null
-        && ((request.auth.uid == uid
-             && (isActiveStaffRecord() || isActiveTutor())
-             && profileOk())
-            || (isPrincipalLevel() && removesPhoto()));
+        && request.auth.uid == uid
+        && (isActiveStaffRecord() || isActiveTutor())
+        && profileOk();
       allow delete: if false;
     }
 
     // --- student_profiles/{studentKey}: the student's own daily photo. Set
-    // only by the linked account in a PIN session, live at once. The Registrar
-    // or Principal level can take one down. The official photo is in
-    // student_bio. ---
+    // only by the linked account in a PIN session, live at once. Nobody else
+    // can change or remove it. The official photo is in student_bio. ---
 
     match /student_profiles/{key} {
       function ownPhotoOk() {
@@ -3377,21 +3367,10 @@ service cloud.firestore {
           && d.updatedAt == request.time;
       }
 
-      /// The photo goes, and the student is told to send another.
-      function takenDown() {
-        let d = request.resource.data;
-        return !('photo' in d)
-          && d.removed == true
-          && d.diff(resource.data).affectedKeys()
-               .hasOnly(['photo', 'removed', 'updatedAt'])
-          && d.updatedAt == request.time;
-      }
-
       allow get: if studentLinked(key) || isRegistrarDuty() || isPrincipalLevel();
       allow list: if false;
       allow create: if studentLinked(key) && ownPhotoOk();
-      allow update: if (studentLinked(key) && ownPhotoOk())
-        || ((isRegistrar() || isPrincipalLevel()) && takenDown());
+      allow update: if studentLinked(key) && ownPhotoOk();
       allow delete: if false;
     }
 

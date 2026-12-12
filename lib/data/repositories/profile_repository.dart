@@ -82,15 +82,6 @@ class ProfileRepository {
         _changed();
       });
 
-  /// Principal level: takes an unsuitable photo down.
-  Future<void> removePhoto(String uid) => _guard(() async {
-        await _db.collection('profiles').doc(uid).update({
-          'photo': FieldValue.delete(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-        _changed();
-      });
-
   /// Call after a photo was saved somewhere else (the Director profile).
   static void refresh() => _changed();
 

@@ -70,15 +70,6 @@ class StudentPhotoRepository {
         }),
       );
 
-  /// Registrar or Principal level: takes an unsuitable photo down.
-  Future<void> takeDown(String key) => _write(
-        () => _doc(key).update({
-          'photo': FieldValue.delete(),
-          'removed': true,
-          'updatedAt': FieldValue.serverTimestamp(),
-        }),
-      );
-
   Future<void> _write(Future<void> Function() action) async {
     await ConnectivityGuard.requireOnline();
     try {

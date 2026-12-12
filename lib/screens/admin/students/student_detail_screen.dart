@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/academic_structure.dart';
 import '../../../core/constants/user_role.dart';
-import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/student_number.dart';
@@ -26,7 +25,6 @@ import '../../../data/repositories/student_repository.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../widgets/attendance/attendance_list.dart';
 import '../../../widgets/coursework/coursework_list.dart';
-import '../../../data/repositories/student_photo_repository.dart';
 import '../../../widgets/profile/student_avatar.dart';
 import '../../registrar/bio/official_photo.dart';
 import 'student_account_section.dart';
@@ -85,12 +83,6 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               ),
             ],
           ),
-          if (StaffAccess.of(context).isRegistrar ||
-              StaffAccess.of(context).isPrincipalLevel)
-            RemoveStudentPhotoButton(
-              studentKey: _bioKey,
-              onPressed: _removePhoto,
-            ),
           _heading('Admission'),
           _row('Student number', _student.studentNumber),
           _row(

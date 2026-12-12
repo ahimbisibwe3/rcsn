@@ -35,32 +35,3 @@ class StudentAvatar extends StatelessWidget {
         ),
       );
 }
-
-/// Shown only while the student has a photo.
-class RemoveStudentPhotoButton extends StatelessWidget {
-  final String studentKey;
-  final VoidCallback onPressed;
-
-  const RemoveStudentPhotoButton({
-    super.key,
-    required this.studentKey,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-        valueListenable: ProfileRepository.changes,
-        builder: (_, __, ___) => FutureBuilder<Uint8List?>(
-          future: StudentPhotoRepository().photoOf(studentKey),
-          builder: (_, snapshot) => snapshot.data == null
-              ? const SizedBox.shrink()
-              : Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: onPressed,
-                    child: const Text('Remove photo'),
-                  ),
-                ),
-        ),
-      );
-}

@@ -1,0 +1,208 @@
+    // --- UHPAB sittings --- The attempts ledger: one entry per UHPAB sitting
+    // of one paper, under the person's ID, so it follows the person when a
+    // pushback or a return from leave gives a new student number. An entry
+    // is a pass, a fail or a missed paper. A pass or fail uses an attempt (it
+    // carries `attempt`, 1 or more) and a mark; a missed paper uses none and
+    // has neither. The entry's ID is `<subjectId>_<sitting>`, where `sitting`
+    // counts this paper's entries from 1. Only the Registrar writes. A mark can
+    // be corrected (pass or fail only); entries are never deleted. Publishing
+    // an entry (`published`) is the Registrar's alone. The
+    // Registrar, assistants and Principal read; students do not.
+    match /uhpab_attempts/{personId}/sittings/{entryId} {
+      function sittingKeysOk(d) {
+        return d.keys().hasOnly(['personId', 'studentNumber', 'subjectId', 'subjectName',
+                 'year', 'semester', 'sitting', 'sittingYear',
+                 'sittingSemester', 'outcome', 'mark', 'attempt',
+                 'published', 'corrected', 'updatedBy', 'updatedAt'])
+          && d.keys().hasAll(['personId', 'studentNumber', 'subjectId', 'subjectName',
+                 'year', 'semester', 'sitting', 'sittingYear',
+                 'sittingSemester', 'outcome', 'updatedBy', 'updatedAt']);
+      }
+
+      function sittingShapeOk(d) {
+        return d.personId is string && d.personId == personId
+          && d.studentNumber is string
+          && d.studentNumber.size() >= 3 && d.studentNumber.size() <= 30
+          && d.subjectId is string
+          && d.subjectId.size() >= 1 && d.subjectId.size() <= 100
+          && d.subjectName is string
+          && d.subjectName.size() >= 1 && d.subjectName.size() <= 150
+          && d.year is int && d.year >= 1 && d.year <= 9
+          && d.semester is int && d.semester >= 1 && d.semester <= 9
+          && d.sitting is int && d.sitting >= 1 && d.sitting <= 99
+          && d.sittingYear is int && d.sittingYear >= 1 && d.sittingYear <= 9
+          && d.sittingSemester is int
+          && d.sittingSemester >= 1 && d.sittingSemester <= 9
+          && entryId == d.subjectId + '_' + string(d.sitting);
+      }
+
+      // Missed: no mark, no attempt. Pass or fail: a mark out of 100 and an
+      // attempt; 50 and above is a pass, as in the app.
+      function sittingOutcomeOk(d) {
+        return (d.outcome == 'missed'
+                  && !d.keys().hasAny(['mark', 'attempt']))
+          || (d.outcome in ['pass', 'fail']
+                  && d.keys().hasAll(['mark', 'attempt'])
+                  && d.mark is number && d.mark >= 0 && d.mark <= 100
+                  && d.attempt is int && d.attempt >= 1 && d.attempt <= 9
+                  && ((d.outcome == 'pass') == (d.mark >= 50)));
+      }
+
+      allow read: if isRegistrarDuty() || isPrincipalLevel();
+
+      allow create: if isRegistrarWriter()
+        && exists(/databases/$(database)/documents/students/$(personId))
+        && sittingKeysOk(request.resource.data)
+        && sittingShapeOk(request.resource.data)
+        && sittingOutcomeOk(request.resource.data)
+        && request.resource.data.get('published', false) is bool
+        && (request.resource.data.get('published', false) == false
+            || isRegistrarWriter())
+        && !('corrected' in request.resource.data)
+        && isFeeStamp();
+
+      // A mark's correction: the paper, the sitting and the attempt stay.
+      // Once the entry is published a correction must say so (`corrected`),
+      // and the flag stays: it is flagged, never undone silently.
+      function isCorrection() {
+        let d = request.resource.data;
+        return isRegistrarWriter()
+          && d.diff(resource.data).affectedKeys()
+               .hasOnly(['outcome', 'mark', 'corrected', 'updatedBy',
+                         'updatedAt'])
+          && resource.data.outcome in ['pass', 'fail']
+          && d.outcome in ['pass', 'fail']
+          && sittingOutcomeOk(d)
+          && d.get('corrected', false)
+               == (resource.data.get('published', false) == true
+                   || resource.data.get('corrected', false) == true)
+          && isFeeStamp();
+      }
+
+      // Publishing is the Registrar's alone and final: an entry is published
+      // once and never taken back.
+      function isPublishing() {
+        return isRegistrarWriter()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['published', 'updatedBy', 'updatedAt'])
+          && request.resource.data.published == true
+          && resource.data.get('published', false) != true
+          && isFeeStamp();
+      }
+
+      allow update: if isCorrection() || isPublishing();
+
+      allow delete: if false;
+    }
+
+    // The papers UHPAB registered the student for in one semester, under the
+    // student number, with the semester named by its start date in the
+    // calendar. One per semester and kept, because results come back after the
+    // next semester has begun and a registered paper with no result is missed.
+    // The Registrar ticks the papers from a pre-filled list; saving replaces
+    // that semester's registration. The Registrar writes, and so does an
+    // assistant while Auto-verify is on (otherwise the assistant proposes and
+    // the Registrar approves). The Registrar, assistants and Principal read.
+    match /uhpab_registration/{key}/semesters/{semesterKey} {
+      allow read: if isRegistrarDuty() || isPrincipalLevel();
+
+      allow create, update: if isRegistrarWriter()
+        && request.resource.data.keys().hasOnly(['studentNumber',
+             'semesterKey', 'sittingYear', 'sittingSemester', 'papers',
+             'updatedBy', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['studentNumber',
+             'semesterKey', 'sittingYear', 'sittingSemester', 'papers',
+             'updatedBy', 'updatedAt'])
+        && request.resource.data.studentNumber is string
+        && request.resource.data.studentNumber.size() >= 3
+        && request.resource.data.studentNumber.size() <= 30
+        && request.resource.data.semesterKey == semesterKey
+        && semesterKey.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.sittingYear is int
+        && request.resource.data.sittingYear >= 1
+        && request.resource.data.sittingYear <= 9
+        && request.resource.data.sittingSemester is int
+        && request.resource.data.sittingSemester >= 1
+        && request.resource.data.sittingSemester <= 9
+        && request.resource.data.papers is map
+        && request.resource.data.papers.size() <= 40
+        && isFeeStamp();
+
+      allow delete: if false;
+    }
+
+    // An automatic change made when results were published, with its reason:
+    // a paper made missed, a pushback, a termination, a completed course or a
+    // retake. Written once by the Registrar and never edited or deleted. The
+    // Registrar, assistants and Principal read.
+    match /lifecycle_log/{logId} {
+      allow read: if isRegistrarDuty() || isPrincipalLevel();
+
+      allow create: if isRegistrarWriter()
+        && request.resource.data.keys().hasOnly(['kind', 'personId',
+             'studentNumber', 'studentName', 'semesterKey', 'reason',
+             'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasAll(['kind', 'personId',
+             'studentNumber', 'studentName', 'semesterKey', 'reason',
+             'createdBy', 'createdAt'])
+        && request.resource.data.kind in ['missed', 'pushback', 'termination',
+             'completed', 'retake']
+        && request.resource.data.personId is string
+        && request.resource.data.personId.size() >= 1
+        && request.resource.data.personId.size() <= 100
+        && request.resource.data.studentNumber is string
+        && request.resource.data.studentNumber.size() >= 3
+        && request.resource.data.studentNumber.size() <= 30
+        && request.resource.data.studentName is string
+        && request.resource.data.studentName.size() >= 1
+        && request.resource.data.studentName.size() <= 150
+        && request.resource.data.semesterKey is string
+        && request.resource.data.semesterKey.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 1
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // The record that results were published: the Registrar's confirmation
+    // that the marks were verified, with what it changed. Written once by the
+    // Registrar and never edited or deleted. The Registrar, assistants and
+    // Principal read.
+    match /uhpab_publishes/{publishId} {
+      function countOk(n) {
+        return n is int && n >= 0 && n <= 100000;
+      }
+
+      allow read: if isRegistrarDuty() || isPrincipalLevel();
+
+      allow create: if isRegistrarWriter()
+        && request.resource.data.keys().hasOnly(['semesterKey', 'verified',
+             'headline', 'students', 'pushbacks', 'terminations', 'completed',
+             'retakeStudents', 'retakePapers', 'missedPapers', 'publishedBy',
+             'publishedAt'])
+        && request.resource.data.keys().hasAll(['semesterKey', 'verified',
+             'headline', 'students', 'pushbacks', 'terminations', 'completed',
+             'retakeStudents', 'retakePapers', 'missedPapers', 'publishedBy',
+             'publishedAt'])
+        && request.resource.data.semesterKey is string
+        && request.resource.data.semesterKey.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.verified == true
+        && request.resource.data.headline is string
+        && request.resource.data.headline.size() >= 1
+        && request.resource.data.headline.size() <= 300
+        && countOk(request.resource.data.students)
+        && countOk(request.resource.data.pushbacks)
+        && countOk(request.resource.data.terminations)
+        && countOk(request.resource.data.completed)
+        && countOk(request.resource.data.retakeStudents)
+        && countOk(request.resource.data.retakePapers)
+        && countOk(request.resource.data.missedPapers)
+        && request.resource.data.publishedBy == request.auth.uid
+        && request.resource.data.publishedAt == request.time;
+
+      allow update, delete: if false;
+    }
+

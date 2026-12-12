@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "451785158608",
+    "project_id": "rcsn-app",
+    "storage_bucket": "rcsn-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:451785158608:android:d4fd170abad49c7ca9d3d5",
+        "android_client_info": {
+          "package_name": "com.school.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "451785158608-0o8etcu720mu3tbkskubmprjqnepv27u.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPjOVpEoRUz27nLvViIe3u4XhKv26Hke8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "451785158608-0o8etcu720mu3tbkskubmprjqnepv27u.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "451785158608-ussps017tct1hv81mdh7vb89lvqs20hu.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.school.app",
+                "app_store_id": "2026"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

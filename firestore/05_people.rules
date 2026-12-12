@@ -1,0 +1,237 @@
+    // --- admins: retired, locked ---
+
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+
+    // --- tutors ---
+
+    match /tutors/{tutorId} {
+      // A tutor reads their own profile; active staff read them all.
+      allow read: if request.auth != null
+        && (request.auth.uid == tutorId || isActiveStaffRecord());
+
+      // Self-registration only: own uid, status 'pending'. Only the Principal
+      // or Deputy approves or rejects, before the tutor can do anything. The
+      // phone is for them to call and confirm who it is.
+      allow create: if request.auth != null
+        && setupDone()
+        && registrationOpen()
+        && request.auth.uid == tutorId
+        && isStaffKind()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && (!('phone' in request.resource.data)
+            || (request.resource.data.phone is string
+                && request.resource.data.phone.size() <= 15));
+
+      // Updates: resign; approve a pending tutor (Principal level only);
+      // suspend/reactivate (Registrar, Principal level or any Director);
+      // terminate or reinstate (the Leading Director only).
+      allow update: if request.auth != null
+        && (
+          (isPrincipalWriter()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'active'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status']))
+          ||
+          (request.auth.uid == tutorId
+            && resource.data.status == 'active'
+            && request.resource.data.status == 'terminated'
+            && request.resource.data.terminationReason == 'resigned'
+            && isTerminationStamp()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'terminatedAt', 'terminatedBy',
+                           'terminationReason', 'terminationNote']))
+          || ((isRegistrarWriter() || isPrincipalWriter() || isDirector())
+            && resource.data.status in ['active', 'suspended']
+            && request.resource.data.status in ['active', 'suspended']
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status']))
+          || (isLeadingDirector()
+            && resource.data.status in ['active', 'suspended']
+            && request.resource.data.status == 'terminated'
+            && isTerminationStamp()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'terminatedAt', 'terminatedBy',
+                           'terminationReason', 'terminationNote']))
+          || (isLeadingDirector()
+            && resource.data.status == 'terminated'
+            && isReinstatement()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'terminatedAt', 'terminatedBy',
+                           'terminationReason', 'terminationNote',
+                           'reinstatedAt', 'reinstatedBy',
+                           'auditReviewedAt', 'auditReviewedBy',
+                           'auditNote']))
+          // The Registrar (or an assistant) signs off the audit of a departed
+          // tutor's work.
+          || (isRegistrarWriter()
+            && resource.data.status == 'terminated'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['auditReviewedAt', 'auditReviewedBy', 'auditNote'])
+            && request.resource.data.auditReviewedAt == request.time
+            && request.resource.data.auditReviewedBy == request.auth.uid
+            && (!('auditNote' in request.resource.data)
+                || (request.resource.data.auditNote is string
+                    && request.resource.data.auditNote.size() <= 500)))
+        );
+
+      // Delete a terminated tutor (Principal level; files stay), or reject a
+      // pending registration (Principal level).
+      allow delete: if isPrincipalWriter()
+        && resource.data.status in ['terminated', 'pending'];
+    }
+
+    // --- tutor_assignments --- IDs must be `{tutorId}_{subjectId}` (never auto
+    // IDs) so isAssignedToSubject() works.
+
+    match /tutor_assignments/{assignmentId} {
+      // A tutor reads their own assignments (by id for one document, by the
+      // tutorId field for a query); active staff read them all.
+      allow read: if request.auth != null
+        && (assignmentId.matches(request.auth.uid + '_.*')
+            || resource.data.tutorId == request.auth.uid
+            || isActiveStaffRecord());
+
+      // Registrar or an assistant; ID must match the fields.
+      allow create: if isRegistrarWriter()
+        && request.resource.data.tutorId is string
+        && request.resource.data.subjectId is string
+        && assignmentId == request.resource.data.tutorId + '_' + request.resource.data.subjectId
+        // Optional topics, each listed on the subject; none = whole subject.
+        && (!('topics' in request.resource.data)
+            || topicsInSubject(request.resource.data.subjectId,
+                               request.resource.data.topics));
+
+      // Registrar or an assistant.
+      allow update: if isRegistrarWriter()
+        && (!('topics' in request.resource.data)
+            || topicsInSubject(resource.data.subjectId,
+                               request.resource.data.topics));
+
+      // Registrar or an assistant; Principal level only for a tutor being or
+      // already terminated.
+      // A reinstated tutor starts fresh: the Leading Director's reinstatement
+      // clears the old assignments in the same batch.
+      allow delete: if isRegistrarWriter()
+        || (isLeadingDirector()
+          && get(/databases/$(database)/documents/tutors/$(resource.data.tutorId))
+               .data.status == 'terminated'
+          && getAfter(/databases/$(database)/documents/tutors/$(resource.data.tutorId))
+               .data.status == 'active')
+        || (isPrincipalWriter()
+          && getAfter(/databases/$(database)/documents/tutors/$(resource.data.tutorId))
+               .data.status == 'terminated')
+        || (isPrincipalWriter()
+          && get(/databases/$(database)/documents/tutors/$(resource.data.tutorId))
+               .data.status == 'terminated'
+          && getAfter(/databases/$(database)/documents/tutors/$(resource.data.tutorId))
+               .data.status == 'active');
+    }
+
+    // --- students ---
+
+    match /students/{studentId} {
+      // Staff, or the student's own linked account with a live PIN session.
+      // Only staff may list or search the collection. Holds no fee data.
+      allow get: if isStaff() || studentLinkedToId(studentId);
+      allow list: if isStaff();
+
+      // Admission is the Registrar's (or an assistant's while Auto-verify is
+      // on), to an open intake, or a re-entry of a held student into any
+      // existing intake.
+      allow create: if isRegistrarWriter()
+        && request.resource.data.studentNumber is string
+        && request.resource.data.name is string
+        && isStudentStatus(request.resource.data.get('status', 'active'))
+        && request.resource.data.get('intake', null) is string
+        && (reentryOk(studentId)
+            || (intakeAdmitting(request.resource.data.intake)
+                && !('reentryOf' in request.resource.data)
+                && !('movedTo' in request.resource.data)
+                && !('movedToId' in request.resource.data)))
+        && personLinkOk(studentId)
+        && numberReservedFor(studentId)
+        && studentDetailsOk();
+
+      // Registrar only, except that the Registrar's assistants (the
+      // secretary) type the set and the UHPAB NSIN and nothing else. The
+      // Worker moves students up each semester with the service account (it
+      // bypasses these rules).
+      //
+      // A record closed by a re-entry (it has `movedTo`) is frozen. `movedTo`
+      // is set only by closing a held record for a re-entry, and `reentryOf`
+      // never changes after the record is made.
+      //
+      // The student number never changes: student_numbers points at it.
+      allow update: if resource.data.get('movedTo', null) == null
+        && request.resource.data.studentNumber == resource.data.studentNumber
+        && request.resource.data.get('reentryOf', null)
+             == resource.data.get('reentryOf', null)
+        && ((request.resource.data.get('movedTo', null) == null
+             && request.resource.data.get('movedToId', null) == null)
+            || closesForReentry(studentId))
+        && ((isRegistrar()
+          && studentStatusAllowed()
+          && personUnchanged()
+          && studentDetailsOk())
+        // An assistant's re-entry closes the held record, and only that.
+        || (isRegistrarWriter()
+          && closesForReentry(studentId)
+          && personUnchanged()
+          && studentDetailsOk())
+        // Publishing results moves an enrolled student on, to one of the
+        // statuses publishing gives, and changes only that. It comes after the
+        // re-entry and tests the changed keys first, which keeps a re-entry
+        // under the limit on expressions per request.
+        || (request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status'])
+          && resource.data.get('status', 'active')
+               in ['active', 'pushedBack', 'retake']
+          && request.resource.data.status
+               in ['pushedBack', 'courseTerminated', 'completedCourse', 'retake']
+          && isRegistrarWriter())
+        // An assistant sets a student's status, with the details that status
+        // needs, and changes nothing else. After the clauses above, so it
+        // costs nothing for them.
+        || (request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'transferLetter', 'leaveReason',
+                         'leaveSemesters'])
+          && studentStatusAllowed()
+          && isRegistrarWriter()
+          && studentDetailsOk())
+        || (isRegistrarDuty()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['setNumber', 'uhpabNsin'])
+          && studentDetailsOk()));
+
+      // Never deleted: the Registrar sets the status to 'archived' instead.
+      allow delete: if false;
+    }
+
+    // --- student numbers ---
+
+    // One document per student number: the way from a number to its record and
+    // the reservation that keeps numbers unique. Created in the same batch as
+    // the student record it points at, and never changed or deleted. A number
+    // that is taken cannot be created again, so a duplicate admission fails.
+    // Read by staff and by the student whose account is tied to the number.
+    match /student_numbers/{key} {
+      allow get: if isStaff() || studentLinked(key);
+      allow list: if isStaff();
+
+      allow create: if isRegistrarWriter()
+        && request.resource.data.keys().hasOnly(['studentNumber', 'studentId'])
+        && request.resource.data.studentNumber is string
+        && request.resource.data.studentId is string
+        && key == studentNumberKey(request.resource.data.studentNumber)
+        && existsAfter(/databases/$(database)/documents/students/$(request.resource.data.studentId))
+        && getAfter(/databases/$(database)/documents/students/$(request.resource.data.studentId))
+             .data.studentNumber == request.resource.data.studentNumber;
+
+      allow update, delete: if false;
+    }
+

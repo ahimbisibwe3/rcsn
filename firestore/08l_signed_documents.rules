@@ -1,0 +1,231 @@
+    // --- signed_documents (Plan 1, phase 5) --- Result slips and transcripts
+    // that are stored so they can be signed. The Registrar's side prepares,
+    // edits, signs and releases; the chosen signer (Principal or Deputy)
+    // signs or returns. Signatures are the signer's own name, position,
+    // initials and date (type `typed` for now, `drawn` later), taken from
+    // their own account: nobody signs for someone else. The preparer's typed
+    // stamp is on every document; the Registrar's verification mark is added
+    // when the Registrar signs a document someone else prepared. Auto-verify
+    // has no part in any of it. A released document never changes.
+    match /signed_documents/{docId} {
+      function sdOld() { return resource.data; }
+      function sdNew() { return request.resource.data; }
+      function sdChanged() {
+        return sdNew().diff(sdOld()).affectedKeys();
+      }
+      function staffName(uid) {
+        return get(staffPath(uid)).data.name;
+      }
+      function isPrincipalLevelUid(uid) {
+        return exists(staffPath(uid))
+          && get(staffPath(uid)).data.status == 'active'
+          && get(staffPath(uid)).data.role in ['principal', 'deputyPrincipal'];
+      }
+      function sigOk(sig) {
+        return sig is map
+          && sig.keys().hasOnly(['uid', 'name', 'position', 'initials', 'type',
+                                 'signedAt'])
+          && sig.keys().hasAll(['uid', 'name', 'position', 'initials', 'type',
+                                'signedAt'])
+          && sig.uid == request.auth.uid
+          && sig.name is string && sig.name == staffName(request.auth.uid)
+          && sig.position is string && sig.position.size() >= 1
+          && sig.position.size() <= 100
+          && sig.initials is string && sig.initials.size() >= 1
+          && sig.initials.size() <= 6
+          // Only typed signatures exist yet; `drawn` is added with them.
+          && sig.type == 'typed'
+          // A server timestamp cannot be written inside an array, so the app
+          // sends its own clock. Accept it only close to the server's time:
+          // up to a day behind (a slow phone), a few minutes ahead.
+          && sig.signedAt is timestamp
+          && sig.signedAt <= request.time + duration.value(10, 'm')
+          && sig.signedAt >= request.time - duration.value(1, 'd');
+      }
+      /// The caller's own stamp: [key] is `type` (a preparer's typed
+      /// signature) or `mark` (a boss's verification), with its value.
+      function stampOk(s, key, value) {
+        return s is map
+          && s.keys().hasOnly(['uid', 'name', 'position', 'initials', key, 'at'])
+          && s.keys().hasAll(['uid', 'name', 'position', 'initials', key, 'at'])
+          && s.uid == request.auth.uid
+          && s.name is string && s.name == staffName(request.auth.uid)
+          && s.position is string && s.position.size() >= 1
+          && s.position.size() <= 100
+          && s.initials is string && s.initials.size() >= 1
+          && s.initials.size() <= 6
+          && s[key] == value
+          && s.at == request.time;
+      }
+      function preparedOk() {
+        return stampOk(sdNew().preparedBy, 'type', 'typed');
+      }
+      /// Prepared by someone else than the signer: the Registrar's signature
+      /// then carries the Registrar's verification mark. A document with no
+      /// preparer (kept before stamps) or prepared by the signer gets none.
+      function verificationOk() {
+        let prepared = sdOld().get('preparedBy', null);
+        let needsMark = prepared != null && prepared.uid != request.auth.uid;
+        return needsMark
+          ? ('verifiedBy' in sdChanged())
+              && stampOk(sdNew().verifiedBy, 'mark', 'verified')
+          : !('verifiedBy' in sdChanged());
+      }
+
+      /// One signature added to the end; the earlier ones untouched, and none
+      /// by the caller already.
+      function addsMySignature() {
+        let before = sdOld().signatures;
+        let after = sdNew().signatures;
+        // At most two signatures, so "the earlier ones untouched" is just
+        // the first one still being the same. No list slicing: an empty
+        // slice made the rule fail on the very first signature.
+        return before is list
+          && after is list
+          && after.size() == before.size() + 1
+          && after.size() <= 2
+          && (before.size() == 0 || after[0] == before[0])
+          && sigOk(after[before.size()])
+          && (before.size() == 0 || before[0].uid != request.auth.uid);
+      }
+      function notReleased() {
+        return sdOld().status != 'released';
+      }
+      /// The chosen signer has not signed yet (only the caller's own
+      /// signature, or none, is on the document).
+      function signerNotSigned() {
+        return sdOld().signatures.size() == 0
+          || (sdOld().signatures.size() == 1
+              && sdOld().signatures[0].uid == request.auth.uid);
+      }
+      function isFullySigned() {
+        let s = sdOld().signatures;
+        return (sdOld().signerUid == null
+                && s.size() == 1 && s[0].uid == request.auth.uid)
+          || (sdOld().signerUid != null && s.size() == 2
+              && ((s[0].uid == request.auth.uid && s[1].uid == sdOld().signerUid)
+                  || (s[0].uid == sdOld().signerUid
+                      && s[1].uid == request.auth.uid)));
+      }
+
+      function isNewDocument() {
+        let d = sdNew();
+        return d.keys().hasOnly(['kind', 'studentNumber', 'studentName',
+                                 'title', 'content', 'status', 'createdBy',
+                                 'createdByName', 'signerUid', 'signerName',
+                                 'signatures', 'returnReason', 'createdAt',
+                                 'updatedAt', 'releasedAt', 'preparedBy'])
+          && d.keys().hasAll(['kind', 'studentNumber', 'studentName', 'title',
+                              'content', 'status', 'createdBy', 'signerUid',
+                              'signatures', 'createdAt', 'updatedAt',
+                              'preparedBy'])
+          && d.kind in ['result_slip', 'transcript']
+          && d.studentNumber is string && d.studentNumber.size() <= 40
+          && d.studentName is string && d.studentName.size() <= 200
+          && d.title is string && d.title.size() <= 200
+          && d.content is string && d.content.size() <= 200000
+          && d.status == 'draft'
+          && d.createdBy == request.auth.uid
+          && preparedOk()
+          && d.signerUid == null
+          && d.signatures == []
+          && (!('returnReason' in d) || d.returnReason == null)
+          && (!('releasedAt' in d) || d.releasedAt == null)
+          && d.createdAt == request.time
+          && d.updatedAt == request.time;
+      }
+
+      /// New wording. Clears every signature, and sends it to the chosen
+      /// signer again if there is one.
+      function isEdit() {
+        let d = sdNew();
+        return notReleased()
+          && sdChanged().hasOnly(['title', 'content', 'status', 'signatures',
+                                  'preparedBy', 'verifiedBy', 'returnReason',
+                                  'updatedAt'])
+          && d.title is string && d.title.size() <= 200
+          && d.content is string && d.content.size() <= 200000
+          && d.signatures == []
+          && preparedOk()
+          && d.verifiedBy == null
+          && d.returnReason == null
+          && d.status == (sdOld().signerUid == null ? 'draft'
+                                                    : 'awaiting_signature')
+          && d.updatedAt == request.time;
+      }
+
+      /// The Registrar signs. Only the Registrar's own account.
+      function isRegistrarSign() {
+        return notReleased()
+          && sdOld().status in ['draft', 'awaiting_signature']
+          && sdChanged().hasOnly(['signatures', 'verifiedBy', 'updatedAt'])
+          && addsMySignature()
+          && verificationOk()
+          && sdNew().updatedAt == request.time;
+      }
+
+      /// Add or change the second signer, or take them off, until they sign.
+      function isSignerChange() {
+        let d = sdNew();
+        return notReleased()
+          && signerNotSigned()
+          && sdChanged().hasOnly(['signerUid', 'signerName', 'status',
+                                  'returnReason', 'updatedAt'])
+          && d.returnReason == null
+          && d.updatedAt == request.time
+          && ((d.signerUid is string && isPrincipalLevelUid(d.signerUid)
+               && d.signerName == staffName(d.signerUid)
+               && d.status == 'awaiting_signature')
+              || (d.signerUid == null && d.signerName == null
+                  && d.status == 'draft'));
+      }
+
+      function isRelease() {
+        return notReleased()
+          && sdOld().status in ['draft', 'awaiting_signature']
+          && isFullySigned()
+          && sdChanged().hasOnly(['status', 'releasedAt', 'updatedAt'])
+          && sdNew().status == 'released'
+          && sdNew().releasedAt == request.time
+          && sdNew().updatedAt == request.time;
+      }
+
+      function isChosenSigner() {
+        return isPrincipalLevel() && sdOld().signerUid == request.auth.uid;
+      }
+
+      function isSignerSign() {
+        return isChosenSigner()
+          && sdOld().status == 'awaiting_signature'
+          && sdChanged().hasOnly(['signatures', 'updatedAt'])
+          && addsMySignature()
+          && sdNew().updatedAt == request.time;
+      }
+
+      function isSignerReturn() {
+        let d = sdNew();
+        return isChosenSigner()
+          && sdOld().status == 'awaiting_signature'
+          && sdChanged().hasOnly(['status', 'returnReason', 'updatedAt'])
+          && d.status == 'returned'
+          && d.returnReason is string && d.returnReason.size() >= 1
+          && d.returnReason.size() <= 300
+          && d.updatedAt == request.time;
+      }
+
+      allow read: if isRegistrarDuty()
+        || (isPrincipalLevel()
+            && (resource.data.signerUid == request.auth.uid
+                || resource.data.status == 'released'));
+
+      allow create: if isRegistrarDuty() && isNewDocument();
+
+      allow update: if (isRegistrarDuty() && isEdit())
+        || (isRegistrar()
+            && (isRegistrarSign() || isSignerChange() || isRelease()))
+        || isSignerSign()
+        || isSignerReturn();
+
+      allow delete: if isRegistrar() && notReleased();
+    }
+

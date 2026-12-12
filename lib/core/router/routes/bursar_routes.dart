@@ -1,0 +1,34 @@
+import 'package:go_router/go_router.dart';
+import '../app_routes.dart';
+import '../../../screens/staff/home/staff_home_screen.dart';
+import '../../../screens/bursar/results/result_access_screen.dart';
+import '../../../screens/bursar/add/bursar_add_fee_screen.dart';
+import '../../../screens/bursar/bulk/bursar_bulk_tuition_screen.dart';
+import '../../../data/models/student_fee.dart';
+import '../../../screens/bursar/detail/bursar_fee_detail_screen.dart';
+import '../../../screens/bursar/dashboard/bursar_dashboard_screen.dart';
+
+List<RouteBase> bursarRoutes() => [
+  // Bursar
+  GoRoute(path: AppRoutes.bursarResultAccess, builder: (_, __) => const ResultAccessScreen()),
+  GoRoute(path: AppRoutes.bursarBulk, builder: (_, __) => const BursarBulkTuitionScreen()),
+  GoRoute(path: AppRoutes.bursarDashboard, builder: (_, __) => const StaffHomeScreen()),
+  GoRoute(path: AppRoutes.bursarFees, builder: (_, __) => const BursarDashboardScreen()),
+  GoRoute(
+    path: AppRoutes.bursarAdd,
+    builder: (_, state) {
+      final extra = state.extra;
+      return BursarAddFeeScreen(from: extra is StudentFee ? extra : null);
+    },
+  ),
+  GoRoute(
+    path: AppRoutes.bursarRecord,
+    // The record id travels as `extra`; without it, show the list.
+    builder: (_, state) {
+      final extra = state.extra;
+      return extra is String
+          ? BursarFeeDetailScreen(feeId: extra)
+          : const BursarDashboardScreen();
+    },
+  ),
+    ];

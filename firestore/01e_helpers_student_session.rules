@@ -1,0 +1,44 @@
+
+    // --- A signed-in student with a live PIN session ---
+    //
+    // A student signs in with Google or email. student_links/{uid} (written
+    // only by the Worker) ties that account to one student number. The Worker
+    // checks the PIN and then sets the `pinUntil` claim (seconds since 1970);
+    // the session is live while that moment is in the future, and sign-out
+    // clears it. A link without a live session reads nothing.
+
+    function pinSessionLive() {
+      return request.auth != null
+        && request.auth.token.get('pinUntil', 0) is number
+        && request.auth.token.get('pinUntil', 0) * 1000 > request.time.toMillis();
+    }
+
+    /// The Worker records an account as staff or student at sign-up. Only a
+    /// staff account may apply or register as a tutor.
+    function isStaffKind() {
+      return exists(/databases/$(database)/documents/account_kinds/$(request.auth.uid))
+        && get(/databases/$(database)/documents/account_kinds/$(request.auth.uid))
+             .data.kind == 'staff';
+    }
+
+    function studentLinkPath() {
+      return /databases/$(database)/documents/student_links/$(request.auth.uid);
+    }
+
+    /// Any linked account with a live PIN session.
+    function hasStudentSession() {
+      return pinSessionLive() && exists(studentLinkPath());
+    }
+
+    /// The account tied to this student (key = StudentNumber.bioKey, the id of
+    /// student_numbers and of the per-student records), PIN session live.
+    function studentLinked(studentKey) {
+      return hasStudentSession()
+        && get(studentLinkPath()).data.studentKey == studentKey;
+    }
+
+    /// The same, by the id of the `students` record.
+    function studentLinkedToId(studentId) {
+      return hasStudentSession()
+        && get(studentLinkPath()).data.studentId == studentId;
+    }

@@ -35,6 +35,7 @@ export async function accountKind(env, tools, uid) {
     if (await tools.read(env, path)) return 'staff';
   }
   if (await tools.read(env, `student_links/${uid}`)) return 'student';
+  if ((await tools.read(env, `student_claims/${uid}`))?.status === 'pending') return 'student';
   return (await tools.read(env, `account_kinds/${uid}`))?.kind ?? null;
 }
 

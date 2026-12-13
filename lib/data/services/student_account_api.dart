@@ -21,12 +21,20 @@ class StudentAccountStatus {
   final bool linked;
   final bool pinSet;
   final bool locked;
+
+  /// Claimed, waiting for the Registrar.
+  final bool pending;
+  final String? rejectionReason;
   const StudentAccountStatus({
     required this.linked,
     required this.pinSet,
     required this.locked,
+    this.pending = false,
+    this.rejectionReason,
   });
 }
+
+typedef PendingClaim = ({String uid, String name, String studentNumber});
 
 /// What the confirm screen shows, with the ticket that proves the details
 /// matched. The ticket lasts 10 minutes and is bound to this account.
@@ -71,6 +79,8 @@ class StudentAccountApi {
       linked: data['linked'] == true,
       pinSet: data['pinSet'] == true,
       locked: data['locked'] == true,
+      pending: data['pending'] == true,
+      rejectionReason: data['rejectionReason'] as String?,
     );
   }
 
@@ -139,6 +149,24 @@ class StudentAccountApi {
       'setNumber': setNumber,
       'guardian': guardian,
     });
+  }
+
+  /// Accounts waiting to be verified. Registrar or Principal level.
+  Future<List<PendingClaim>> pendingClaims() async {
+    final data = await _send('GET', '/student/claims');
+    return [
+      for (final c in data['claims'] as List)
+        (
+          uid: c['uid'] as String,
+          name: (c['name'] as String?) ?? '',
+          studentNumber: (c['studentNumber'] as String?) ?? '',
+        ),
+    ];
+  }
+
+  Future<void> decideClaim(String uid, {required bool approve, String reason = ''}) async {
+    await _send('POST', '/student/claims/decide',
+        body: {'uid': uid, 'approve': approve, 'reason': reason});
   }
 
   /// Registrar or Principal level.

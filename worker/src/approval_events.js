@@ -22,7 +22,7 @@ async function activeStaff(env, tools, roles) {
 }
 
 // Saves the in-app notice first, then pushes. Fixed ids make repeats harmless.
-async function deliver(env, tools, id, notice) {
+export async function deliver(env, tools, id, notice) {
   const created = await tools.createDocument(env, 'notices', id, {
     ...notice, createdAt: new Date(), readAt: null,
   });

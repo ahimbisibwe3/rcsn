@@ -12,6 +12,7 @@ class StudentWelcomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final student = context.watch<StudentProvider>();
     return AuthScaffold(
       title: 'RCSN Student Access',
       child: Column(
@@ -20,16 +21,31 @@ class StudentWelcomeView extends StatelessWidget {
         children: [
           const StartHeading('Welcome to rcsn'),
           const SizedBox(height: 8),
-          const Text(
-            'You need a student number from the Registrar. If you have it, '
-            'enter it below.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: context.read<StudentProvider>().startClaim,
-            child: const Text('I have my student number'),
-          ),
+          if (student.isAwaitingVerification) ...[
+            const Text(
+              'Your account is waiting for the Registrar to verify it.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: student.retry,
+              child: const Text('Check again'),
+            ),
+          ] else ...[
+            Text(
+              student.rejectionReason == null
+                  ? 'You need a student number from the Registrar. If you have '
+                      'it, enter it below.'
+                  : 'The Registrar did not verify your account: '
+                      '${student.rejectionReason}',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: student.startClaim,
+              child: const Text('I have my student number'),
+            ),
+          ],
           const StudentSignOutButton(),
         ],
       ),

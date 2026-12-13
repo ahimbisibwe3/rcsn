@@ -45,6 +45,8 @@ import {
 import { uhpabFile, uhpabResults } from './uhpab.js';
 import {
   claimAccept,
+  decideClaim,
+  pendingClaims,
   claimCheck,
   endSession,
   setPin,
@@ -232,7 +234,7 @@ async function handle(request, env) {
   }
   if (pathname === '/student/claim/accept') {
     only('POST');
-    return claimAccept(request, env, studentTools);
+    return claimAccept(request, env, { ...studentTools, sendPush });
   }
   if (pathname === '/student/pin') {
     only('POST');
@@ -245,6 +247,14 @@ async function handle(request, env) {
   if (pathname === '/student/signout') {
     only('POST');
     return endSession(request, env, studentTools);
+  }
+  if (pathname === '/student/claims') {
+    only('GET');
+    return pendingClaims(request, env, studentTools);
+  }
+  if (pathname === '/student/claims/decide') {
+    only('POST');
+    return decideClaim(request, env, studentTools);
   }
   if (pathname === '/student/unlink') {
     only('POST');

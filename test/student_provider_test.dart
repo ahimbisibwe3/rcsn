@@ -180,7 +180,8 @@ void main() {
     expect(rig.provider.preview?.ticket, 'ticket-1');
 
     await rig.provider.acceptClaim();
-    expect(rig.provider.stage, StudentStage.setPin);
+    expect(rig.provider.stage, StudentStage.welcome);
+    expect(rig.provider.isAwaitingVerification, isTrue);
     expect(rig.api.calls, contains('accept ticket-1'));
 
     await rig.provider.setPin('123456');

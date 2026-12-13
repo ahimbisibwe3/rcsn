@@ -70,6 +70,12 @@ import { directorEvent } from './director_events.js';
 import { approvalEvent } from './approval_events.js';
 import { sendStudentNotice, studentNotices } from './student_notices.js';
 import {
+  decideRequest,
+  ownRequest,
+  requestVerification,
+  waitingRequests,
+} from './student_claim_requests.js';
+import {
   createDocument,
   deleteDocument,
   deleteDocuments,
@@ -232,6 +238,20 @@ async function handle(request, env) {
   if (pathname === '/student/claim') {
     only('POST');
     return claimCheck(request, env, studentTools);
+  }
+  const claimRequestTools = { ...studentTools, sendPush };
+  if (pathname === '/student/claim/request') {
+    if (request.method === 'GET') return ownRequest(request, env, claimRequestTools);
+    only('POST');
+    return requestVerification(request, env, claimRequestTools);
+  }
+  if (pathname === '/student/claim/requests') {
+    only('GET');
+    return waitingRequests(request, env, claimRequestTools);
+  }
+  if (pathname === '/student/claim/requests/decide') {
+    only('POST');
+    return decideRequest(request, env, claimRequestTools);
   }
   if (pathname === '/student/claim/accept') {
     only('POST');

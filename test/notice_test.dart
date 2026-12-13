@@ -88,4 +88,14 @@ void main() {
       expect(NoticeKind.labelFor(k.wire), k.label);
     }
   });
+
+  group('approval notice kinds', () {
+    test('are labelled for the bell', () {
+      expect(NoticeKind.labelFor('approval_request'), 'Approval needed');
+      expect(
+        NoticeKind.labelFor('staff_application'),
+        'New staff application',
+      );
+    });
+  });
 }

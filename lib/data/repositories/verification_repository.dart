@@ -117,15 +117,20 @@ class VerificationRepository {
     return ref.id;
   }
 
-  Future<void> decide(String id, PendingStatus status, [String reason = '']) =>
-      _run(
-        () => _actions.doc(id).update({
-          'status': status.name,
-          'reason': reason.trim(),
-          'decidedBy': _uid,
-          'decidedAt': FieldValue.serverTimestamp(),
-        }),
-      );
+  Future<void> decide(
+    String id,
+    PendingStatus status, [
+    String reason = '',
+  ]) async {
+    await _run(
+      () => _actions.doc(id).update({
+        'status': status.name,
+        'reason': reason.trim(),
+        'decidedBy': _uid,
+        'decidedAt': FieldValue.serverTimestamp(),
+      }),
+    );
+  }
 
   Future<void> _run(Future<Object?> Function() action) async {
     await ConnectivityGuard.requireOnline();

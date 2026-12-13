@@ -18,6 +18,23 @@ void main() {
     }
   });
 
+  test('only the Registrar and Principal level decide student account requests',
+      () {
+    for (final role in [
+      UserRole.registrar,
+      UserRole.principal,
+      UserRole.deputyPrincipal,
+    ]) {
+      expect(StaffAccess(role).canVerifyStudentAccounts, isTrue, reason: '$role');
+    }
+    final assistant = StaffAccess(
+      UserRole.staffMember,
+      roles: [StaffRole.registrarAssistant],
+    );
+    expect(assistant.canVerifyStudentAccounts, isFalse);
+    expect(StaffAccess(UserRole.bursar).canVerifyStudentAccounts, isFalse);
+  });
+
   group('who can reach what from the side drawers', () {
     test('Principal and Deputy view the academic areas but do not edit them', () {
       for (final role in [UserRole.principal, UserRole.deputyPrincipal]) {

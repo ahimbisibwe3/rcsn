@@ -58,7 +58,6 @@ class AppRoutes {
   // Principal
   static const String principalDashboard = '/principal/dashboard';
   static const String principalStaff = '/principal/staff';
-  static const String principalApplications = '/principal/applications';
   static const String principalFees = '/principal/fees';
   static const String principalArchive = '/principal/archive';
   static const String principalReports = '/principal/reports';

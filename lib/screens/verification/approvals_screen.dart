@@ -8,9 +8,12 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_error_display.dart';
 import '../../widgets/common/app_loading_indicator.dart';
+import '../principal/staff/applications_list.dart';
 import 'pending_action_card.dart';
 
-/// Senior: approval queue. Assistant: own proposals.
+/// Senior: approval queue. Assistant: own proposals. The Principal and the
+/// Deputy also get a "New staff" tab: staff who registered themselves and wait
+/// to be approved.
 class ApprovalsScreen extends StatefulWidget {
   const ApprovalsScreen({super.key});
 
@@ -30,11 +33,31 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
   @override
   Widget build(BuildContext context) {
     final senior = _senior;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(senior == null ? 'My requests' : 'Approvals'),
+    final withApplications = StaffAccess.of(context).canManageStaff;
+    final requests = _requests(senior);
+    if (!withApplications) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(senior == null ? 'My requests' : 'Approvals'),
+        ),
+        body: requests,
+      );
+    }
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Approvals'),
+          bottom: const TabBar(
+            tabs: [Tab(text: 'Requests'), Tab(text: 'New staff')],
+          ),
+        ),
+        body: TabBarView(children: [requests, const ApplicationsList()]),
       ),
-      body: StreamBuilder<List<PendingAction>>(
+    );
+  }
+
+  Widget _requests(Senior? senior) => StreamBuilder<List<PendingAction>>(
         stream: _actions,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -65,7 +88,5 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
             ],
           );
         },
-      ),
-    );
-  }
+      );
 }

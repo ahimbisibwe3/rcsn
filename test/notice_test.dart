@@ -91,10 +91,10 @@ void main() {
 
   group('approval notice kinds', () {
     test('are labelled for the bell', () {
-      expect(NoticeKind.labelFor('approval_request'), 'Approval needed');
+      expect(NoticeKind.labelFor('approval_request'), 'Approval waiting');
       expect(
         NoticeKind.labelFor('staff_application'),
-        'New staff application',
+        'Staff application',
       );
     });
   });

@@ -88,7 +88,7 @@ class _BursarAddFeeScreenState extends State<BursarAddFeeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add student fees')),
+      appBar: AppBar(title: const Text('Add fee record')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(

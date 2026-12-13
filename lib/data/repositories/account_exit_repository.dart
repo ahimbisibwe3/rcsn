@@ -226,7 +226,10 @@ class AccountExitRepository {
         files: [
           for (final d in files.docs)
             DepartedFile(
+              id: d.id,
               name: d.data()['fileName'] as String? ?? 'File',
+              subjectId: d.data()['subjectId'] as String? ?? '',
+              topic: d.data()['topic'] as String?,
               held: d.data()['heldBySchool'] == true,
             ),
         ],

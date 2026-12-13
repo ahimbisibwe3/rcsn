@@ -24,7 +24,6 @@ import '../../../data/models/student_record.dart';
 import '../../../screens/registrar/student_number/student_number_format_screen.dart';
 import '../../../screens/admin/structure/admin_structure_screen.dart';
 import '../../../screens/admin/tutors/admin_tutors_screen.dart';
-import '../../../screens/registrar/held_files/held_files_screen.dart';
 import '../../../screens/registrar/departed/departed_tutors_screen.dart';
 import '../../../screens/admin/students/admin_students_screen.dart';
 
@@ -32,7 +31,6 @@ List<RouteBase> registrarRoutes() => [
   // Registrar (work screens are still the original Admin screens)
   GoRoute(path: AppRoutes.registrarDashboard, builder: (_, __) => const StaffHomeScreen()),
   GoRoute(path: AppRoutes.registrarStructure, builder: (_, __) => const AdminStructureScreen()),
-  GoRoute(path: AppRoutes.registrarHeldFiles, builder: (_, __) => const HeldFilesScreen()),
   GoRoute(path: AppRoutes.registrarDepartedTutors, builder: (_, __) => const DepartedTutorsScreen()),
   GoRoute(path: AppRoutes.registrarTutors, builder: (_, __) => const AdminTutorsScreen()),
   GoRoute(path: AppRoutes.registrarStudents, builder: (_, __) => const AdminStudentsScreen()),

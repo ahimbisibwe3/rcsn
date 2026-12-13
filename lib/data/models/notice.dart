@@ -13,7 +13,9 @@ enum NoticeKind {
   directorEvent('director_event', 'Director update'),
   signatureRequest('signature_request', 'Signature needed'),
   documentReturned('document_returned', 'Document returned'),
-  studentQuestion('student_question', 'Student question');
+  studentQuestion('student_question', 'Student question'),
+  approvalRequest('approval_request', 'Approval waiting'),
+  staffApplication('staff_application', 'Staff application');
 
   final String wire;
   final String label;

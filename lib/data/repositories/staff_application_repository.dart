@@ -1,4 +1,6 @@
+import 'dart:async';
 import '../models/pending_action.dart';
+import '../services/approval_announcer.dart';
 import '../services/verification_gate.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -43,8 +45,10 @@ class StaffApplicationRepository {
 
   /// Records that the email is confirmed. The rules allow it only when
   /// Firebase's own sign-in token says so.
-  Future<void> markVerified(String uid) =>
-      _ref(uid).update({'verified': true});
+  Future<void> markVerified(String uid) async {
+    await _ref(uid).update({'verified': true});
+    unawaited(announceApproval('application', uid));
+  }
 
   /// Waiting applications, oldest first. Principal level only (rules).
   Stream<List<StaffApplication>> watchWaiting() {
@@ -185,6 +189,7 @@ class StaffApplicationRepository {
         'isOther': isOther,
         'status': 'pending',
       });
+      unawaited(announceApproval('application', uid));
     } catch (e) {
       throw _mapError(e);
     }

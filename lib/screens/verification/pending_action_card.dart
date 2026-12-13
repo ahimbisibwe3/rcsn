@@ -1,3 +1,4 @@
+import '../../data/services/approval_announcer.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/errors/app_failure.dart';
@@ -67,11 +68,14 @@ class _PendingActionCardState extends State<PendingActionCard> {
           // review screen.
         }
       }
+      // The Worker saves the notice and pushes it. If it cannot be reached,
+      // the in-app notice is still saved from here.
+      final announced = await announceApproval('decided', sent.id);
       try {
         final body = status == PendingStatus.approved
             ? sent.summary
             : '${sent.summary}\nReason: $reason';
-        await NoticeRepository().send(
+        if (!announced) await NoticeRepository().send(
           toUid: sent.requestedBy,
           kind: NoticeKind.verificationResult,
           title: 'Request ${status.label.toLowerCase()}',

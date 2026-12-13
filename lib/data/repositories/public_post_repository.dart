@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../services/approval_announcer.dart';
 import '../models/pending_action.dart';
 import '../services/verification_gate.dart';
 import 'verification_repository.dart';
@@ -139,8 +141,9 @@ class PublicPostRepository {
       // A waiting post and its request are saved in one batch, so the
       // Principal can never see the request before the post exists.
       final batch = _firestore.batch()..set(post, data);
+      String? requestId;
       if (waiterName != null) {
-        VerificationRepository().queueInBatch(
+        requestId = VerificationRepository().queueInBatch(
           batch,
           type: PendingType.postPublish,
           requesterName: waiterName,
@@ -150,6 +153,9 @@ class PublicPostRepository {
         );
       }
       await batch.commit();
+      if (requestId != null) {
+        unawaited(announceApproval('requested', requestId));
+      }
     } catch (e) {
       // Do not leave files behind for a post that was never made.
       for (final path in uploaded) {

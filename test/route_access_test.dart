@@ -13,7 +13,6 @@ void main() {
         AppRoutes.registrarStudentNumber,
         AppRoutes.registrarTutors,
         AppRoutes.registrarDepartedTutors,
-        AppRoutes.registrarHeldFiles,
       ]) {
         expect(registrarAssistantMay(path), isTrue, reason: path);
       }

@@ -135,10 +135,9 @@ String? routerGuard(
     // Wrong section: go to own home.
     if (!allowed) return staffHomeFor(role);
 
-    // Handing held files on, and reviewing a departed tutor's work, are the
+    // Reviewing a departed tutor's work and handing the files on are the
     // Registrar's and his assistants' (not the Principal level's).
-    if ((path == AppRoutes.registrarHeldFiles ||
-            path == AppRoutes.registrarDepartedTutors) &&
+    if (path == AppRoutes.registrarDepartedTutors &&
         role != UserRole.registrar &&
         !registrarAssistant) {
       return staffHomeFor(role);

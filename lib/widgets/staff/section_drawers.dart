@@ -152,9 +152,6 @@ StaffDrawer appDrawer(
     if (access.canReviewDepartedTutors)
       entry(Icons.person_off, 'Departed tutors', 'departed-tutors',
           AppRoutes.registrarDepartedTutors),
-    if (access.canHandOverWork)
-      entry(Icons.inventory_2, 'Unassigned work', 'unassigned',
-          AppRoutes.registrarHeldFiles),
   ];
 
   // Everything about academics.

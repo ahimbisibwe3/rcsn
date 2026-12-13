@@ -36,35 +36,6 @@ extension _StudentDetailActions on _StudentDetailScreenState {
 
   String get _bioKey => StudentNumber.bioKey(_student.studentNumber);
 
-  Future<void> _removePhoto() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Remove the photo of ${_student.name}?'),
-        content: const Text('The student is asked to add another.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
-    );
-    if (sure != true) return;
-    var message = 'Photo removed.';
-    try {
-      await StudentPhotoRepository().takeDown(_bioKey);
-    } on AppFailure catch (e) {
-      message = e.message;
-    }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
-
   Future<Map<String, String>> _loadBio() =>
       StudentBioRepository().load(_bioKey);
 

@@ -95,6 +95,9 @@ class _StudentBioScreenState extends State<StudentBioScreen> {
       });
       _note = 'Saved.';
     });
+    if (mounted && _error == null && _note == 'Saved.') {
+      Navigator.of(context).maybePop();
+    }
   }
 
   @override

@@ -115,6 +115,7 @@ class _SchoolBioScreenState extends State<SchoolBioScreen> {
         logo: _logo,
       ));
       messenger.showSnackBar(const SnackBar(content: Text('Saved.')));
+      if (mounted) Navigator.of(context).maybePop();
     } on AppFailure catch (e) {
       _error = e;
     }

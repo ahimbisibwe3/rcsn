@@ -1,7 +1,6 @@
     // --- student_profiles/{studentKey}: the student's own daily photo. Set
-    // only by the linked account in a PIN session, live at once. The Registrar
-    // or Principal level can take one down. The official photo is in
-    // student_bio. ---
+    // only by the linked account in a PIN session, live at once. Nobody else
+    // can change or remove it. The official photo is in student_bio. ---
 
     match /student_profiles/{key} {
       function ownPhotoOk() {
@@ -11,21 +10,10 @@
           && d.updatedAt == request.time;
       }
 
-      /// The photo goes, and the student is told to send another.
-      function takenDown() {
-        let d = request.resource.data;
-        return !('photo' in d)
-          && d.removed == true
-          && d.diff(resource.data).affectedKeys()
-               .hasOnly(['photo', 'removed', 'updatedAt'])
-          && d.updatedAt == request.time;
-      }
-
       allow get: if studentLinked(key) || isRegistrarDuty() || isPrincipalLevel();
       allow list: if false;
       allow create: if studentLinked(key) && ownPhotoOk();
-      allow update: if (studentLinked(key) && ownPhotoOk())
-        || ((isRegistrar() || isPrincipalLevel()) && takenDown());
+      allow update: if studentLinked(key) && ownPhotoOk();
       allow delete: if false;
     }
 

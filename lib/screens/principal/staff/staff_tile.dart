@@ -2,10 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/user_role.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/staff_account.dart';
-import 'package:provider/provider.dart';
-import '../../../providers/auth_provider.dart';
 import '../../../widgets/profile/profile_avatar.dart';
-import '../../../widgets/profile/remove_photo.dart';
 
 class StaffTile extends StatelessWidget {
   final StaffAccount staff;
@@ -67,10 +64,6 @@ class StaffTile extends StatelessWidget {
                     if (value == 'toggle') onToggleStatus();
                     if (value == 'invite') onResendInvite();
                     if (value == 'code') onIssueCode?.call();
-                    if (value == 'photo') {
-                      removeProfilePhoto(context,
-                          uid: staff.id, name: staff.name);
-                    }
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(
@@ -90,15 +83,6 @@ class StaffTile extends StatelessWidget {
                       value: 'invite',
                       child: Text('Resend invite'),
                     ),
-                    if (context
-                            .read<AuthProvider>()
-                            .resolvedRole
-                            ?.isPrincipalLevel ??
-                        false)
-                      const PopupMenuItem(
-                        value: 'photo',
-                        child: Text('Remove photo'),
-                      ),
                     if (staff.isActive && onIssueCode != null)
                       const PopupMenuItem(
                         value: 'code',

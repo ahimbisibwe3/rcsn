@@ -6032,12 +6032,13 @@ describe('staff and tutor profiles', () => {
     await assertFails(getDocs(collection(as('principal1'), 'profiles')));
   });
 
-  it('Principal level may remove a photo, and nothing more', async () => {
+  it('nobody but the owner can remove or change a photo', async () => {
     await seed('tutor1');
-    await assertFails(updateDoc(ref('registrar1', 'tutor1'), { photo: deleteField(), updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref('principal1', 'tutor1'), { phone: '2', updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref('principal1', 'tutor1'), { photo: photo(), updatedAt: serverTimestamp() }));
-    await assertSucceeds(updateDoc(ref('principal1', 'tutor1'), { photo: deleteField(), updatedAt: serverTimestamp() }));
+    for (const uid of ['registrar1', 'principal1', 'deputy1', 'director1']) {
+      await assertFails(updateDoc(ref(uid, 'tutor1'), { photo: deleteField(), updatedAt: serverTimestamp() }));
+      await assertFails(updateDoc(ref(uid, 'tutor1'), { phone: '2', updatedAt: serverTimestamp() }));
+      await assertFails(updateDoc(ref(uid, 'tutor1'), { photo: photo(), updatedAt: serverTimestamp() }));
+    }
   });
 });
 
@@ -6080,12 +6081,12 @@ describe('Phase 5, student photos', () => {
     await assertFails(getDocs(collection(as('registrar1'), 'student_profiles')));
   });
 
-  it('is taken down by the Registrar or Principal level only, then replaced', async () => {
+  it('cannot be taken down by anyone but the student', async () => {
     await assertSucceeds(setDoc(at(student('lk1')), own()));
-    for (const uid of ['regasst1', 'tutor1', 'bursar1']) await assertFails(updateDoc(at(as(uid)), down()));
-    await assertSucceeds(updateDoc(at(as('deputy1')), down()));
-    await assertSucceeds(setDoc(at(student('lk1')), own()));
-    await assertSucceeds(updateDoc(at(as('registrar1')), down()));
+    for (const uid of ['registrar1', 'regasst1', 'deputy1', 'principal1', 'director1', 'tutor1', 'bursar1']) {
+      await assertFails(updateDoc(at(as(uid)), down()));
+    }
+    await assertSucceeds(setDoc(at(student('lk1')), { updatedAt: serverTimestamp() }));
   });
 
   it('the official photo is the Registrar\u2019s, with the same size cap', async () => {

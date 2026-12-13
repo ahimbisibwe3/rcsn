@@ -130,6 +130,7 @@ class _ReleaseReportScreenState extends State<ReleaseReportScreen> {
     if (ok != true) return;
     setState(() => _busy = true);
     String message = 'Released to the Directors.';
+    var released = false;
     try {
       await _reports.release(
         type: _type,
@@ -142,11 +143,13 @@ class _ReleaseReportScreenState extends State<ReleaseReportScreen> {
         existing: existing,
       );
       _note.clear();
+      released = true;
     } on AppFailure catch (e) {
       message = e.message;
     }
     messenger.showSnackBar(SnackBar(content: Text(message)));
     if (mounted) setState(() => _busy = false);
+    if (released && mounted) Navigator.of(context).maybePop();
   }
 
   @override

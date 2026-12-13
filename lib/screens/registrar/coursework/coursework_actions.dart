@@ -34,9 +34,11 @@ extension _CourseworkActions on _CourseworkScreenState {
   Future<void> _write(
     Future<void> Function() write,
     Map<CourseworkRow, CourseworkEntry> saved,
-    String done,
-  ) async {
+    String done, {
+    bool leave = false,
+  }) async {
     setState(() => _busy = true);
+    var ok = false;
     try {
       await write();
       if (!mounted) return;
@@ -44,10 +46,16 @@ extension _CourseworkActions on _CourseworkScreenState {
         item.key.saved = item.value;
       }
       _say(done);
+      ok = true;
     } on AppFailure catch (e) {
       if (mounted) _say(e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+    if (ok && leave) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).maybePop();
+      });
     }
   }
 
@@ -65,6 +73,7 @@ extension _CourseworkActions on _CourseworkScreenState {
       () => _repository.saveDrafts(changed.values.toList()),
       changed,
       'Saved. Students do not see unpublished changes.',
+      leave: true,
     );
   }
 
@@ -115,6 +124,7 @@ extension _CourseworkActions on _CourseworkScreenState {
       },
       {...unfinished, ...ready},
       'Published ${ready.length} result(s).',
+      leave: true,
     );
   }
 

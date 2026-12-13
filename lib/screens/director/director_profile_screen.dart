@@ -86,6 +86,7 @@ class _DirectorProfileScreenState extends State<DirectorProfileScreen> {
       ));
       ProfileRepository.refresh();
       messenger.showSnackBar(const SnackBar(content: Text('Saved.')));
+      if (mounted) Navigator.of(context).maybePop();
     } on AppFailure catch (e) {
       _error = e;
     }

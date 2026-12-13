@@ -6,11 +6,8 @@ import '../../../providers/tutor_provider.dart';
 import '../../../widgets/device/issue_access_code.dart';
 import 'assign_subject_dialog.dart';
 import 'tutor_assignment_list.dart';
-import 'package:provider/provider.dart';
 import '../../../core/constants/user_role.dart';
-import '../../../providers/auth_provider.dart';
 import '../../../widgets/profile/profile_avatar.dart';
-import '../../../widgets/profile/remove_photo.dart';
 
 class TutorTile extends StatelessWidget {
   final TutorAccount tutor;
@@ -34,8 +31,6 @@ class TutorTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final access = StaffAccess.of(context);
-    final principalLevel =
-        context.read<AuthProvider>().resolvedRole?.isPrincipalLevel ?? false;
     return ExpansionTile(
       leading: ProfileAvatar(uid: tutor.id, name: tutor.name),
       title: Text(tutor.name),
@@ -105,13 +100,6 @@ class TutorTile extends StatelessWidget {
                   children: [
                     Expanded(child: _buildStatusToggleButton(context)),
                   ],
-                ),
-              if (principalLevel)
-                TextButton.icon(
-                  icon: const Icon(Icons.no_photography),
-                  label: const Text('Remove photo'),
-                  onPressed: () => removeProfilePhoto(context,
-                      uid: tutor.id, name: tutor.name),
                 ),
               // Lost phone or code: the Principal or Deputy hands over a new one.
               if (tutor.status == AccountStatus.active &&

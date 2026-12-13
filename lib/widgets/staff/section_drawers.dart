@@ -117,7 +117,7 @@ StaffDrawer appDrawer(
           if (access.isBursarDuty) ...[
             entry(Icons.payments, 'Student fees', 'fees',
                 AppRoutes.bursarFees),
-            entry(Icons.person_add, 'Add student', 'add-student',
+            entry(Icons.note_add, 'Add fee record', 'add-fee',
                 AppRoutes.bursarAdd),
           ],
           if (access.isBursar)

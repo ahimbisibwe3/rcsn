@@ -6191,7 +6191,8 @@ describe('Phase 6, student questions', () => {
 describe('admission applications', () => {
   it('are reached through the Worker only, never by an app', async () => {
     for (const path of ['admission_applications/a1', 'admission_submissions/a1',
-      'admission_references/RCSN-2026-000001']) {
+      'admission_references/RCSN-2026-000001', 'admission_transactions/mtn_TX1',
+      'admission_settings/payment']) {
       for (const context of [env.unauthenticatedContext(),
         env.authenticatedContext('registrar1')]) {
         await assertFails(getDoc(doc(context.firestore(), path)));

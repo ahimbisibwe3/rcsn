@@ -10,6 +10,7 @@
 //   DELETE /admissions/applications/{id}/documents/{f}   (X-Application-Token)
 //   POST   /admissions/applications/{id}/submit          (X-Application-Token)
 //   POST   /admissions/status            {reference, phone} -> {status, ...}
+//   Payment endpoints: see admissions_payment.js.
 //   GET    /admissions/applications                      Registrar and assistants
 //   GET    /admissions/applications/{id}/files/{f}       Registrar and assistants
 //
@@ -18,10 +19,17 @@
 //   admission_submissions/{id}       one submission per application
 //   admission_references/{reference} keeps reference numbers unique
 //
-// Payment is not collected yet: every application is saved as "unpaid".
+// Submitting carries the applicant's payment claim; only staff confirm it.
 
 import { HttpError } from './common.js';
 import { sameHash } from './device_common.js';
+import {
+  address, body, json, requireAdmissionsStaff, sha256,
+} from './admissions_common.js';
+import {
+  decidePayment, paymentDetails, paymentFrom, payments, reservePayment,
+  receiptFor, savePaymentDetails, sendPayment, tellBursars,
+} from './admissions_payment.js';
 import { countAttempt } from './student_account.js';
 import { activeWith, tell } from './approval_events.js';
 import { applicationFrom, phone } from './admissions_form.js';
@@ -29,7 +37,6 @@ import {
   filesProblem, listFiles, removeAllFiles, removeFile, sendFile, storeFile,
 } from './admissions_files.js';
 
-const BODY_MAX = 8000;
 // Many phones share one address on mobile networks, so this is generous.
 const ADDRESS_LIMIT = 20; // new applications per address per 15 minutes
 const PHONE_LIMIT = 3; // new applications per phone per 15 minutes
@@ -38,28 +45,6 @@ const STATUS_LIMIT = 20; // status checks per address per 15 minutes
 const DAILY_LIMIT = 300; // new applications from everyone in a day
 export const DRAFT_HOURS = 24;
 const DRAFTS_PER_RUN = 10;
-
-const json = (data, status = 200) => Response.json(data, { status });
-
-async function body(request) {
-  const value = await request.text();
-  if (value.length > BODY_MAX) throw new HttpError(413, 'Request is too large.');
-  try {
-    const parsed = JSON.parse(value);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
-    return parsed;
-  } catch {
-    throw new HttpError(400, 'Invalid request.');
-  }
-}
-
-async function sha256(value) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-const address = async (request) =>
-  (await sha256(request.headers.get('CF-Connecting-IP') || 'unknown')).slice(0, 32);
 
 async function openIntakes(env, tools) {
   const rows = await tools.query(env, '', {
@@ -131,9 +116,13 @@ async function submit(request, env, tools, id) {
   if (record.status !== 'draft') return json({ reference: record.reference });
   const problem = filesProblem(await listFiles(env, id));
   if (problem) throw new HttpError(409, problem);
+  const payment = paymentFrom((await body(request)).payment, { atSchool: true });
   if (!(await openIntakes(env, tools)).some((i) => i.id === record.intake)) {
     throw new HttpError(409, 'That intake is no longer taking applications.');
   }
+
+  // Before anything is final, so a used transaction ID stops the submit.
+  await reservePayment(env, tools, id, payment);
 
   let lock = await tools.read(env, `admission_submissions/${id}`);
   if (!lock) {
@@ -147,7 +136,8 @@ async function submit(request, env, tools, id) {
     ...kept,
     createdAt: new Date(record.createdAt),
     status: 'submitted',
-    paymentStatus: 'unpaid',
+    paymentStatus: payment.method === 'school' ? 'unpaid' : 'awaiting',
+    payment,
     reference: lock.reference,
     submittedAt: new Date(),
   });
@@ -168,13 +158,14 @@ async function submit(request, env, tools, id) {
   } catch (error) {
     console.error('Admission notice failed', error.message);
   }
+  if (payment.method !== 'school') {
+    await tellBursars(env, tools, id, { ...record, reference: lock.reference, payment });
+  }
   return json({ reference: lock.reference });
 }
 
 // The same answer for a wrong reference and a wrong phone number.
-async function status(request, env, tools) {
-  const given = await body(request);
-  await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
+async function findByReference(env, tools, given) {
   const reference = typeof given.reference === 'string'
     ? given.reference.trim().toUpperCase() : '';
   const number = phone(given.phone);
@@ -184,22 +175,21 @@ async function status(request, env, tools) {
   const record = pointer &&
     await tools.read(env, `admission_applications/${pointer.applicationId}`);
   if (!record || record.reference !== reference || record.phone !== number) throw missing;
+  return { id: pointer.applicationId, record };
+}
+
+async function status(request, env, tools) {
+  const given = await body(request);
+  await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
+  const { record } = await findByReference(env, tools, given);
   return json({
     status: record.status,
     paymentStatus: record.paymentStatus,
+    paymentReason: record.paymentStatus === 'rejected' ? record.paymentReason : '',
     intake: record.intake,
     programmes: record.programmes,
+    receipt: receiptFor(record),
   });
-}
-
-async function requireAdmissionsStaff(request, env, tools) {
-  const header = request.headers.get('Authorization') || '';
-  if (!header.startsWith('Bearer ')) throw new HttpError(401, 'Sign in to continue.');
-  const uid = await tools.verifyIdToken(header.slice(7), env.FIREBASE_PROJECT_ID);
-  const staff = await tools.read(env, `staff/${uid}`);
-  const allowed = staff?.status === 'active' && (staff.role === 'registrar' ||
-    (staff.role === 'staffMember' && (staff.roles ?? []).includes('registrarAssistant')));
-  if (!allowed) throw new HttpError(403, 'Only the Registrar’s office can see applications.');
 }
 
 async function submitted(request, env, tools) {
@@ -251,6 +241,26 @@ export async function admissions(request, env, pathname, tools) {
   if (pathname === '/admissions/status') {
     only('POST');
     return status(request, env, tools);
+  }
+  if (pathname === '/admissions/payment-details') {
+    if (request.method === 'GET') return paymentDetails(env, tools);
+    only('PUT');
+    return savePaymentDetails(request, env, tools);
+  }
+  if (pathname === '/admissions/payment') {
+    only('POST');
+    const given = await body(request);
+    await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
+    return sendPayment(env, tools, await findByReference(env, tools, given), given);
+  }
+  if (pathname === '/admissions/payments') {
+    only('GET');
+    return payments(request, env, tools);
+  }
+  const decision = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/payment$/);
+  if (decision) {
+    only('POST');
+    return decidePayment(request, env, tools, decision[1]);
   }
   if (pathname === '/admissions/applications') {
     if (request.method === 'GET') return submitted(request, env, tools);

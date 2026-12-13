@@ -81,6 +81,7 @@ import {
   deleteDocument,
   deleteDocuments,
   incrementCounter,
+  mergeDocument,
   query,
   read,
   setPinClaim,
@@ -329,7 +330,8 @@ async function handle(request, env) {
     return resetDevice(request, env, deviceTools);
   }
   if (pathname.startsWith('/admissions/')) {
-    return admissions(request, env, pathname, { ...notificationTools, increment: incrementCounter });
+    return admissions(request, env, pathname,
+      { ...notificationTools, increment: incrementCounter, mergeDocument });
   }
   if (pathname === '/notifications/recipients') {
     if (request.method !== 'GET') throw new HttpError(405, 'Method not allowed.');

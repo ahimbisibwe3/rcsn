@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../providers/student_provider.dart';
 import '../../../widgets/common/app_loading_indicator.dart';
 import '../../../widgets/common/auth_scaffold.dart';
+import 'student_awaiting_view.dart';
 import 'student_claim_view.dart';
 import 'student_confirm_view.dart';
 import 'student_pin_views.dart';
@@ -36,6 +37,7 @@ class StudentStartScreen extends StatelessWidget {
       StudentStage.welcome => const StudentWelcomeView(),
       StudentStage.claim => const StudentClaimView(),
       StudentStage.confirm => const StudentConfirmView(),
+      StudentStage.awaitingRegistrar => const StudentAwaitingView(),
       StudentStage.setPin => const StudentSetPinView(),
       StudentStage.enterPin => const StudentEnterPinView(),
       StudentStage.resetPin => const StudentResetPinView(),

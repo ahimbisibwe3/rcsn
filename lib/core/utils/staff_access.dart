@@ -79,6 +79,10 @@ class StaffAccess {
   bool get canManageIntakes => isRegistrarDuty;
   bool get canReenterStudents => isRegistrarDuty;
 
+  /// Decide a student's request to have their account verified. The Worker
+  /// allows the Registrar and Principal level only, not assistants.
+  bool get canVerifyStudentAccounts => isRegistrar || isPrincipalLevel;
+
   /// Result slips and transcripts: the Registrar and his assistants prepare
   /// them; only the Registrar signs, verifies and releases.
   bool get canPrepareDocuments => isRegistrarDuty;

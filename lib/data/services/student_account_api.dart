@@ -1,3 +1,4 @@
+import '../models/student_claim_request.dart';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -98,6 +99,59 @@ class StudentAccountApi {
       programType: (student['programType'] as String?) ?? '',
       status: (student['status'] as String?) ?? '',
       ticket: data['ticket'] as String,
+    );
+  }
+
+  /// The details did not match: asks the Registrar to check them. The
+  /// Registrar decides after confirming the student's identity outside the app.
+  Future<void> requestVerification({
+    required String studentNumber,
+    required String fullNames,
+    required String dateOfBirth,
+  }) async {
+    await _send(
+      'POST',
+      '/student/claim/request',
+      body: {
+        'studentNumber': studentNumber,
+        'fullNames': fullNames,
+        'dateOfBirth': dateOfBirth,
+      },
+    );
+  }
+
+  /// This account's own request: waiting, rejected (with the reason) or none.
+  Future<ClaimRequestState> requestState() async {
+    final data = await _send('GET', '/student/claim/request');
+    return ClaimRequestState(
+      data['status'] as String? ?? 'none',
+      data['reason'] as String? ?? '',
+    );
+  }
+
+  /// Registrar or Principal level: requests waiting for a decision.
+  Future<List<StudentClaimRequest>> waitingRequests() async {
+    final data = await _send('GET', '/student/claim/requests');
+    return [
+      for (final row in data['requests'] as List)
+        StudentClaimRequest.fromJson((row as Map).cast<String, dynamic>()),
+    ];
+  }
+
+  /// Registrar or Principal level: approve (links the account) or reject.
+  Future<void> decideRequest({
+    required String id,
+    required bool approve,
+    String reason = '',
+  }) async {
+    await _send(
+      'POST',
+      '/student/claim/requests/decide',
+      body: {
+        'uid': id,
+        'decision': approve ? 'approve' : 'reject',
+        if (!approve) 'reason': reason,
+      },
     );
   }
 

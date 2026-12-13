@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/errors/app_failure.dart';
 import '../core/utils/student_number.dart';
+import '../data/models/student_claim_request.dart';
 import '../data/models/student_record.dart';
 import '../data/repositories/student_link_repository.dart';
 import '../data/repositories/student_repository.dart';
@@ -32,6 +33,9 @@ enum StudentStage {
 
   /// The matched record, to accept or cancel.
   confirm,
+
+  /// The details did not match and the Registrar was asked to check them.
+  awaitingRegistrar,
 
   /// Linked, no PIN yet.
   setPin,
@@ -246,7 +250,22 @@ class StudentProvider extends ChangeNotifier {
       if (run != _run) return;
       _locked = status.locked;
       if (!status.linked) {
-        _show(StudentStage.welcome);
+        final request = await _requestState();
+        if (run != _run) return;
+        if (request.isPending) {
+          _show(StudentStage.awaitingRegistrar);
+        } else if (request.isRejected) {
+          _show(
+            StudentStage.claim,
+            error: UnknownFailure(
+              'The Registrar could not verify your details'
+              '${request.reason.isEmpty ? '' : ': ${request.reason}'}. '
+              'Check them and try again, or visit the Registrar.',
+            ),
+          );
+        } else {
+          _show(StudentStage.welcome);
+        }
       } else if (!status.pinSet) {
         _show(StudentStage.setPin);
       } else if (await _pinStillGood()) {
@@ -266,6 +285,15 @@ class StudentProvider extends ChangeNotifier {
     } catch (e) {
       if (run != _run) return;
       _show(StudentStage.error, error: _failure(e));
+    }
+  }
+
+  /// A failed lookup must not block the student: they just see Welcome.
+  Future<ClaimRequestState> _requestState() async {
+    try {
+      return await _api.requestState();
+    } catch (_) {
+      return const ClaimRequestState('none');
     }
   }
 
@@ -345,6 +373,23 @@ class StudentProvider extends ChangeNotifier {
       );
       _preview = preview;
       _show(StudentStage.confirm);
+    });
+  }
+
+  /// The details did not match: asks the Registrar to check them. The student
+  /// then waits; the Registrar decides.
+  Future<void> askRegistrar({
+    required String studentNumber,
+    required String fullNames,
+    required String dateOfBirth,
+  }) async {
+    await _guarded(() async {
+      await _api.requestVerification(
+        studentNumber: studentNumber.trim(),
+        fullNames: fullNames.trim(),
+        dateOfBirth: dateOfBirth,
+      );
+      _show(StudentStage.awaitingRegistrar);
     });
   }
 

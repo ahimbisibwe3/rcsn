@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/student_number.dart';
+import '../../../data/services/student_account_api.dart';
 import '../../../providers/student_provider.dart';
 import '../../../widgets/common/auth_scaffold.dart';
 import '../../../widgets/forms/app_text_field.dart';
@@ -56,9 +57,21 @@ class _StudentClaimViewState extends State<StudentClaimView> {
         );
   }
 
+  Future<void> _askRegistrar() async {
+    if (!_formKey.currentState!.validate()) return;
+    await context.read<StudentProvider>().askRegistrar(
+          studentNumber: _number.text,
+          fullNames: _names.text,
+          dateOfBirth: _dob.text,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final student = context.watch<StudentProvider>();
+    final error = student.lastError;
+    // The one generic mismatch message (never says which part was wrong).
+    final mismatch = error is StudentAccountFailure && error.status == 403;
 
     return AuthScaffold(
       title: 'RCSN Student Access',
@@ -107,6 +120,11 @@ class _StudentClaimViewState extends State<StudentClaimView> {
               onPressed: student.isBusy ? null : _submit,
               child: const Text('Continue'),
             ),
+            if (mismatch)
+              OutlinedButton(
+                onPressed: student.isBusy ? null : _askRegistrar,
+                child: const Text('Ask the Registrar to check'),
+              ),
             TextButton(
               onPressed: student.isBusy ? null : student.cancelClaim,
               child: const Text('Back'),

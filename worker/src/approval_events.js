@@ -66,7 +66,7 @@ async function pushTo(env, tools, uid, notice) {
 }
 
 /** One notice (kept) and one push per recipient; a repeat call changes nothing. */
-async function tell(env, tools, recipients, make) {
+export async function tell(env, tools, recipients, make) {
   let notified = 0;
   let pushSent = 0;
   for (const person of recipients) {
@@ -96,7 +96,7 @@ async function tell(env, tools, recipients, make) {
   return { notified, pushSent };
 }
 
-async function activeWith(env, tools, roles) {
+export async function activeWith(env, tools, roles) {
   const accounts = await tools.query(env, '', { from: [{ collectionId: 'staff' }] });
   return accounts.filter((a) => a.status === 'active' && roles.includes(a.role));
 }

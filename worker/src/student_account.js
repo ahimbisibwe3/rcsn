@@ -133,7 +133,7 @@ export async function studentStatus(request, env, tools) {
 // ---------------------------------------------------------------- Claim
 
 // A staff or tutor account never claims a student number.
-async function refuseStaff(env, tools, uid) {
+export async function refuseStaff(env, tools, uid) {
   if (await accountKind(env, tools, uid) === 'staff') {
     throw new HttpError(403, 'A staff account cannot claim a student number.');
   }

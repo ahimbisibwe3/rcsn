@@ -27,6 +27,7 @@ import { HttpError } from './common.js';
 import { jsonBody, sameHash } from './device_common.js';
 import { accountKind } from './account_kind.js';
 import { followReentry } from './student_recovery.js';
+import { deliver } from './approval_events.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
 const UID_LIMIT = 5; // claim attempts per account per window
@@ -127,7 +128,12 @@ export async function studentStatus(request, env, tools) {
   const used = link
     ? Number((await tools.read(env, counterPath(`pin_${sub}`)))?.failures) || 0
     : 0;
-  return json({ linked: !!link, pinSet: !!pin, locked: used >= PIN_LIMIT });
+  const claim = link ? null : await tools.read(env, `student_claims/${sub}`);
+  return json({
+    linked: !!link, pinSet: !!pin, locked: used >= PIN_LIMIT,
+    pending: claim?.status === 'pending',
+    rejectionReason: claim?.status === 'rejected' ? claim.reason : null,
+  });
 }
 
 // ---------------------------------------------------------------- Claim
@@ -193,6 +199,13 @@ export async function claimAccept(request, env, tools) {
     throw new HttpError(409, 'This account is already linked to a student number.');
   }
   if (existing) return json({ linked: true });
+  const waiting = await tools.read(env, `student_claims/${sub}`);
+  if (waiting?.status === 'pending') {
+    if (waiting.studentKey !== key) {
+      throw new HttpError(409, 'You already have a request waiting.');
+    }
+    return json({ linked: false, pending: true });
+  }
 
   const student = await tools.read(env, `students/${studentId}`);
   if (!student) throw new HttpError(403, NO_MATCH);
@@ -201,16 +214,95 @@ export async function claimAccept(request, env, tools) {
   const created = await tools.createDocument(env, 'student_link_owners', key, {
     uid: sub, linkedAt: new Date(),
   });
-  if (!created) {
+  // An owner that is already this account is a retry after a failed save.
+  if (!created && (await tools.read(env, `student_link_owners/${key}`))?.uid !== sub) {
     throw new HttpError(409, 'This student number is already linked to another account. Contact the Registrar.');
   }
-  await tools.writeDocument(env, `student_links/${sub}`, {
+  // No link yet: without one every student path stays closed.
+  await tools.writeDocument(env, `student_claims/${sub}`, {
     studentId,
     studentNumber: student.studentNumber,
     studentKey: key,
-    linkedAt: new Date(),
+    name: student.name ?? '',
+    status: 'pending',
+    requestedAt: new Date(),
   });
-  return json({ linked: true });
+  await tellRegistrar(env, tools, sub, student);
+  return json({ linked: false, pending: true });
+}
+
+async function tellRegistrar(env, tools, uid, student) {
+  try {
+    const staff = await tools.query(env, '', { from: [{ collectionId: 'staff' }] });
+    const when = Date.now();
+    for (const person of staff.filter((a) => a.role === 'registrar' && a.status === 'active')) {
+      await deliver(env, tools, `claim_${uid}_${when}_${person.id}`, {
+        toUid: person.id, kind: 'student_claim',
+        title: 'Student account waiting',
+        body: `${student.name} (${student.studentNumber}) is waiting to be verified.`,
+        sensitive: true, fromUid: uid, fromName: student.name ?? 'Student',
+      });
+    }
+  } catch (error) {
+    // The claim is saved and listed for the Registrar either way.
+    console.error('Claim notice failed', error.message);
+  }
+}
+
+export async function pendingClaims(request, env, tools) {
+  await requireLinkAdmin(request, env, tools);
+  const rows = await tools.query(env, '', {
+    from: [{ collectionId: 'student_claims' }],
+    where: {
+      fieldFilter: {
+        field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'pending' },
+      },
+    },
+  });
+  return json({
+    claims: rows.map((c) => ({ uid: c.id, name: c.name, studentNumber: c.studentNumber })),
+  });
+}
+
+export async function decideClaim(request, env, tools) {
+  const admin = await requireLinkAdmin(request, env, tools);
+  const { uid, approve, reason } = await jsonBody(request);
+  if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid) ||
+      typeof approve !== 'boolean') {
+    throw new HttpError(400, 'Invalid request.');
+  }
+  const claim = await tools.read(env, `student_claims/${uid}`);
+  if (claim?.status !== 'pending') throw new HttpError(404, 'That request is no longer waiting.');
+  const owner = await tools.read(env, `student_link_owners/${claim.studentKey}`);
+  if (approve) {
+    if (owner?.uid !== uid) throw new HttpError(409, 'That student number is no longer held.');
+    await tools.writeDocument(env, `student_links/${uid}`, {
+      studentId: claim.studentId,
+      studentNumber: claim.studentNumber,
+      studentKey: claim.studentKey,
+      linkedAt: new Date(),
+      verifiedBy: admin,
+    });
+    await tools.deleteDocument(env, `student_claims/${uid}`);
+  } else {
+    const why = typeof reason === 'string' ? reason.trim().slice(0, 200) : '';
+    if (why.length < 2) throw new HttpError(400, 'Give a short reason.');
+    if (owner?.uid === uid) {
+      await tools.deleteDocument(env, `student_link_owners/${claim.studentKey}`);
+    }
+    await tools.writeDocument(env, `student_claims/${uid}`, {
+      ...claim, status: 'rejected', reason: why, decidedBy: admin,
+    });
+  }
+  try {
+    await tools.sendPush?.(env, { topic: `rcsn_user_${uid}` }, {
+      id: `claim_${uid}`, title: 'Student account',
+      body: 'Your account has been reviewed. Open RCSN.', sensitive: false,
+    });
+  } catch (error) {
+    console.error('Claim decision push failed', error.message);
+  }
+  return json({ ok: true });
 }
 
 // ---------------------------------------------------------------- PIN

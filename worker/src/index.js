@@ -45,6 +45,8 @@ import {
 import { uhpabFile, uhpabResults } from './uhpab.js';
 import {
   claimAccept,
+  decideClaim,
+  pendingClaims,
   claimCheck,
   endSession,
   setPin,
@@ -65,6 +67,8 @@ import {
   unregisterNotificationDevice,
 } from './notifications.js';
 import { directorEvent } from './director_events.js';
+import { approvalEvent } from './approval_events.js';
+import { sendStudentNotice, studentNotices } from './student_notices.js';
 import {
   createDocument,
   deleteDocument,
@@ -231,7 +235,7 @@ async function handle(request, env) {
   }
   if (pathname === '/student/claim/accept') {
     only('POST');
-    return claimAccept(request, env, studentTools);
+    return claimAccept(request, env, { ...studentTools, sendPush });
   }
   if (pathname === '/student/pin') {
     only('POST');
@@ -244,6 +248,21 @@ async function handle(request, env) {
   if (pathname === '/student/signout') {
     only('POST');
     return endSession(request, env, studentTools);
+  }
+  if (pathname === '/student/notices') {
+    if (request.method === 'GET') {
+      return studentNotices(request, env, studentTools);
+    }
+    only('POST');
+    return sendStudentNotice(request, env, { ...studentTools, sendPush });
+  }
+  if (pathname === '/student/claims') {
+    only('GET');
+    return pendingClaims(request, env, studentTools);
+  }
+  if (pathname === '/student/claims/decide') {
+    only('POST');
+    return decideClaim(request, env, { ...studentTools, sendPush });
   }
   if (pathname === '/student/unlink') {
     only('POST');
@@ -304,6 +323,10 @@ async function handle(request, env) {
   if (pathname === '/notifications/director-events') {
     if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
     return directorEvent(request, env, notificationTools);
+  }
+  if (pathname === '/notifications/approval-events') {
+    if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
+    return approvalEvent(request, env, notificationTools);
   }
   if (pathname === '/notifications') {
     if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');

@@ -121,6 +121,12 @@ class StudentProvider extends ChangeNotifier {
   /// Five wrong PINs in a row lock the account for 15 minutes.
   bool get isLocked => _locked;
 
+  /// Waiting for the Registrar; [stage] stays [StudentStage.welcome].
+  bool get isAwaitingVerification => _pending;
+  String? get rejectionReason => _rejectionReason;
+  bool _pending = false;
+  String? _rejectionReason;
+
   /// True until the first answer about who is signed in; show loading.
   bool get isRestoring => _isRestoring;
 
@@ -209,6 +215,8 @@ class StudentProvider extends ChangeNotifier {
     _preview = null;
     _lastError = null;
     _locked = false;
+    _pending = false;
+    _rejectionReason = null;
     _busy = false;
     _isRestoring = false;
     notifyListeners();
@@ -245,6 +253,8 @@ class StudentProvider extends ChangeNotifier {
       final status = await _api.status();
       if (run != _run) return;
       _locked = status.locked;
+      _pending = status.pending;
+      _rejectionReason = status.rejectionReason;
       if (!status.linked) {
         _show(StudentStage.welcome);
       } else if (!status.pinSet) {
@@ -355,7 +365,9 @@ class StudentProvider extends ChangeNotifier {
     await _guarded(() async {
       await _api.acceptClaim(preview.ticket);
       _preview = null;
-      _show(StudentStage.setPin);
+      _pending = true;
+      _rejectionReason = null;
+      _show(StudentStage.welcome);
     });
   }
 

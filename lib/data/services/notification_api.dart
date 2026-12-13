@@ -109,6 +109,11 @@ class NotificationApi {
     });
   }
 
+  /// Announces a request, a decision or a staff application.
+  Future<void> approvalEvent(String event, String id) async {
+    await _post('/notifications/approval-events', {'event': event, 'id': id});
+  }
+
   Uri _uri(String path) {
     if (_baseUrl.isEmpty) {
       throw const UnknownFailure('Notifications are not configured in this build.');

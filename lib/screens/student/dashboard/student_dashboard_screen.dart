@@ -16,6 +16,7 @@ import '../../../widgets/common/app_loading_indicator.dart';
 import '../../../widgets/discipline/discipline_tile.dart';
 import '../../../widgets/placement/placement_tile.dart';
 import 'student_info_card.dart';
+import 'student_notice_bell.dart';
 import 'student_subject_tile.dart';
 
 /// Student home: details and their class's subjects (live).
@@ -48,6 +49,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
       appBar: AppBar(
         title: Text('Hi, ${student.name.split(' ').first}'),
         actions: [
+          StudentNoticeBell(
+            key: ValueKey('notices ${student.studentNumber}'),
+            student: student,
+          ),
           IconButton(
             icon: const Icon(Icons.calendar_month),
             tooltip: 'Timetables',

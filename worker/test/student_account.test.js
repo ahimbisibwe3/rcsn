@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   claimAccept,
   claimCheck,
+  decideClaim,
+  pendingClaims,
   endSession,
   setPin,
   studentKey,
@@ -74,9 +76,19 @@ async function failsWith(promise, status) {
 }
 
 const claim = async (w, body = good) => (await claimCheck(post(body), env, w.tools)).json();
+const decide = async (w, uid, approve, reason) => {
+  const who = w.state.who;
+  w.state.who = 'reg';
+  try {
+    return await decideClaim(post({ uid, approve, reason }), env, w.tools);
+  } finally {
+    w.state.who = who;
+  }
+};
 const link = async (w) => {
   const { ticket } = await claim(w);
-  return claimAccept(post({ ticket }), env, w.tools);
+  await claimAccept(post({ ticket }), env, w.tools);
+  return decide(w, w.state.who, true);
 };
 
 describe('claiming a student number', () => {
@@ -148,6 +160,38 @@ describe('claiming a student number', () => {
   });
 });
 
+describe('Registrar verification', () => {
+  const accept = async (w) => {
+    const { ticket } = await claim(w);
+    return claimAccept(post({ ticket }), env, w.tools);
+  };
+
+  it('gives no access until approved', async () => {
+    const w = world();
+    await accept(w);
+    assert.equal(w.store.get('student_links/uid-1'), undefined);
+    await failsWith(setPin(post({ pin: '123456' }), env, w.tools), 403);
+    w.state.who = 'reg';
+    const list = await (await pendingClaims(get(), env, w.tools)).json();
+    assert.deepEqual(list.claims.map((c) => c.uid), ['uid-1']);
+  });
+
+  it('frees the number and keeps the reason when rejected', async () => {
+    const w = world();
+    await accept(w);
+    await decide(w, 'uid-1', false, 'Wrong person');
+    assert.equal(w.store.get(`student_link_owners/${KEY}`), undefined);
+    const status = await (await studentStatus(get(), env, w.tools)).json();
+    assert.equal(status.rejectionReason, 'Wrong person');
+  });
+
+  it('refuses a student deciding', async () => {
+    const w = world();
+    await accept(w);
+    await failsWith(decideClaim(post({ uid: 'uid-1', approve: true }), env, w.tools), 403);
+  });
+});
+
 describe('accepting the link', () => {
   it('ties the number to the account once', async () => {
     const w = world();
@@ -157,7 +201,9 @@ describe('accepting the link', () => {
     assert.equal(row.studentKey, KEY);
     assert.equal(w.store.get(`student_link_owners/${KEY}`).uid, 'uid-1');
     const status = await (await studentStatus(get(), env, w.tools)).json();
-    assert.deepEqual(status, { linked: true, pinSet: false, locked: false });
+    assert.deepEqual(status, {
+      linked: true, pinSet: false, locked: false, pending: false, rejectionReason: null,
+    });
   });
 
   it('is safe to repeat', async () => {
@@ -165,7 +211,7 @@ describe('accepting the link', () => {
     const { ticket } = await claim(w);
     await claimAccept(post({ ticket }), env, w.tools);
     const again = await claimAccept(post({ ticket }), env, w.tools);
-    assert.deepEqual(await again.json(), { linked: true });
+    assert.deepEqual(await again.json(), { linked: false, pending: true });
   });
 
   it('refuses a number another account already owns', async () => {

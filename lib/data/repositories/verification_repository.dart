@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/errors/app_failure.dart';
 import '../models/pending_action.dart';
+import '../services/approval_announcer.dart';
 import '../services/connectivity_guard.dart';
 
 /// Auto-verify switches and pending actions.
@@ -66,9 +68,10 @@ class VerificationRepository {
     required String target,
     required String summary,
     required Map<String, Object?> payload,
-  }) =>
-      _run(
-        () => _actions.add({
+  }) async {
+    final ref = _actions.doc();
+    await _run(
+        () => ref.set({
           'senior': type.senior.name,
           'type': type.wire,
           'target': target,
@@ -83,10 +86,12 @@ class VerificationRepository {
           'decidedAt': null,
         }),
       );
+    unawaited(announceApproval('requested', ref.id));
+  }
 
   /// Adds the request to [batch] instead of saving it alone, for a change
   /// that must land in the same commit as the record it proposes (a post).
-  void queueInBatch(
+  String queueInBatch(
     WriteBatch batch, {
     required PendingType type,
     required String requesterName,
@@ -94,7 +99,8 @@ class VerificationRepository {
     required String summary,
     required Map<String, Object?> payload,
   }) {
-    batch.set(_actions.doc(), {
+    final ref = _actions.doc();
+    batch.set(ref, {
       'senior': type.senior.name,
       'type': type.wire,
       'target': target,
@@ -108,6 +114,7 @@ class VerificationRepository {
       'decidedBy': null,
       'decidedAt': null,
     });
+    return ref.id;
   }
 
   Future<void> decide(String id, PendingStatus status, [String reason = '']) =>

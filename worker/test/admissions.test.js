@@ -1,0 +1,232 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { admissions, cleanDraftApplications } from '../src/admissions.js';
+import { applicationFrom, phone } from '../src/admissions_form.js';
+
+const env = () => {
+  const objects = new Map();
+  return {
+    FIREBASE_PROJECT_ID: 'test-project',
+    objects,
+    BUCKET: {
+      put: async (key, bytes, options) => { objects.set(key, { bytes, ...options }); },
+      delete: async (key) => { objects.delete(key); },
+      list: async ({ prefix }) => ({
+        objects: [...objects].filter(([key]) => key.startsWith(prefix)).map(([key, o]) =>
+          ({ key, size: o.bytes.length, customMetadata: o.customMetadata })),
+      }),
+      get: async (key) => {
+        const o = objects.get(key);
+        return o && {
+          body: o.bytes, size: o.bytes.length, customMetadata: o.customMetadata,
+          writeHttpMetadata: (h) => h.set('Content-Type', o.httpMetadata.contentType),
+        };
+      },
+    },
+  };
+};
+
+function world() {
+  const store = new Map(Object.entries({
+    'intakes/JULY27': { label: 'JULY27', admissionOpen: true, uhpabVerified: false },
+    'intakes/JAN27': { label: 'JAN27', admissionOpen: false, uhpabVerified: false },
+    'staff/reg': { id: 'reg', status: 'active', role: 'registrar' },
+    'staff/bur': { id: 'bur', status: 'active', role: 'bursar' },
+    'staff/sec': { id: 'sec', status: 'active', role: 'staffMember', roles: ['registrarAssistant'] },
+  }));
+  const state = { who: 'reg' };
+  const tools = {
+    verifyIdToken: async () => state.who,
+    read: async (_e, path) => store.get(path) ?? null,
+    writeDocument: async (_e, path, data) => { store.set(path, data); },
+    deleteDocument: async (_e, path) => { store.delete(path); },
+    createDocument: async (_e, collection, id, data) => {
+      if (store.has(`${collection}/${id}`)) return false;
+      store.set(`${collection}/${id}`, data);
+      return true;
+    },
+    increment: async (_e, path, field, by) => {
+      const next = (Number(store.get(path)?.[field]) || 0) + by;
+      store.set(path, { [field]: next });
+      return next;
+    },
+    query: async (_e, parent, q) => {
+      if (parent.startsWith('/notification_devices')) return [];
+      const collection = q.from[0].collectionId;
+      const filter = q.where?.fieldFilter;
+      return [...store]
+        .filter(([path]) => path.startsWith(`${collection}/`))
+        .filter(([, doc]) => {
+          if (!filter) return true;
+          const value = doc[filter.field.fieldPath];
+          if (filter.op === 'LESS_THAN') {
+            return value !== undefined && value < new Date(filter.value.timestampValue);
+          }
+          return value === (filter.value.stringValue ?? filter.value.booleanValue);
+        })
+        .map(([path, doc]) => ({ id: path.split('/')[1], ...doc }));
+    },
+    sendPush: async () => ({ sent: true }),
+  };
+  const bucket = env();
+  const call = async (method, path, { json, bytes, token, staff } = {}) => {
+    const headers = {};
+    if (token) headers['X-Application-Token'] = token;
+    if (staff) { headers.Authorization = 'Bearer t'; state.who = staff; }
+    const url = new URL(`https://worker.example${path}`);
+    const request = new Request(url, {
+      method, headers, body: json ? JSON.stringify(json) : bytes,
+    });
+    return admissions(request, bucket, url.pathname, tools);
+  };
+  return { store, tools, env: bucket, call };
+}
+
+const form = (changes = {}) => ({
+  intake: 'JULY27',
+  programmes: ['certificateNursing', 'diplomaDirectNursing'],
+  fullName: 'Test Applicant',
+  gender: 'female',
+  dateOfBirth: '2005-03-14',
+  phone: '0700 000001',
+  sponsorName: 'Test Sponsor',
+  sponsorPhone: '+256700000002',
+  previousSchool: 'Test School',
+  indexNumber: 'u0000/001',
+  grades: ['Biology', 'Chemistry', 'Physics', 'Mathematics', 'English']
+    .map((subject) => ({ subject, grade: 'B' })),
+  consent: true,
+  ...changes,
+});
+
+const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1]);
+const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 1]);
+const fails = (status) => (error) => error.status === status;
+
+async function draft(w) {
+  return (await w.call('POST', '/admissions/applications', { json: form() })).json();
+}
+async function attach(w, { id, token }) {
+  const base = `/admissions/applications/${id}`;
+  await w.call('PUT', `${base}/photo?name=me.jpg`, { bytes: JPG, token });
+  return (await w.call('POST', `${base}/documents?name=uce.pdf`, { bytes: PDF, token })).json();
+}
+const submit = (w, { id, token }) =>
+  w.call('POST', `/admissions/applications/${id}/submit`, { token });
+
+describe('Admission form checks', () => {
+  it('normalises phone numbers and rejects wrong lengths', () => {
+    assert.equal(phone('0700 000001'), '+256700000001');
+    for (const wrong of ['07553268552', '+2567000000', '12345']) {
+      assert.throws(() => phone(wrong), fails(400));
+    }
+  });
+
+  it('rejects impossible dates and ages, missing grades and no consent', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    for (const changes of [
+      { dateOfBirth: today }, { dateOfBirth: '2005-02-30' }, { grades: [] },
+      { consent: false }, { programmes: [] }, { fullName: 'One' },
+    ]) {
+      assert.throws(() => applicationFrom(form(changes)), fails(400));
+    }
+  });
+});
+
+describe('Applying for admission', () => {
+  it('offers only open intakes', async () => {
+    const w = world();
+    const res = await w.call('GET', '/admissions/intakes');
+    assert.deepEqual((await res.json()).intakes, [{ id: 'JULY27', label: 'JULY27' }]);
+    await assert.rejects(
+      w.call('POST', '/admissions/applications', { json: form({ intake: 'JAN27' }) }),
+      fails(409));
+  });
+
+  it('needs the photo and a document, then tells the Registrar once', async () => {
+    const w = world();
+    const app = await draft(w);
+    await assert.rejects(submit(w, app), fails(409));
+    await attach(w, app);
+    const { reference } = await (await submit(w, app)).json();
+    assert.match(reference, /^RCSN-\d{4}-\d{6}$/);
+    assert.equal((await (await submit(w, app)).json()).reference, reference);
+    const record = w.store.get(`admission_applications/${app.id}`);
+    assert.equal(record.status, 'submitted');
+    assert.equal(record.paymentStatus, 'unpaid');
+    assert.equal(record.draftSince, undefined);
+    const notices = [...w.store].filter(([p]) => p.startsWith('notices/'));
+    assert.deepEqual(notices.map(([, n]) => n.toUid), ['reg']);
+  });
+
+  it('lets only the token holder change a draft, and nobody after submitting', async () => {
+    const w = world();
+    const app = await draft(w);
+    const path = `/admissions/applications/${app.id}/photo?name=me.jpg`;
+    await assert.rejects(w.call('PUT', path, { bytes: JPG, token: 'guess' }), fails(404));
+    await attach(w, app);
+    await submit(w, app);
+    await assert.rejects(w.call('PUT', path, { bytes: JPG, token: app.token }), fails(409));
+  });
+
+  it('refuses disguised and oversized files', async () => {
+    const w = world();
+    const { id, token } = await draft(w);
+    const base = `/admissions/applications/${id}/documents`;
+    await assert.rejects(
+      w.call('POST', `${base}?name=a.pdf`, { bytes: JPG, token }), fails(415));
+    await assert.rejects(
+      w.call('POST', `${base}?name=a.exe`, { bytes: PDF, token }), fails(415));
+    const big = new Uint8Array(3 * 1024 * 1024 + 1);
+    big.set(PDF);
+    await assert.rejects(
+      w.call('POST', `${base}?name=a.pdf`, { bytes: big, token }), fails(413));
+  });
+
+  it('limits repeat applications from one phone', async () => {
+    const w = world();
+    for (let i = 0; i < 3; i++) await draft(w);
+    await assert.rejects(draft(w), fails(429));
+  });
+
+  it('shows status only with the matching phone number', async () => {
+    const w = world();
+    const app = await draft(w);
+    await attach(w, app);
+    const { reference } = await (await submit(w, app)).json();
+    const check = (number) =>
+      w.call('POST', '/admissions/status', { json: { reference, phone: number } });
+    assert.equal((await (await check('0700000001')).json()).status, 'submitted');
+    await assert.rejects(check('0700000009'), fails(404));
+  });
+
+  it('shows applications and files to the Registrar’s office only', async () => {
+    const w = world();
+    const app = await draft(w);
+    const document = await attach(w, app);
+    await submit(w, app);
+    for (const staff of ['reg', 'sec']) {
+      const res = await w.call('GET', '/admissions/applications', { staff });
+      const [row] = (await res.json()).applications;
+      assert.equal(row.fullName, 'Test Applicant');
+      assert.equal(row.tokenHash, undefined);
+    }
+    const file = `/admissions/applications/${app.id}/files/${document.file}`;
+    assert.equal((await w.call('GET', file, { staff: 'reg' })).status, 200);
+    for (const path of [file, '/admissions/applications']) {
+      await assert.rejects(w.call('GET', path, { staff: 'bur' }), fails(403));
+    }
+  });
+
+  it('cleans up day-old drafts and their files, not submitted ones', async () => {
+    const w = world();
+    const old = await draft(w);
+    await attach(w, old);
+    w.store.get(`admission_applications/${old.id}`).draftSince = new Date(0);
+    const fresh = await draft(w);
+    assert.equal(await cleanDraftApplications(w.env, w.tools), 1);
+    assert.equal(w.store.has(`admission_applications/${old.id}`), false);
+    assert.equal(w.store.has(`admission_applications/${fresh.id}`), true);
+    assert.equal(w.env.objects.size, 0);
+  });
+});

@@ -17,6 +17,7 @@ enum NoticeKind {
   studentQuestion('student_question', 'Student question'),
   approvalRequest('approval_request', 'Approval waiting'),
   staffApplication('staff_application', 'Staff application'),
+  admissionApplication('admission_application', 'Admission application'),
   studentClaim('student_claim', 'Student account');
 
   final String wire;

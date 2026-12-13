@@ -60,6 +60,7 @@ import { ROLLOVER_CRON, runRolloverJob } from './rollover.js';
 import { runTrashJob } from './trash.js';
 import { sendPush } from './fcm.js';
 import { askQuestion, questionPhoto } from './questions.js';
+import { admissions, cleanDraftApplications } from './admissions.js';
 import {
   notificationRecipients,
   registerNotificationDevice,
@@ -166,7 +167,7 @@ function withCors(request, env, response) {
   const out = new Response(response.body, response);
   out.headers.set('Access-Control-Allow-Origin', origin);
   out.headers.set('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS');
-  out.headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Device-Id');
+  out.headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Device-Id, X-Application-Token');
   out.headers.set('Access-Control-Max-Age', '86400');
   out.headers.append('Vary', 'Origin');
   return out;
@@ -327,6 +328,9 @@ async function handle(request, env) {
     only('POST');
     return resetDevice(request, env, deviceTools);
   }
+  if (pathname.startsWith('/admissions/')) {
+    return admissions(request, env, pathname, { ...notificationTools, increment: incrementCounter });
+  }
   if (pathname === '/notifications/recipients') {
     if (request.method !== 'GET') throw new HttpError(405, 'Method not allowed.');
     return notificationRecipients(request, env, notificationTools);
@@ -392,8 +396,10 @@ export default {
       event.cron === ROLLOVER_CRON
         ? ['Rollover', () => runRolloverJob(env)]
         : event.cron === ACCESS_CLEANUP_CRON
-          ? ['Access cleanup', () => runAccessCleanup(env,
-              { query, deleteDocuments })]
+          ? ['Access cleanup', async () => {
+              await runAccessCleanup(env, { query, deleteDocuments });
+              await cleanDraftApplications(env, { query, deleteDocument });
+            }]
           : ['Trash', () => runTrashJob(env)];
     ctx.waitUntil(job[1]().catch((e) => console.error(`${job[0]} job failed`, e)));
   },

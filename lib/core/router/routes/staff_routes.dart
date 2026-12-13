@@ -17,7 +17,6 @@ import '../../../screens/staff/settings/staff_settings_screen.dart';
 import '../../../screens/staff/auth/staff_register_screen.dart';
 import '../../../screens/staff/auth/staff_awaiting_screen.dart';
 import '../../../screens/principal/staff/principal_staff_screen.dart';
-import '../../../screens/principal/staff/applications_screen.dart';
 import '../../../screens/bursar/detail/bursar_fee_detail_screen.dart';
 import '../../../screens/bursar/dashboard/bursar_dashboard_screen.dart';
 import '../../../screens/verification/approvals_screen.dart';
@@ -51,7 +50,6 @@ List<RouteBase> staffRoutes() => [
   // Principal
   GoRoute(path: AppRoutes.principalDashboard, builder: (_, __) => const StaffHomeScreen()),
   GoRoute(path: AppRoutes.principalStaff, builder: (_, __) => const PrincipalStaffScreen()),
-  GoRoute(path: AppRoutes.principalApplications, builder: (_, __) => const ApplicationsScreen()),
   GoRoute(path: AppRoutes.principalReports, builder: (_, __) => const ReleaseReportScreen()),
   GoRoute(path: AppRoutes.principalArchive, builder: (_, __) => const ArchiveScreen()),
   GoRoute(path: AppRoutes.principalFees, builder: (_, __) => const BursarDashboardScreen(readOnly: true)),

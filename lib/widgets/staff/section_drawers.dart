@@ -47,8 +47,6 @@ StaffDrawer appDrawer(
 
   final staffEntries = <DrawerEntry>[
     entry(Icons.badge, 'All staff', 'staff', AppRoutes.principalStaff),
-    entry(Icons.how_to_reg, 'Applications', 'applications',
-        AppRoutes.principalApplications),
     if (access.canAddStaff)
       DrawerEntry(
         icon: Icons.person_add,
@@ -197,7 +195,9 @@ StaffDrawer appDrawer(
     if (access.takesPartInApprovals)
       DrawerSection(
         icon: Icons.task_alt,
-        label: access.senior == null ? 'My requests' : 'Approvals',
+        label: access.senior == null && !access.canManageStaff
+            ? 'My requests'
+            : 'Approvals',
         selected: current == 'approvals',
         onTap: () => go(AppRoutes.approvals, 'approvals'),
       ),

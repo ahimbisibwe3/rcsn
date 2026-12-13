@@ -151,6 +151,29 @@ class StudentAccountApi {
     });
   }
 
+  /// The signed-in student's notices, newest first.
+  Future<List<Map<String, dynamic>>> studentNotices() async {
+    final data = await _send('GET', '/student/notices');
+    return (data['notices'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Director or Principal. Empty lists mean every student.
+  Future<void> sendStudentNotice({
+    required String requestId,
+    required String title,
+    required String body,
+    required List<String> programmes,
+    required List<int> years,
+  }) async {
+    await _send('POST', '/student/notices', body: {
+      'requestId': requestId,
+      'title': title,
+      'body': body,
+      'programmes': programmes,
+      'years': years,
+    });
+  }
+
   /// Accounts waiting to be verified. Registrar or Principal level.
   Future<List<PendingClaim>> pendingClaims() async {
     final data = await _send('GET', '/student/claims');

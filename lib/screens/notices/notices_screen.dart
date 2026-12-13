@@ -1,3 +1,4 @@
+import 'student_notice_compose_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -85,6 +86,17 @@ class _NoticesScreenState extends State<NoticesScreen> {
           appBar: AppBar(
             title: const Text('Notices'),
             actions: [
+              if (auth.isUsableStaffSession &&
+                  (role == UserRole.director || role == UserRole.principal))
+                IconButton(
+                  tooltip: 'Notice to students',
+                  icon: const Icon(Icons.campaign_outlined),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const StudentNoticeComposeScreen(),
+                    ),
+                  ),
+                ),
               if (canSend)
                 IconButton(
                   tooltip: 'New notification',

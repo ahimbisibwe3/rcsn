@@ -294,6 +294,14 @@ export async function decideClaim(request, env, tools) {
       ...claim, status: 'rejected', reason: why, decidedBy: admin,
     });
   }
+  try {
+    await tools.sendPush?.(env, { topic: `rcsn_user_${uid}` }, {
+      id: `claim_${uid}`, title: 'Student account',
+      body: 'Your account has been reviewed. Open RCSN.', sensitive: false,
+    });
+  } catch (error) {
+    console.error('Claim decision push failed', error.message);
+  }
   return json({ ok: true });
 }
 

@@ -3,7 +3,8 @@ import { serviceToken } from './service_account.js';
 
 const MESSAGING_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 
-export async function sendPush(env, token, notice) {
+export async function sendPush(env, to, notice) {
+  const target = typeof to === 'string' ? { token: to } : { topic: to.topic };
   const accessToken = await serviceToken(env, MESSAGING_SCOPE);
   const response = await fetch(
     `https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`,
@@ -15,7 +16,7 @@ export async function sendPush(env, token, notice) {
       },
       body: JSON.stringify({
         message: {
-          token,
+          ...target,
           notification: {
             title: notice.sensitive ? 'New sensitive message' : notice.title,
             body: notice.sensitive

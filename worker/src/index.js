@@ -68,6 +68,7 @@ import {
 } from './notifications.js';
 import { directorEvent } from './director_events.js';
 import { approvalEvent } from './approval_events.js';
+import { sendStudentNotice, studentNotices } from './student_notices.js';
 import {
   createDocument,
   deleteDocument,
@@ -248,13 +249,20 @@ async function handle(request, env) {
     only('POST');
     return endSession(request, env, studentTools);
   }
+  if (pathname === '/student/notices') {
+    if (request.method === 'GET') {
+      return studentNotices(request, env, studentTools);
+    }
+    only('POST');
+    return sendStudentNotice(request, env, { ...studentTools, sendPush });
+  }
   if (pathname === '/student/claims') {
     only('GET');
     return pendingClaims(request, env, studentTools);
   }
   if (pathname === '/student/claims/decide') {
     only('POST');
-    return decideClaim(request, env, studentTools);
+    return decideClaim(request, env, { ...studentTools, sendPush });
   }
   if (pathname === '/student/unlink') {
     only('POST');

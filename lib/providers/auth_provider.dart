@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../data/services/student_topics.dart';
 import '../data/services/account_lock.dart';
 import '../data/services/auth_service.dart';
 import '../data/repositories/staff_repository.dart';
@@ -473,6 +474,11 @@ class AuthProvider extends ChangeNotifier {
     _selectedDoor = null;
     _viaGoogle = false;
     notifyListeners();
+    try {
+      await StudentTopics.clear().timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Sign-out must still succeed.
+    }
     try {
       // Offline, this must not hold the sign-out.
       await NotificationService()

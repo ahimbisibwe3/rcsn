@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../data/services/student_topics.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/student_provider.dart';
 import '../../../widgets/common/auth_scaffold.dart';
 import 'student_start_widgets.dart';
@@ -13,6 +16,11 @@ class StudentWelcomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final student = context.watch<StudentProvider>();
+    final uid = context.read<AuthProvider>().firebaseUser?.uid;
+    if (student.isAwaitingVerification && uid != null) {
+      // So the Registrar's decision reaches this phone. Safe to repeat.
+      unawaited(StudentTopics.follow(['user_$uid']));
+    }
     return AuthScaffold(
       title: 'RCSN Student Access',
       child: Column(

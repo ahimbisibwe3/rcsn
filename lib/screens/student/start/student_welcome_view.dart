@@ -21,8 +21,8 @@ class StudentWelcomeView extends StatelessWidget {
           const StartHeading('Welcome to rcsn'),
           const SizedBox(height: 8),
           const Text(
-            'To use the app you need a student number. Contact the Registrar '
-            'to get yours. If you already have it, enter it below.',
+            'You need a student number from the Registrar. If you have it, '
+            'enter it below.',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),

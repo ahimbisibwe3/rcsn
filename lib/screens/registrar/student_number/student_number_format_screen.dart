@@ -96,13 +96,13 @@ class _StudentNumberFormatScreenState extends State<StudentNumberFormatScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text(
-                      'Type # for a digit, @ for a letter and * for either. '
-                      'Type everything else exactly as it appears.\n'
+                      'Use # for a digit, @ for a letter and * for either. '
+                      'Everything else is typed as it appears.\n'
                       'Example: @@@##/U028/@@@/### fits JAN21/U028/CCN/002',
                     ),
                     const SizedBox(height: 8),
                     Text(_saved.isEmpty
-                        ? 'No format is set. Any well-formed number is accepted.'
+                        ? 'No format set. Any well-formed number is accepted.'
                         : 'In use: ${_saved.join(' or ')}'),
                     for (var i = 0; i < _fields.length; i++)
                       TextFormField(

@@ -67,9 +67,9 @@ extension _SignedDocumentActions on _SignedDocumentScreenState {
         d.preparedBy!.uid != account.id;
     if (!await _confirm(
       'Sign this document?',
-      'Your typed name, initials, position and today\'s date will be printed '
-          'on it${verifies ? ', with your verification mark for ${d.preparedBy!.name}\'s work' : ''}. '
-          'Check it first: editing it later clears every signature.',
+      'Your name, initials, position and date will be printed on it'
+      '${verifies ? ', with your verification mark for ${d.preparedBy!.name}\'s work' : ''}. '
+      'Editing it later clears every signature.',
       'Sign',
     )) {
       return;
@@ -185,7 +185,7 @@ extension _SignedDocumentActions on _SignedDocumentScreenState {
     if (!await _confirm(
       'Release this document?',
       'A released document never changes. A correction becomes a new '
-          'document. The signed PDF can then be saved, printed and shared.',
+      'document.',
       'Release',
     )) {
       return;

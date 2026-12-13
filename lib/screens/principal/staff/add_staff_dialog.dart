@@ -117,8 +117,8 @@ class _AddStaffDialogState extends State<AddStaffDialog> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Other staff (tutors, matrons, askari and so on) register '
-                'themselves. Approve them under Applications.',
+                'Other staff register themselves. Approve them under '
+                'Applications.',
                 style: TextStyle(fontSize: 12, color: AppColors.textMid),
               ),
               if (_error != null) ...[

@@ -52,8 +52,8 @@ extension _UhpabActions on _UhpabScreenState {
   Future<void> _postPublicly() async {
     final go = await _confirm(
       'Post results publicly?',
-      'Everyone will see a public post, without signing in. A class sheet '
-          'shows all results, including those of students with unpaid fees.',
+      'The post is public, without sign-in. It shows all results, '
+      'including students with unpaid fees.',
       'Continue',
     );
     if (go && mounted) await context.push(AppRoutes.publicNew);

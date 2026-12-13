@@ -43,7 +43,7 @@ class StructureRepository {
       throw UnknownFailure(
         'Year $year, Semester $semester is not valid for '
         '${track?.label ?? programType.name}. '
-        '${validSemesters != null ? "That track's Year $year has $validSemesters semester(s)." : "That track has no Year $year."}',
+        '${validSemesters != null ? "Year $year has $validSemesters semester(s)." : "There is no Year $year."}',
       );
     }
 
@@ -219,9 +219,8 @@ class StructureRepository {
         names.add(tutor.data()?['name'] as String? ?? id);
       }
       throw UnknownFailure(
-        'Not saved. ${names.join(', ')} would be left with no topics in this '
-        'subject. Change their topics (Assign to Subject) first, then remove '
-        'the topic.',
+        'Not saved. ${names.join(', ')} would be left with no topics. '
+        'Change their topics first, then remove this one.',
       );
     }
 

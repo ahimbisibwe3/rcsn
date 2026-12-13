@@ -122,10 +122,8 @@ class StudentSettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Signs you out and removes your downloaded files from '
-                    'this device. Use this if you are borrowing someone '
-                    'else\'s phone, or before handing your phone to another '
-                    'student. Next time you sign in, you enter your PIN.',
+                    'Signs you out and removes downloaded files from this device. '
+                    'Use it on a shared phone.',
                     style: AppTypography.caption(context),
                   ),
                   const SizedBox(height: 12),

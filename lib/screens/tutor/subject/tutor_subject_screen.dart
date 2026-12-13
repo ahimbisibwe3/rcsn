@@ -148,8 +148,8 @@ class _TutorSubjectScreenState extends State<TutorSubjectScreen> {
                     icon: Icons.folder_open,
                     title: 'No content yet',
                     message:
-                        'Tap the upload icon above to add files to this '
-                        'subject. Students will see them here once uploaded.',
+                        'Tap the upload icon to add files. Students see them once '
+                        'uploaded.',
                   );
                 }
 

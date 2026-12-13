@@ -28,7 +28,7 @@ extension StaffCreation on StaffRepository {
     if (!creatable.contains(role)) {
       throw const StaffManagementFailure(
         'That position cannot be added here. Other staff register '
-        'themselves and are approved under Applications.',
+        'themselves; approve them under Applications.',
       );
     }
     if (!asLeadingDirector && _auth.currentUser != null) {
@@ -55,8 +55,8 @@ extension StaffCreation on StaffRepository {
             .get();
         if (existing.docs.isNotEmpty) {
           throw const StaffManagementFailure(
-            'There is already a Deputy Principal. The Directors must '
-            'terminate them first to appoint a new one.',
+            'A Deputy Principal already exists. The Directors must '
+            'terminate them first.',
           );
         }
       } catch (e) {
@@ -136,7 +136,7 @@ extension StaffCreation on StaffRepository {
         await secondary.sendPasswordResetEmail(email: email);
       } on FirebaseAuthException catch (e) {
         throw StaffManagementFailure(
-          'The account was created, but the invite email could not be sent '
+          'The account was created, but the invite email failed '
           '(${e.message ?? e.code}). Use "Resend invite" on the staff list.',
         );
       }

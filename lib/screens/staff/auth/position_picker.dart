@@ -53,8 +53,8 @@ class _PositionPickerState extends State<PositionPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'Choose your position. The Principal or Deputy Principal checks '
-          'and approves you before you can sign in.',
+          'Choose your position. The Principal or Deputy approves you '
+          'before you can sign in.',
         ),
         const SizedBox(height: 16),
         TextField(

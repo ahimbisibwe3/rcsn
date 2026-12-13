@@ -56,8 +56,8 @@ class AcademicRequestExecutor {
         if (current == null ||
             current.updatedAt?.millisecondsSinceEpoch != p['basedOn']) {
           throw const UnknownFailure(
-            'This timetable has changed since the request. Reject it and ask '
-            'for the change to be made again.',
+            'The timetable changed after this request. Reject it and ask '
+            'for the change again.',
           );
         }
         await TimetableRepository().save(timetable(text('id')));
@@ -77,8 +77,8 @@ class AcademicRequestExecutor {
         // The Registrar approves what was proposed, not something newer.
         if (plan.headline != text('headline')) {
           throw const CourseworkFailure(
-            'The marks or registrations have changed since this request. '
-            'Reject it and ask for the results to be checked again.',
+            'The marks or registrations changed after this request. Reject '
+            'it and ask for the results to be checked again.',
           );
         }
         await repository.publish(

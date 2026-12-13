@@ -170,9 +170,8 @@ class TutorTile extends StatelessWidget {
       builder: (c) => AlertDialog(
         title: Text('Reject ${tutor.name}?'),
         content: const Text(
-          'The registration is removed and they are signed out. Their login '
-          'still exists, so to try again they must register with a different '
-          'email.',
+          'Their registration is removed and they are signed out. '
+          'To try again, they must use a different email.',
         ),
         actions: [
           TextButton(

@@ -23,9 +23,8 @@ class _RegistrationSwitchTileState extends State<RegistrationSwitchTile> {
         builder: (ctx) => AlertDialog(
           title: const Text('Close registration?'),
           content: const Text(
-            'Nobody can register as staff or tutor until you reopen it. '
-            'Applications already waiting stay. You can still add the '
-            'Deputy, Registrar and Bursar.',
+            'No new staff or tutor registrations until reopened. '
+            'Waiting applications stay.',
           ),
           actions: [
             TextButton(

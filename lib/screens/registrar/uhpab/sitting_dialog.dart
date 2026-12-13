@@ -90,8 +90,8 @@ class _SittingDialogState extends State<SittingDialog> {
               const Padding(
                 padding: EdgeInsets.only(top: 12),
                 child: Text(
-                  'The mark is also saved as a draft in the student\'s UHPAB '
-                  'results. It stays hidden until you publish it.',
+                  'Saved as a draft in the student\'s UHPAB results, hidden '
+                  'until published.',
                 ),
               ),
           ],

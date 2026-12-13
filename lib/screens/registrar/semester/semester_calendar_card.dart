@@ -67,13 +67,11 @@ class SemesterCalendarCard extends StatelessWidget {
 
   String get _note {
     if (!calendar.nextIsSet) {
-      return 'Enter when the next semester starts and ends, from UHPAB. You '
-          'get a daily reminder once this semester has ended and they are '
-          'still missing.';
+      return 'Enter the next semester dates from UHPAB. A daily reminder '
+          'is sent while they are missing.';
     }
     return 'On ${calendar.nextStartsOn} every Active student moves up one '
-        'semester, and these dates carry on. Students you hold (pushed back, '
-        'on leave, transferred out and so on) stay where they are.';
+        'semester. Held students stay where they are.';
   }
 
   @override

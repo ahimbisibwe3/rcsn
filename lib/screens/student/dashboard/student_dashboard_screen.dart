@@ -140,9 +140,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                     icon: Icons.book_outlined,
                     title: 'No subjects yet',
                     message:
-                        'No subjects have been created for your year '
-                        'and semester. Check back later or contact '
-                        'Admin if you believe this is a mistake.',
+                        'No subjects are set up for your year and semester yet. '
+                        'Check back later.',
                   );
                 }
 

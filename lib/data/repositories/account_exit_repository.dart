@@ -108,8 +108,8 @@ class AccountExitRepository {
       await holdFiles(tutor);
     } on AppFailure {
       throw const StaffManagementFailure(
-        'The tutor is terminated, but some files could not be moved to the '
-        'school. Open the Archive and choose "Hold files".',
+        'The tutor is terminated, but some files could not be moved. '
+        'Open the Archive and choose "Hold files".',
       );
     }
   }

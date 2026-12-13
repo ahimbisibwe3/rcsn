@@ -212,8 +212,7 @@ class _DetailsDialogState extends State<DetailsDialog> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'With a program chosen, tapping a box in the timetable '
-                'offers that program\'s subjects for the year and semester.',
+                'Choose a program to pick subjects by year and semester.',
                 style: TextStyle(fontSize: 12),
               ),
             ],

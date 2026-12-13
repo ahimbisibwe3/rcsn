@@ -45,8 +45,8 @@ class _TutorAssignmentListState extends State<TutorAssignmentList> {
       builder: (c) => AlertDialog(
         title: Text('Remove $name?'),
         content: const Text(
-          'The tutor no longer teaches this subject. The assignment goes to '
-          'the Trash, and their account is unchanged.',
+          'The tutor stops teaching this subject. The assignment goes '
+          'to Trash.',
         ),
         actions: [
           TextButton(

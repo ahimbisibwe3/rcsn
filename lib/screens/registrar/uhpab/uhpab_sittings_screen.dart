@@ -176,13 +176,13 @@ class _UhpabSittingsScreenState extends State<UhpabSittingsScreen> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const Text(
-          'Only UHPAB final exams count. A missed paper is not a failure and '
-          'uses no attempt; it is carried as a retake.',
+          'Only UHPAB final exams count. A missed paper uses no attempt '
+          'and is carried as a retake.',
         ),
         if (key == null)
           const Text(
             "This semester's dates are not set. Set them in the semester "
-            'calendar before registering papers.',
+            'calendar first.',
           ),
         if (_busy) const LinearProgressIndicator(),
         const SizedBox(height: 16),

@@ -113,10 +113,8 @@ class _UhpabScreenState extends State<UhpabScreen> {
               const SizedBox(height: 16),
               Text('Marks', style: headings),
               const Text(
-                'Marks are typed on the UHPAB sittings screen, so that every '
-                'attempt is counted, and are published for the whole semester '
-                'from Publish results. They cannot be published or recalled '
-                'one by one.',
+                'Marks are typed on the sittings screen and published for the '
+                'semester from Publish results.',
               ),
               if (results.units.isEmpty) const Text('No marks typed.'),
               for (final unit in results.units)

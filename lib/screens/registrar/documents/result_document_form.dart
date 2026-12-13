@@ -44,10 +44,9 @@ extension _ResultDocumentForm on _ResultDocumentScreenState {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Filled from published results. Everything below can be edited; '
-          'edits change this PDF only, not the student\'s records. UHPAB '
-          'results are held from students with unpaid fees, so check with the '
-          'Bursar before handing this over.',
+          'Filled from published results. Edits change this PDF only. '
+          'Results are held for students with unpaid fees; check with the '
+          'Bursar before handing it over.',
         ),
         Column(
           key: ValueKey(_version),

@@ -35,8 +35,8 @@ class StudentAccountInactiveScreen extends StatelessWidget {
         ),
       StudentStatus.courseTerminated => (
           'Course Terminated',
-          'Your course enrolment has been terminated. Contact the Registrar '
-              'if you believe this is a mistake.',
+          'Your enrolment has been terminated. Contact the Registrar if '
+          'this is a mistake.',
         ),
       StudentStatus.graduated => (
           'Graduated',

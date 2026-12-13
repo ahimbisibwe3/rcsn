@@ -87,8 +87,8 @@ extension AuthRoleResolution on AuthProvider {
           _awaitingRegistration = true;
         } else {
           await _rejectSession(const UnknownFailure(
-            'No account found for these credentials. If you believe this '
-            'is a mistake, contact the school Principal.',
+            'No account found for these credentials. Contact the school '
+            'Principal if this is a mistake.',
           ));
         }
       }

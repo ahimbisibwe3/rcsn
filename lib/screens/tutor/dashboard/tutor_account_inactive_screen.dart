@@ -42,9 +42,9 @@ class TutorAccountInactiveScreen extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 isPending
-                    ? 'Your registration is waiting for the Principal or '
-                        'Deputy Principal to approve it. This page opens '
-                        'your dashboard as soon as you are approved.'
+                    ? 'Your registration is waiting for approval by the '
+                        'Principal or Deputy. This page opens once you are '
+                        'approved.'
                     : isTerminated
                         ? 'Your tutor account has been terminated. Contact '
                             'the Registrar if you believe this is a mistake.'

@@ -153,8 +153,8 @@ class UhpabPublishRepository {
       }
     } on FirebaseException {
       throw const CourseworkFailure(
-        'Publishing stopped. Nothing is lost: open Publish again and run it '
-        'again to finish the students that are left.',
+        'Publishing stopped. Nothing is lost. Run Publish again to '
+        'finish the remaining students.',
       );
     }
     try {
@@ -174,9 +174,9 @@ class UhpabPublishRepository {
       });
     } on FirebaseException {
       throw const CourseworkFailure(
-        'Every student was published, but the record of this publish could '
-        'not be saved. Open Publish again: if the semester shows as already '
-        'published, another session finished it and nothing more is needed.',
+        'All students were published, but the record could not be '
+        'saved. Open Publish again; if the semester shows as published, '
+        'nothing more is needed.',
       );
     }
   }

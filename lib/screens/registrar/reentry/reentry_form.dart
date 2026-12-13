@@ -62,10 +62,8 @@ class ReentryForm extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         const Text(
-          'A new record and student number are made. Fees, coursework, '
-          'attendance, discipline and placements start fresh; UHPAB attempts '
-          'carry over, so a third failed attempt at one paper still ends the '
-          'course.',
+          'Creates a new record and number. Fees and coursework restart; '
+          'UHPAB attempts carry over.',
         ),
         const SizedBox(height: 16),
         TextField(

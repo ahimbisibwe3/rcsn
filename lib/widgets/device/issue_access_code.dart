@@ -23,8 +23,8 @@ Future<void> issueAccessCodeFor(
       builder: (ctx) => AlertDialog(
         title: Text('New access code for $name?'),
         content: const Text(
-          'Their old code stops working at once. Only do this after you have '
-          'checked that it really is them asking.',
+          'Their old code stops working at once. Confirm it is really '
+          'them first.',
         ),
         actions: [
           TextButton(
@@ -67,9 +67,8 @@ Future<void> issueAccessCodeFor(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Give this code to $name in person or in a private message. '
-              'It is shown only once and cannot be read back later. They will '
-              'be asked to save a new one when they sign in.',
+              'Share this code with $name privately. It is shown once, and '
+              'they will set a new one when they sign in.',
             ),
             const SizedBox(height: 16),
             Center(

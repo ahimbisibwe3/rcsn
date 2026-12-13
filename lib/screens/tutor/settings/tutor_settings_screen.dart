@@ -61,10 +61,8 @@ class _TutorSettingsScreenState extends State<TutorSettingsScreen> {
       builder: (c) => AlertDialog(
         title: const Text('Terminate your account?'),
         content: const Text(
-          'This records that you have resigned. You lose access as a tutor '
-          'and your files pass to the school. Your work stays on record for '
-          'the Registrar to review. Only the Principal or Deputy Principal '
-          'can reinstate you.',
+          'You lose access as a tutor and your files pass to the school. '
+          'Only the Principal or Deputy can reinstate you.',
         ),
         actions: [
           TextButton(

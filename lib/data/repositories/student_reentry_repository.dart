@@ -175,8 +175,8 @@ class StudentReentryRepository {
       return created.id;
     } on FirebaseException {
       throw const UnknownFailure(
-        'Could not re-enter the student. Check your connection and that the '
-        'student is still waiting for re-entry.',
+        'Could not re-enter the student. Check your connection and that '
+        'they are still waiting for re-entry.',
       );
     }
   }

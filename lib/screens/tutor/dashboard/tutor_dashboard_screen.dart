@@ -118,8 +118,8 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
                     icon: Icons.hourglass_empty,
                     title: 'Not yet assigned',
                     message:
-                        'Contact the Registrar to be assigned to a subject. Once '
-                        'assigned, it will appear here automatically.',
+                        'Ask the Registrar to assign you a subject. It will appear '
+                        'here.',
                   );
                 }
 

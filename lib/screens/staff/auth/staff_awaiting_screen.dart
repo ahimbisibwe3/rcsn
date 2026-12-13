@@ -158,9 +158,8 @@ class _StaffAwaitingScreenState extends State<StaffAwaitingScreen> {
               child: const Text('Correct and apply again'),
             ),
           ] else ...[
-            const Text('The Principal or Deputy Principal will check your '
-                'application. This screen opens the app when you are '
-                'approved.'),
+            const Text('The Principal or Deputy will review your '
+                'application. This screen opens the app once approved.'),
             const SizedBox(height: 16),
             if (application != null && !verified) ...[
               const Text('First, confirm your email with the link we sent to '

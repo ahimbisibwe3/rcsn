@@ -41,8 +41,8 @@ class IntakeCard extends StatelessWidget {
       builder: (c) => AlertDialog(
         title: Text('Mark ${intake.label} as verified?'),
         content: const Text(
-          'Use this once UHPAB has finished verifying this intake. Admission '
-          'to it closes and can never be reopened.',
+          'Use after UHPAB has verified this intake. Admission closes '
+          'permanently.',
         ),
         actions: [
           TextButton(

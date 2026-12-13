@@ -75,17 +75,15 @@ class _DirectorSetupScreenState extends State<DirectorSetupScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'This school has not been set up yet. The first person to '
-              'continue here becomes the Leading Director. This can only be '
-              'done once. You then add your details and the school\'s, and '
-              'invite the Principal and other Directors.',
+              'The first person to continue becomes the Leading Director. '
+              'This can only be done once.',
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 24),
             if (!AuthService.googleSupported)
               const Text(
-                'Set the school up on an Android phone or iPhone: Google '
-                'sign-in is not available on this device.',
+                'Set up the school on an Android phone or iPhone. Google '
+                'sign-in is unavailable here.',
               )
             else
               ElevatedButton.icon(

@@ -109,8 +109,7 @@ class _ReentryListScreenState extends State<ReentryListScreen> {
         padding: const EdgeInsets.all(16),
         children: const [
           Text(
-            'Nobody is waiting for re-entry. Students pushed back when '
-            'results are published, and students on leave, appear here.',
+            'No students are waiting for re-entry.',
           ),
         ],
       );

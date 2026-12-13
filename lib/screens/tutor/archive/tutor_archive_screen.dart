@@ -126,9 +126,8 @@ class _TutorArchiveScreenState extends State<TutorArchiveScreen> {
               icon: Icons.archive_outlined,
               title: 'No archived files',
               message:
-                  'Archive a file from the main content list to see it '
-                  'here. Archived files are hidden from students but '
-                  'can be restored at any time.',
+                  'Archived files appear here. Students cannot see them; '
+                  'restore any time.',
             );
           }
 

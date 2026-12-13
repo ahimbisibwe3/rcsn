@@ -61,9 +61,8 @@ class _SubjectTopicsDialogState extends State<SubjectTopicsDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Split the subject into topics so more than one tutor can '
-              'share it, each covering different topics. Leave this empty '
-              'if one tutor teaches the whole subject.',
+              'Split into topics so several tutors can share this subject. '
+              'Leave empty if one tutor teaches all of it.',
             ),
             const SizedBox(height: 12),
             if (_topics.isEmpty)

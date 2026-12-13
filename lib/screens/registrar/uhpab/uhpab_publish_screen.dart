@@ -162,11 +162,8 @@ class _UhpabPublishScreenState extends State<UhpabPublishScreen> {
         final key = _semesterKey;
         return [
           const Text(
-            'Publishing is final. It makes the recorded marks visible to '
-            'students and applies the results rules: papers registered with no '
-            'result become missed, and students are pushed back, terminated, '
-            'given retakes or marked as having completed the course. Nothing '
-            'is written until you confirm.',
+            'Publishing is final. Marks become visible to students and the '
+            'results rules apply. Nothing is written until you confirm.',
           ),
           const SizedBox(height: 16),
           ListTile(
@@ -191,8 +188,8 @@ class _UhpabPublishScreenState extends State<UhpabPublishScreen> {
           const SizedBox(height: 8),
           if (_alreadyRecorded)
             const Text(
-              'This semester has already been published, so nothing more can '
-              'be recorded for it.',
+              'This semester is already published. Nothing more can be '
+              'recorded.',
             ),
           if (plan != null && plan.work.isEmpty)
             const Text('Nothing to publish for this semester.')
@@ -227,10 +224,8 @@ class _UhpabPublishScreenState extends State<UhpabPublishScreen> {
             child: Padding(
               padding: EdgeInsets.all(12),
               child: Text(
-                'Warning: this cannot be undone. Students see these results '
-                'straight away. Pushbacks, terminations and completed courses '
-                'change the student\'s status now. A mark corrected later is '
-                'flagged as corrected, never silently changed.',
+                'Cannot be undone. Students see results at once and status '
+                'changes apply now. Later corrections are flagged.',
               ),
             ),
           ),

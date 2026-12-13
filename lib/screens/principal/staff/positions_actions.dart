@@ -24,8 +24,8 @@ extension _PositionsActions on _PositionsDialogState {
       builder: (ctx) => AlertDialog(
         title: Text('Remove ${position.title}?'),
         content: const Text(
-          'It will no longer appear on the Staff screen. This only works '
-          'when no staff account still has this position.',
+          'It is removed from the Staff screen. Only possible when no '
+          'staff account holds this position.',
         ),
         actions: [
           TextButton(

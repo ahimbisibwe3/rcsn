@@ -111,9 +111,8 @@ class _ReleaseReportScreenState extends State<ReleaseReportScreen> {
       context: context,
       builder: (context) => AlertDialog(
         content: Text(
-          'Release the ${_type.label.toLowerCase()} report for $_period to '
-          'the Directors? '
-          'A released report cannot be changed.',
+          'Release the ${_type.label.toLowerCase()} report for $_period '
+          'to the Directors? It cannot be changed.',
         ),
         actions: [
           TextButton(

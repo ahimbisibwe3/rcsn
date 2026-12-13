@@ -18,11 +18,9 @@ Future<bool?> confirmReentry(
       builder: (c) => AlertDialog(
         title: Text('Re-enter ${student.name}?'),
         content: Text(
-          'They get the new student number $number, in set '
-          '${Intake.formatSet(set)}, Year $year, Semester $semester. '
-          'Fees, coursework, attendance, discipline and placements start '
-          'fresh; their UHPAB attempts carry over. The old number '
-          '${student.studentNumber} is closed and still leads to the new one. '
+          'New number $number, ${Intake.formatSet(set)}, Year $year, '
+          'Semester $semester.\n'
+          'Fees and coursework restart; UHPAB attempts carry over. '
           'This cannot be undone.',
         ),
         actions: [

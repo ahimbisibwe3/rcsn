@@ -96,8 +96,8 @@ class StudentRepository {
       return StudentRecord.fromFirestore(snapshot);
     } on FirebaseException {
       throw const UnknownFailure(
-        'Could not admit the student. The number may have just been taken, '
-        'or the intake closed. Check the number and your connection.',
+        'Could not admit the student. The number may be taken or the '
+        'intake closed. Check it and your connection.',
       );
     }
   }

@@ -60,8 +60,8 @@ extension _StudentNumberFormatActions on _StudentNumberFormatScreenState {
           !await _confirm(
             'Some students will not fit',
             '${misfits.length} admitted students, such as '
-                '${misfits.first.studentNumber}, do not fit. They will not be able to '
-                'sign in. To keep them, cancel and add their format too.',
+            '${misfits.first.studentNumber}, do not fit and cannot sign in. '
+            'Cancel to add their format.',
             'Save anyway',
           )) {
         return;

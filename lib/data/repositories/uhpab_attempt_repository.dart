@@ -113,8 +113,8 @@ class UhpabAttemptRepository {
       return _firestore.runTransaction((transaction) async {
         if ((await transaction.get(ref)).exists) {
           throw const CourseworkFailure(
-            'This sitting was already recorded. Check the history, then '
-            'correct the mark there if it is wrong.',
+            'This sitting is already recorded. Correct the mark in the '
+            'history if it is wrong.',
           );
         }
         transaction.set(ref, {
@@ -235,9 +235,8 @@ class UhpabAttemptRepository {
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied') {
         throw const CourseworkFailure(
-          'Not allowed. An assistant can type results or register papers only '
-          'while Auto-verify is on for them (otherwise the change is sent to '
-          'the Registrar), and only the Registrar publishes.',
+          'Not allowed. Assistants need Auto-verify on to type results or '
+          'register papers, and only the Registrar publishes.',
         );
       }
       throw const CourseworkFailure(

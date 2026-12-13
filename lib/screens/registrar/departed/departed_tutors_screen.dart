@@ -93,8 +93,8 @@ class _DepartedTutorsScreenState extends State<DepartedTutorsScreen> {
                 icon: Icons.fact_check_outlined,
                 title: 'No departed tutors',
                 message:
-                    'Tutors who resign or are terminated appear here, with '
-                    'everything they left on record, until you sign off.',
+                    'Tutors who resign or are terminated appear here until you '
+                    'sign off.',
               );
             }
             return ListView(

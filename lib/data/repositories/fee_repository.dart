@@ -80,8 +80,8 @@ class FeeRepository {
       return found.docs.map(StudentFee.fromFirestore).toList();
     } on FirebaseException {
       throw const FeeFailure(
-        'Could not load the records. Nothing is saved for this yet: connect '
-        'to the internet once and try again.',
+        'Could not load the records. Connect to the internet once and '
+        'try again.',
       );
     }
   }

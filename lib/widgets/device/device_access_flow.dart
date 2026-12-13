@@ -145,8 +145,8 @@ class DeviceAccessFlow {
       builder: (ctx) => AlertDialog(
         title: const Text('Remember this device?'),
         content: const Text(
-          'Only remembered devices show the Staff entry once registration is '
-          'closed. Choose Yes only on your own phone or computer.',
+          'Remembered devices keep the Staff entry when registration is '
+          'closed. Choose Yes on your own device only.',
         ),
         actions: [
           TextButton(

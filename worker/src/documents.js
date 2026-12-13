@@ -39,11 +39,16 @@ export async function findContentRecord(env, key) {
         value: { stringValue: key },
       },
     },
-    limit: 1,
+    limit: 10,
   });
-  const row = rows[0];
-  if (!row) return null;
-  return { owner: row.uploadedByTutorId, held: row.heldBySchool === true };
+  if (!rows.length) return null;
+  // Every record naming this file must agree, so a second record made to
+  // point at someone else's file gives no rights over it.
+  const owner = rows[0].uploadedByTutorId;
+  return {
+    owner: rows.every((r) => r.uploadedByTutorId === owner) ? owner : null,
+    held: rows.some((r) => r.heldBySchool === true),
+  };
 }
 
 // A student by number. Service account read: the rules do not let a caller

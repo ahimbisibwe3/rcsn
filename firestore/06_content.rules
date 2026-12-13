@@ -66,6 +66,10 @@
         && request.resource.data.fileName is string
         && request.resource.data.fileUrl is string
         && request.resource.data.storagePath is string
+        // The stored file sits in this record's own subject folder.
+        && request.resource.data.storagePath.matches('subjects/[^/]+/content/[^/]+')
+        && request.resource.data.storagePath.split('/')[1]
+             == request.resource.data.subjectId
         && request.resource.data.isArchived == false;
 
       // Tutor: archive, describe or relabel own file, or hold it when leaving.
@@ -75,7 +79,9 @@
         && (
           (isRegistrar()
             && request.resource.data.uploadedByTutorId
-                 == resource.data.uploadedByTutorId)
+                 == resource.data.uploadedByTutorId
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAny(['storagePath', 'subjectId']))
           || (isRegistrarWriter()
             && resource.data.get('heldBySchool', false) == true
             && request.resource.data.heldBySchool == false

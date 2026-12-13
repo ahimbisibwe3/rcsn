@@ -546,6 +546,16 @@ describe('content uploads (assignment check)', () => {
   it('a signed-out user cannot upload', async () => {
     await assertFails(setDoc(doc(anon(), 'content_items/c5'), item('tutor1')));
   });
+
+  it('a record cannot point outside its own subject folder', async () => {
+    for (const [id, storagePath] of [
+      ['c6', 'subjects/other/content/notes.pdf'],
+      ['c7', 'x/notes.pdf'],
+    ]) {
+      await assertFails(setDoc(doc(as('tutor1'), `content_items/${id}`),
+        { ...item('tutor1'), storagePath }));
+    }
+  });
 });
 
 describe('content categories (the tutor\'s own label)', () => {

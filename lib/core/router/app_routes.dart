@@ -62,7 +62,6 @@ class AppRoutes {
   static const String principalFees = '/principal/fees';
   static const String principalArchive = '/principal/archive';
   static const String principalReports = '/principal/reports';
-  static const String registrarHeldFiles = '/registrar/held-files';
   static const String registrarDepartedTutors = '/registrar/departed-tutors';
   static const String principalFeeRecord = '/principal/fees/record';
 

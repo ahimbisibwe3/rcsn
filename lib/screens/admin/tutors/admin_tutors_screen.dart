@@ -34,12 +34,6 @@ class _AdminTutorsScreenState extends State<AdminTutorsScreen> {
         actions: [
           if (access.canAssignTutors)
             IconButton(
-              icon: const Icon(Icons.inventory_2),
-              tooltip: 'Unassigned work',
-              onPressed: () => context.push(AppRoutes.registrarHeldFiles),
-            ),
-          if (access.canAssignTutors)
-            IconButton(
               icon: const Icon(Icons.fact_check_outlined),
               tooltip: 'Departed tutors',
               onPressed: () =>

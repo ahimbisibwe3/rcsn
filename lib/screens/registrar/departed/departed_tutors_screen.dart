@@ -8,9 +8,12 @@ import '../../../data/repositories/tutor_repository.dart';
 import '../../../widgets/common/app_empty_state.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/common/app_loading_indicator.dart';
+import '../held_files/held_files_list.dart';
 
 /// Registrar: the work of tutors who left. Nothing is deleted when a tutor
-/// leaves; this is where it is reviewed and signed off.
+/// leaves; this is where it is reviewed, handed on to a replacement tutor and
+/// signed off. The second tab lists every held file, also those of tutors
+/// whose record was cleared.
 class DepartedTutorsScreen extends StatefulWidget {
   const DepartedTutorsScreen({super.key});
 
@@ -64,51 +67,66 @@ class _DepartedTutorsScreenState extends State<DepartedTutorsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Departed tutors')),
-        body: StreamBuilder<List<TutorAccount>>(
-          stream: _tutors,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return AppErrorDisplay(
-                failure: UnknownFailure(snapshot.error.toString()),
-              );
-            }
-            final all = snapshot.data;
-            if (all == null) return const AppLoadingIndicator();
-            // Not yet reviewed first, then the most recent departure.
-            final gone = [
-              for (final t in all)
-                if (t.status == AccountStatus.terminated) t,
-            ]..sort((a, b) {
-                if (a.isAuditReviewed != b.isAuditReviewed) {
-                  return a.isAuditReviewed ? 1 : -1;
-                }
-                final x = a.termination?.at ?? DateTime(0);
-                final y = b.termination?.at ?? DateTime(0);
-                return y.compareTo(x);
-              });
-            if (gone.isEmpty) {
-              return const AppEmptyState(
-                icon: Icons.fact_check_outlined,
-                title: 'No departed tutors',
-                message:
-                    'Tutors who resign or are terminated appear here until you '
-                    'sign off.',
-              );
-            }
-            return ListView(
-              children: [
-                for (final t in gone)
-                  _DepartedTile(
-                    tutor: t,
-                    exits: _exits,
-                    onSignOff: () => _signOff(t),
-                  ),
-              ],
-            );
-          },
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 2,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Departed tutors'),
+            bottom: const TabBar(
+              tabs: [Tab(text: 'Tutors'), Tab(text: 'Held files')],
+            ),
+          ),
+          body: TabBarView(
+            children: [
+              _tutorsList(),
+              HeldFilesList(exits: _exits),
+            ],
+          ),
         ),
+      );
+
+  Widget _tutorsList() => StreamBuilder<List<TutorAccount>>(
+        stream: _tutors,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return AppErrorDisplay(
+              failure: UnknownFailure(snapshot.error.toString()),
+            );
+          }
+          final all = snapshot.data;
+          if (all == null) return const AppLoadingIndicator();
+          // Not yet reviewed first, then the most recent departure.
+          final gone = [
+            for (final t in all)
+              if (t.status == AccountStatus.terminated) t,
+          ]..sort((a, b) {
+              if (a.isAuditReviewed != b.isAuditReviewed) {
+                return a.isAuditReviewed ? 1 : -1;
+              }
+              final x = a.termination?.at ?? DateTime(0);
+              final y = b.termination?.at ?? DateTime(0);
+              return y.compareTo(x);
+            });
+          if (gone.isEmpty) {
+            return const AppEmptyState(
+              icon: Icons.fact_check_outlined,
+              title: 'No departed tutors',
+              message:
+                  'Tutors who resign or are terminated appear here until you '
+                  'sign off.',
+            );
+          }
+          return ListView(
+            children: [
+              for (final t in gone)
+                _DepartedTile(
+                  tutor: t,
+                  exits: _exits,
+                  onSignOff: () => _signOff(t),
+                ),
+            ],
+          );
+        },
       );
 }
 
@@ -159,8 +177,23 @@ class _WorkPanel extends StatefulWidget {
 }
 
 class _WorkPanelState extends State<_WorkPanel> {
-  late final Future<DepartedWork> _work =
+  late Future<DepartedWork> _work =
       widget.exits.loadDepartedWork(widget.tutor.id);
+
+  Future<void> _handOver(DepartedFile file) async {
+    final done = await handOverHeldFile(
+      context,
+      widget.exits,
+      fileId: file.id,
+      subjectId: file.subjectId,
+      topic: file.topic,
+    );
+    if (done && mounted) {
+      setState(() {
+        _work = widget.exits.loadDepartedWork(widget.tutor.id);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,17 +233,26 @@ class _WorkPanelState extends State<_WorkPanel> {
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
                   child: Text(
-                    'Held files are in Unassigned work, waiting to be '
-                    'handed over.',
+                    'Hand each held file to a replacement tutor of its '
+                    'subject.',
                   ),
                 ),
-              for (final f in work.files.take(20))
+              // Held files first: they are the ones that need action.
+              for (final f in ([
+                ...work.files.where((f) => f.held),
+                ...work.files.where((f) => !f.held),
+              ]).take(20))
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.description_outlined, size: 20),
                   title: Text(f.name, maxLines: 1),
-                  trailing: Text(f.held ? 'Held' : 'Handed over'),
+                  trailing: f.held
+                      ? TextButton(
+                          onPressed: () => _handOver(f),
+                          child: const Text('Hand over'),
+                        )
+                      : const Text('Handed over'),
                 ),
               if (work.files.length > 20)
                 Text('and ${work.files.length - 20} more files'),

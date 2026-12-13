@@ -18,7 +18,6 @@ bool registrarAssistantMay(String path) =>
     path.startsWith(AppRoutes.registrarReentry) ||
     path.startsWith(AppRoutes.registrarTutors) ||
     path.startsWith(AppRoutes.registrarDepartedTutors) ||
-    path.startsWith(AppRoutes.registrarHeldFiles) ||
     path.startsWith(AppRoutes.registrarStructure) ||
     path.startsWith(AppRoutes.registrarTimetables) ||
     path == AppRoutes.registrarSemesterCalendar ||

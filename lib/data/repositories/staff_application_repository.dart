@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/constants/staff_roles.dart';
 import '../../core/errors/app_failure.dart';
 import '../models/staff_application.dart';
+import '../services/approval_alerts.dart';
 import '../services/connectivity_guard.dart';
 
 /// Staff applications (`staff_applications/{uid}`). The rules decide who may
@@ -43,8 +44,10 @@ class StaffApplicationRepository {
 
   /// Records that the email is confirmed. The rules allow it only when
   /// Firebase's own sign-in token says so.
-  Future<void> markVerified(String uid) =>
-      _ref(uid).update({'verified': true});
+  Future<void> markVerified(String uid) async {
+    await _ref(uid).update({'verified': true});
+    ApprovalAlerts.applicationWaiting(uid);
+  }
 
   /// Waiting applications, oldest first. Principal level only (rules).
   Stream<List<StaffApplication>> watchWaiting() {
@@ -188,6 +191,7 @@ class StaffApplicationRepository {
     } catch (e) {
       throw _mapError(e);
     }
+    ApprovalAlerts.applicationWaiting(uid);
   }
 
   AppFailure _mapError(Object e) {

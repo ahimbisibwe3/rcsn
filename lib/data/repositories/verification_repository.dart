@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/errors/app_failure.dart';
 import '../models/pending_action.dart';
+import '../services/approval_alerts.dart';
 import '../services/connectivity_guard.dart';
 
 /// Auto-verify switches and pending actions.
@@ -66,27 +67,35 @@ class VerificationRepository {
     required String target,
     required String summary,
     required Map<String, Object?> payload,
-  }) =>
-      _run(
-        () => _actions.add({
-          'senior': type.senior.name,
-          'type': type.wire,
-          'target': target,
-          'summary': summary,
-          'payload': payload,
-          'requestedBy': _uid,
-          'requestedByName': requesterName,
-          'status': PendingStatus.pending.name,
-          'reason': '',
-          'createdAt': FieldValue.serverTimestamp(),
-          'decidedBy': null,
-          'decidedAt': null,
-        }),
-      );
+  }) async {
+    String? id;
+    await _run(() async {
+      final saved = await _actions.add({
+        'senior': type.senior.name,
+        'type': type.wire,
+        'target': target,
+        'summary': summary,
+        'payload': payload,
+        'requestedBy': _uid,
+        'requestedByName': requesterName,
+        'status': PendingStatus.pending.name,
+        'reason': '',
+        'createdAt': FieldValue.serverTimestamp(),
+        'decidedBy': null,
+        'decidedAt': null,
+      });
+      id = saved.id;
+      return saved;
+    });
+    final made = id;
+    if (made != null) ApprovalAlerts.requestSubmitted(made);
+  }
 
   /// Adds the request to [batch] instead of saving it alone, for a change
   /// that must land in the same commit as the record it proposes (a post).
-  void queueInBatch(
+  /// Returns the request's id: after the commit, tell the senior with
+  /// [ApprovalAlerts.requestSubmitted].
+  String queueInBatch(
     WriteBatch batch, {
     required PendingType type,
     required String requesterName,
@@ -94,7 +103,8 @@ class VerificationRepository {
     required String summary,
     required Map<String, Object?> payload,
   }) {
-    batch.set(_actions.doc(), {
+    final request = _actions.doc();
+    batch.set(request, {
       'senior': type.senior.name,
       'type': type.wire,
       'target': target,
@@ -108,17 +118,24 @@ class VerificationRepository {
       'decidedBy': null,
       'decidedAt': null,
     });
+    return request.id;
   }
 
-  Future<void> decide(String id, PendingStatus status, [String reason = '']) =>
-      _run(
-        () => _actions.doc(id).update({
-          'status': status.name,
-          'reason': reason.trim(),
-          'decidedBy': _uid,
-          'decidedAt': FieldValue.serverTimestamp(),
-        }),
-      );
+  Future<void> decide(
+    String id,
+    PendingStatus status, [
+    String reason = '',
+  ]) async {
+    await _run(
+      () => _actions.doc(id).update({
+        'status': status.name,
+        'reason': reason.trim(),
+        'decidedBy': _uid,
+        'decidedAt': FieldValue.serverTimestamp(),
+      }),
+    );
+    ApprovalAlerts.requestDecided(id);
+  }
 
   Future<void> _run(Future<Object?> Function() action) async {
     await ConnectivityGuard.requireOnline();

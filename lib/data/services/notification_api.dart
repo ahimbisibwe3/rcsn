@@ -109,6 +109,16 @@ class NotificationApi {
     });
   }
 
+  /// Tells the Worker that a request or application now waits for approval, or
+  /// that a request was decided. [id] is the pending action's id, or the
+  /// applicant's uid for `application_waiting`. The Worker checks the record.
+  Future<void> approvalEvent({
+    required String event,
+    required String id,
+  }) async {
+    await _post('/notifications/approval-events', {'event': event, 'id': id});
+  }
+
   Uri _uri(String path) {
     if (_baseUrl.isEmpty) {
       throw const UnknownFailure('Notifications are not configured in this build.');

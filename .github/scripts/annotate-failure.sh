@@ -11,10 +11,12 @@ title="$1"; log="$2"
   awk '/ passing/{f=1} f' "$log" | grep -v -E "GrpcConnection|evaluation error|^false for" | head -40
   echo "=== TAIL ==="
   grep -v -E "GrpcConnection|evaluation error|^false for" "$log" | tail -40
-  echo "=== FIRST KERNEL VALIDATION ERRORS (with context) ==="
-  grep -n -m 3 -B 3 -A 6 "Validation error" "$log" | head -60
+  echo "=== GRADLE FAILURE BLOCK ==="
+  grep -n -m 1 -A 30 "FAILURE: Build failed" "$log" | grep -v -E "Invalid signature|Signature is ignored|Validation error" | head -45
+  echo "=== R8 / MISSING CLASSES ==="
+  grep -n -E "ERROR: R8|Missing class|missing_rules|minifyReleaseWithR8|Execution failed for task" "$log" | grep -v -E "Invalid signature|Signature is ignored" | head -15
   echo "=== ERROR LINES ==="
-  grep -v -E "GrpcConnection|evaluation error|^false for|skipping|not found" "$log" | grep -n -E "^e: |error:|Error:|What went wrong|FAILURE|Execution failed|Could not|Unresolved|Exception|failing|AssertionError|FAIL" | head -30
+  grep -v -E "GrpcConnection|evaluation error|^false for|skipping|not found" "$log" | grep -v -E "Invalid signature|Signature is ignored|Validation error|R8: " | grep -n -E "^e: |error:|Error:|What went wrong|FAILURE|Execution failed|Could not|Unresolved|Exception|failing|AssertionError|FAIL" | head -30
 } > /tmp/summary.txt
 msg=$(python3 -c "import urllib.parse;print(urllib.parse.quote(open('/tmp/summary.txt').read()[:12000],safe=' /:.,;()[]{}<>=-_\\'\"'))")
 echo "::error title=${title}::${msg}"

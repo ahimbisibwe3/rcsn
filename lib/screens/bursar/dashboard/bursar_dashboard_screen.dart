@@ -41,7 +41,7 @@ class _BursarDashboardScreenState extends State<BursarDashboardScreen> {
       floatingActionButton: widget.readOnly ? null : FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.bursarAdd),
         icon: const Icon(Icons.person_add),
-        label: const Text('Add student'),
+        label: const Text('Add fee record'),
       ),
       body: StreamBuilder<List<StudentFee>>(
         stream: _records,

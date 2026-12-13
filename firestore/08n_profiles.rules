@@ -1,6 +1,6 @@
-    // --- profiles/{uid}: staff and tutor photos. Each writes only their own;
-    // Principal level may remove a photo. Directors' photos stay in
-    // director_profiles. ---
+    // --- profiles/{uid}: staff and tutor photos. Each writes only their own,
+    // and only the owner can remove their own photo. Directors' photos stay
+    // in director_profiles. ---
 
     match /profiles/{uid} {
       function profileOk() {
@@ -10,14 +10,6 @@
           && d.phone is string && d.phone.size() <= 60
           && (!('photo' in d) || (d.photo is bytes && d.photo.size() <= 204800))
           && d.updatedAt == request.time;
-      }
-
-      /// Only the photo goes; nothing else changes but the time.
-      function removesPhoto() {
-        return !('photo' in request.resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['photo', 'updatedAt'])
-          && request.resource.data.updatedAt == request.time;
       }
 
       // The Registrar reads tutors' photos only.
@@ -32,10 +24,9 @@
         && (isActiveStaffRecord() || isActiveTutor())
         && profileOk();
       allow update: if request.auth != null
-        && ((request.auth.uid == uid
-             && (isActiveStaffRecord() || isActiveTutor())
-             && profileOk())
-            || (isPrincipalLevel() && removesPhoto()));
+        && request.auth.uid == uid
+        && (isActiveStaffRecord() || isActiveTutor())
+        && profileOk();
       allow delete: if false;
     }
 

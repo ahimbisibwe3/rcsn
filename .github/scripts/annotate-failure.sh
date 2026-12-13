@@ -11,6 +11,8 @@ title="$1"; log="$2"
   awk '/ passing/{f=1} f' "$log" | grep -v -E "GrpcConnection|evaluation error|^false for" | head -40
   echo "=== TAIL ==="
   grep -v -E "GrpcConnection|evaluation error|^false for" "$log" | tail -40
+  echo "=== FIRST KERNEL VALIDATION ERRORS (with context) ==="
+  grep -n -m 3 -B 3 -A 6 "Validation error" "$log" | head -60
   echo "=== ERROR LINES ==="
   grep -v -E "GrpcConnection|evaluation error|^false for|skipping|not found" "$log" | grep -n -E "^e: |error:|Error:|What went wrong|FAILURE|Execution failed|Could not|Unresolved|Exception|failing|AssertionError|FAIL" | head -30
 } > /tmp/summary.txt

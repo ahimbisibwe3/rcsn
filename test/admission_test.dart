@@ -43,4 +43,16 @@ void main() {
     expect(pdf, startsWith('%PDF-1.4'));
     expect(pdf, contains('RCSN-2026-000001'));
   });
+
+  test('a staff record reads its payment and can be searched', () {
+    const record = AdmissionRecord({
+      'fullName': 'Test Applicant',
+      'reference': 'RCSN-2026-000001',
+      'payment': {'method': 'mtn', 'transactionId': 'TX1234567'},
+    });
+    expect(record.method, 'mtn');
+    expect(record.matches('tx123'), isTrue);
+    expect(record.matches('nobody'), isFalse);
+    expect(const AdmissionRecord({}).method, 'school');
+  });
 }

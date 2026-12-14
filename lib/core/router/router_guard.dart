@@ -165,8 +165,10 @@ String? routerGuard(
       return staffHomeFor(role);
     }
 
-    // Intakes (admission, sets): the Registrar and his assistants.
-    if (path == AppRoutes.registrarIntakes &&
+    // Intakes (admission, sets) and applications: the Registrar and his
+    // assistants.
+    if ((path == AppRoutes.registrarIntakes ||
+            path == AppRoutes.registrarAdmissions) &&
         role != UserRole.registrar &&
         !registrarAssistant) {
       return staffHomeFor(role);

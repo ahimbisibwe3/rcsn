@@ -212,7 +212,11 @@ describe('Applying for admission', () => {
       assert.equal(row.fullName, 'Test Applicant');
       assert.equal(row.tokenHash, undefined);
     }
-    const file = `/admissions/applications/${app.id}/files/${document.file}`;
+    const list = `/admissions/applications/${app.id}/files`;
+    const { files } = await (await w.call('GET', list, { staff: 'sec' })).json();
+    assert.deepEqual(files.map((f) => f.name).sort(), ['me.jpg', 'uce.pdf']);
+    await assert.rejects(w.call('GET', list, { staff: 'bur' }), fails(403));
+    const file = `${list}/${document.file}`;
     assert.equal((await w.call('GET', file, { staff: 'reg' })).status, 200);
     for (const path of [file, '/admissions/applications']) {
       await assert.rejects(w.call('GET', path, { staff: 'bur' }), fails(403));

@@ -179,3 +179,42 @@ class ApplicationState {
         _ => 'Not yet paid',
       };
 }
+
+typedef AdmissionFile = ({String file, String name});
+
+/// A submitted application as staff see it. The Bursar's list holds only the
+/// fields needed to match money to a person.
+class AdmissionRecord {
+  final Map<String, dynamic> data;
+  const AdmissionRecord(this.data);
+
+  String text(String key) => data[key] as String? ?? '';
+
+  String get id => text('id');
+  String get reference => text('reference');
+  String get fullName => text('fullName');
+  String get intake => text('intake');
+  String get paymentStatus => text('paymentStatus');
+
+  List<String> get programmes =>
+      ((data['programmes'] as List?) ?? const []).cast<String>();
+
+  List<({String subject, String grade})> get grades => [
+        for (final g in (data['grades'] as List?) ?? const [])
+          (subject: g['subject'] as String, grade: g['grade'] as String),
+      ];
+
+  Map<String, dynamic> get _payment =>
+      (data['payment'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+  String get method => _payment['method'] as String? ?? 'school';
+  String get payerPhone => _payment['payerPhone'] as String? ?? '';
+  String get transactionId => _payment['transactionId'] as String? ?? '';
+
+  /// Whether [query] is part of the name, reference or transaction ID.
+  bool matches(String query) {
+    final q = query.trim().toLowerCase();
+    return [fullName, reference, transactionId]
+        .any((v) => v.toLowerCase().contains(q));
+  }
+}

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../app_routes.dart';
 import '../../../screens/staff/home/staff_home_screen.dart';
 import '../../../screens/bursar/results/result_access_screen.dart';
+import '../../../screens/bursar/admissions/application_payments_screen.dart';
 import '../../../screens/bursar/add/bursar_add_fee_screen.dart';
 import '../../../screens/bursar/bulk/bursar_bulk_tuition_screen.dart';
 import '../../../data/models/student_fee.dart';
@@ -10,6 +11,7 @@ import '../../../screens/bursar/dashboard/bursar_dashboard_screen.dart';
 
 List<RouteBase> bursarRoutes() => [
   // Bursar
+  GoRoute(path: AppRoutes.bursarAdmissions, builder: (_, __) => const ApplicationPaymentsScreen()),
   GoRoute(path: AppRoutes.bursarResultAccess, builder: (_, __) => const ResultAccessScreen()),
   GoRoute(path: AppRoutes.bursarBulk, builder: (_, __) => const BursarBulkTuitionScreen()),
   GoRoute(path: AppRoutes.bursarDashboard, builder: (_, __) => const StaffHomeScreen()),

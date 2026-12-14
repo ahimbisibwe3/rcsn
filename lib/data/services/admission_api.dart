@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 import '../../core/constants/storage_config.dart';
@@ -18,14 +19,24 @@ class AdmissionFailure extends AppFailure {
 /// An application started but not yet submitted; only [token] can change it.
 typedef AdmissionDraft = ({String id, String token});
 
-/// The public admission endpoints. No sign-in.
+/// The admission endpoints. Applicants need no sign-in; the staff calls send
+/// the signed-in account's token.
 class AdmissionApi {
   final http.Client _client;
   final String _baseUrl;
 
-  AdmissionApi({http.Client? client, String baseUrl = StorageConfig.baseUrl})
-      : _client = client ?? http.Client(),
+  final Future<String?> Function() _idToken;
+
+  AdmissionApi({
+    http.Client? client,
+    Future<String?> Function()? idToken,
+    String baseUrl = StorageConfig.baseUrl,
+  })  : _client = client ?? http.Client(),
+        _idToken = idToken ?? _currentIdToken,
         _baseUrl = baseUrl;
+
+  static Future<String?> _currentIdToken() async =>
+      FirebaseAuth.instance.currentUser?.getIdToken();
 
   void close() => _client.close();
 
@@ -88,6 +99,99 @@ class AdmissionApi {
         json: {'reference': reference, 'phone': phone, ...payment.toJson()});
   }
 
+  // --- Staff ---
+
+  /// Registrar and assistants: submitted applications, newest first.
+  Future<List<AdmissionRecord>> applications() async {
+    final data = await _send('GET', '/admissions/applications', staff: true);
+    return [
+      for (final row in data['applications'] as List)
+        AdmissionRecord((row as Map).cast<String, dynamic>()),
+    ];
+  }
+
+  Future<List<AdmissionFile>> files(String id) async {
+    final data = await _send('GET', '/admissions/applications/$id/files',
+        staff: true);
+    return [
+      for (final f in data['files'] as List)
+        (file: f['file'] as String, name: f['name'] as String),
+    ];
+  }
+
+  Future<Uint8List> fileBytes(String id, String file) async {
+    final response = await _respond(
+      http.Request('GET',
+          Uri.parse('$_baseUrl/admissions/applications/$id/files/$file')),
+      staff: true,
+    );
+    if (response.statusCode != 200) {
+      throw AdmissionFailure(
+          'Could not download the file.', response.statusCode);
+    }
+    return response.bodyBytes;
+  }
+
+  /// Bursar and assistants.
+  Future<List<AdmissionRecord>> payments() async {
+    final data = await _send('GET', '/admissions/payments', staff: true);
+    return [
+      for (final row in data['payments'] as List)
+        AdmissionRecord((row as Map).cast<String, dynamic>()),
+    ];
+  }
+
+  /// Bursar only. [decision] is `confirm`, `reject` or `cash`.
+  Future<void> decidePayment(
+    AdmissionRecord record,
+    String decision, {
+    String reason = '',
+  }) async {
+    await _send('POST', '/admissions/applications/${record.id}/payment',
+        json: {
+          'decision': decision,
+          'transactionId': record.transactionId,
+          'reason': reason,
+        },
+        staff: true);
+  }
+
+  /// Bursar only.
+  Future<void> savePaymentMethods(List<PayTo> methods) async {
+    await _send('PUT', '/admissions/payment-details',
+        json: {
+          'methods': [
+            for (final m in methods)
+              {'method': m.method, 'number': m.number, 'name': m.name},
+          ],
+        },
+        staff: true);
+  }
+
+  Future<http.Response> _respond(
+    http.Request request, {
+    bool staff = false,
+  }) async {
+    if (staff) {
+      final idToken = await _idToken();
+      if (idToken == null) {
+        throw const AdmissionFailure('Please sign in again.', 401);
+      }
+      request.headers['Authorization'] = 'Bearer $idToken';
+    }
+    try {
+      return await http.Response.fromStream(
+        await _client.send(request).timeout(const Duration(seconds: 90)),
+      );
+    } on TimeoutException {
+      throw const AdmissionFailure(
+          'The connection is too slow. Try again.', 0);
+    } on Exception {
+      throw const AdmissionFailure(
+          'Could not reach the school. Check your connection and try again.', 0);
+    }
+  }
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {
@@ -95,6 +199,7 @@ class AdmissionApi {
     Map<String, dynamic>? json,
     Uint8List? bytes,
     String? token,
+    bool staff = false,
   }) async {
     final request = http.Request(
       method,
@@ -107,18 +212,7 @@ class AdmissionApi {
     }
     if (bytes != null) request.bodyBytes = bytes;
 
-    final http.Response response;
-    try {
-      response = await http.Response.fromStream(
-        await _client.send(request).timeout(const Duration(seconds: 90)),
-      );
-    } on TimeoutException {
-      throw const AdmissionFailure(
-          'The connection is too slow. Try again.', 0);
-    } on Exception {
-      throw const AdmissionFailure(
-          'Could not reach the school. Check your connection and try again.', 0);
-    }
+    final response = await _respond(request, staff: staff);
     if (response.statusCode == 204) return const {};
     Object? data;
     try {

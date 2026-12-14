@@ -3,6 +3,10 @@ import 'package:rcsn_mobile_app/core/router/app_routes.dart';
 import 'package:rcsn_mobile_app/core/router/route_access.dart';
 
 void main() {
+  test('a Registrar assistant may open admission applications', () {
+    expect(registrarAssistantMay(AppRoutes.registrarAdmissions), isTrue);
+  });
+
   group('screens a Registrar assistant may open', () {
     test('students, intakes, re-entry, the number format and tutors', () {
       for (final path in [

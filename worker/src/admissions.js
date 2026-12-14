@@ -12,6 +12,7 @@
 //   POST   /admissions/status            {reference, phone} -> {status, ...}
 //   Payment endpoints: see admissions_payment.js.
 //   GET    /admissions/applications                      Registrar and assistants
+//   GET    /admissions/applications/{id}/files           Registrar and assistants
 //   GET    /admissions/applications/{id}/files/{f}       Registrar and assistants
 //
 // Collections, written and read by this Worker only (default-deny blocks apps):
@@ -272,10 +273,10 @@ export async function admissions(request, env, pathname, tools) {
   if (!match) throw new HttpError(404, 'Not found.');
   const [, id, part, file] = match;
 
-  if (part === 'files' && file) {
+  if (part === 'files') {
     only('GET');
     await requireAdmissionsStaff(request, env, tools);
-    return sendFile(env, id, file);
+    return file ? sendFile(env, id, file) : json({ files: await listFiles(env, id) });
   }
   if (part === 'submit' && !file) {
     only('POST');

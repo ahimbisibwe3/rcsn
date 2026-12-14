@@ -7,6 +7,7 @@ import { HttpError } from './common.js';
 const MB = 1024 * 1024;
 export const PHOTO_MAX = 5 * MB;
 export const DOCUMENT_MAX = 3 * MB;
+export const PROOF_MAX = 3 * MB;
 export const DOCUMENTS_TOTAL_MAX = 6 * MB;
 export const DOCUMENTS_MAX = 6;
 
@@ -39,11 +40,25 @@ export async function listFiles(env, id) {
 }
 
 export const isPhoto = (f) => f.file === 'photo';
+// The screenshot of the payment message; one file, kept apart from the documents.
+export const isProof = (f) => f.file === 'payment';
+const isDocument = (f) => !isPhoto(f) && !isProof(f);
 
-/** Why these files cannot be submitted, or null. */
-export function filesProblem(files) {
-  const documents = files.filter((f) => !isPhoto(f));
+/** True once a payment screenshot is attached. */
+export async function hasProof(env, id) {
+  return (await listFiles(env, id)).some(isProof);
+}
+
+/**
+ * Why these files cannot be submitted, or null. A payment by mobile money
+ * ([needsProof]) must come with a screenshot of the payment message.
+ */
+export function filesProblem(files, { needsProof = false } = {}) {
+  const documents = files.filter(isDocument);
   if (!files.some(isPhoto)) return 'Attach your passport photo.';
+  if (needsProof && !files.some(isProof)) {
+    return 'Attach a screenshot of your payment message.';
+  }
   if (documents.length === 0) return 'Attach your academic documents.';
   if (documents.length > DOCUMENTS_MAX) return `Attach at most ${DOCUMENTS_MAX} documents.`;
   if (documents.reduce((sum, f) => sum + f.size, 0) > DOCUMENTS_TOTAL_MAX) {
@@ -52,17 +67,22 @@ export function filesProblem(files) {
   return null;
 }
 
-/** [kind] is "photo" (replaces the last one) or "document". */
+/**
+ * [kind] is "photo" or "payment" (each replaces the last one) or "document".
+ */
 export async function storeFile(request, env, id, kind) {
   const given = new URL(request.url).searchParams.get('name') || '';
   const ext = given.includes('.') ? given.split('.').pop().toLowerCase() : '';
-  const allowed = kind === 'photo' ? ['jpg', 'jpeg', 'png'] : Object.keys(TYPES);
+  const single = kind === 'photo' || kind === 'payment';
+  const allowed = single ? ['jpg', 'jpeg', 'png'] : Object.keys(TYPES);
   if (!allowed.includes(ext) || given.length > 200 || /[\u0000-\u001f]/.test(given)) {
     throw new HttpError(415, kind === 'photo'
       ? 'The photo must be a JPG or PNG picture.'
-      : 'Documents must be a photo (JPG, PNG, HEIC) or a PDF.');
+      : kind === 'payment'
+        ? 'The payment screenshot must be a JPG or PNG picture.'
+        : 'Documents must be a photo (JPG, PNG, HEIC) or a PDF.');
   }
-  const limit = kind === 'photo' ? PHOTO_MAX : DOCUMENT_MAX;
+  const limit = kind === 'photo' ? PHOTO_MAX : kind === 'payment' ? PROOF_MAX : DOCUMENT_MAX;
   const tooLarge = new HttpError(413, `The file is larger than ${limit / MB} MB.`);
   if (Number(request.headers.get('Content-Length')) > limit) throw tooLarge;
   const bytes = new Uint8Array(await request.arrayBuffer());
@@ -70,14 +90,14 @@ export async function storeFile(request, env, id, kind) {
   if (bytes.length > limit) throw tooLarge;
   if (!looksLike(ext, bytes)) throw new HttpError(415, 'This file is not what its name says.');
 
-  if (kind !== 'photo') {
-    const documents = (await listFiles(env, id)).filter((f) => !isPhoto(f));
+  if (kind === 'document') {
+    const documents = (await listFiles(env, id)).filter(isDocument);
     const total = documents.reduce((sum, f) => sum + f.size, bytes.length);
     if (documents.length >= DOCUMENTS_MAX || total > DOCUMENTS_TOTAL_MAX) {
       throw new HttpError(413, 'You can attach up to 6 documents, 6 MB together.');
     }
   }
-  const file = kind === 'photo' ? 'photo' : `doc-${crypto.randomUUID()}.${ext}`;
+  const file = single ? kind : `doc-${crypto.randomUUID()}.${ext}`;
   await env.BUCKET.put(prefix(id) + file, bytes, {
     httpMetadata: { contentType: TYPES[ext] },
     customMetadata: { name: given },

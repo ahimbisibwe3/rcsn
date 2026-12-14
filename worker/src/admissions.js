@@ -8,6 +8,11 @@
 //   PUT    /admissions/applications/{id}/photo?name=     (X-Application-Token)
 //   POST   /admissions/applications/{id}/documents?name= (X-Application-Token)
 //   DELETE /admissions/applications/{id}/documents/{f}   (X-Application-Token)
+//   PUT    /admissions/applications/{id}/proof?name=     (X-Application-Token)
+//                                       the screenshot of the payment message
+//   PUT    /admissions/payment-proof?name=  after submitting: new screenshot,
+//                          with X-Application-Reference and X-Application-Phone
+//   GET    /admissions/applications/{id}/proof           Bursar's and Registrar's offices
 //   POST   /admissions/applications/{id}/submit          (X-Application-Token)
 //   POST   /admissions/status            {reference, phone} -> {status, ...}
 //   POST   /admissions/applications/{id}/admitted {studentNumber}  Registrar's office
@@ -29,7 +34,7 @@ import {
   address, body, json, requireAdmissionsStaff, sha256,
 } from './admissions_common.js';
 import {
-  decidePayment, paymentDetails, paymentFrom, payments, reservePayment,
+  decidePayment, paymentDetails, paymentFrom, payments, proofFile, reservePayment,
   receiptFor, savePaymentDetails, sendPayment, tellBursars,
 } from './admissions_payment.js';
 import { countAttempt } from './student_account.js';
@@ -117,9 +122,12 @@ async function submit(request, env, tools, id) {
   const record = await ownApplication(request, env, tools, id);
   // A repeat (say after a lost reply) gets the same reference back.
   if (record.status !== 'draft') return json({ reference: record.reference });
-  const problem = filesProblem(await listFiles(env, id));
-  if (problem) throw new HttpError(409, problem);
   const payment = paymentFrom((await body(request)).payment, { atSchool: true });
+  // Mobile money must come with a screenshot of the payment message.
+  const problem = filesProblem(await listFiles(env, id), {
+    needsProof: payment.method !== 'school',
+  });
+  if (problem) throw new HttpError(409, problem);
   if (!(await openIntakes(env, tools)).some((i) => i.id === record.intake)) {
     throw new HttpError(409, 'That intake is no longer taking applications.');
   }
@@ -233,6 +241,22 @@ export async function cleanDraftApplications(env, tools) {
   return drafts.length;
 }
 
+// A new screenshot after the first was refused. Found by reference and phone,
+// like the payment itself; a confirmed payment needs none.
+async function resendProof(request, env, tools) {
+  await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
+  const { id, record } = await findByReference(env, tools, {
+    reference: request.headers.get('X-Application-Reference'),
+    phone: request.headers.get('X-Application-Phone'),
+  });
+  if (record.status !== 'submitted') throw new HttpError(404, 'Application not found.');
+  if (record.paymentStatus === 'confirmed') {
+    throw new HttpError(409, 'Your payment is already confirmed.');
+  }
+  await countAttempt(env, tools, `adm_up_${id}`, UPLOAD_LIMIT);
+  return json(await storeFile(request, env, id, 'payment'), 201);
+}
+
 export async function admissions(request, env, pathname, tools) {
   const only = (method) => {
     if (request.method !== method) throw new HttpError(405, 'Method not allowed.');
@@ -256,6 +280,10 @@ export async function admissions(request, env, pathname, tools) {
     await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
     return sendPayment(env, tools, await findByReference(env, tools, given), given);
   }
+  if (pathname === '/admissions/payment-proof') {
+    only('PUT');
+    return resendProof(request, env, tools);
+  }
   if (pathname === '/admissions/payments') {
     only('GET');
     return payments(request, env, tools);
@@ -276,7 +304,7 @@ export async function admissions(request, env, pathname, tools) {
     return start(request, env, tools);
   }
   const match = pathname.match(
-    /^\/admissions\/applications\/([a-f0-9]{32})\/(photo|documents|submit|files)(?:\/(photo|doc-[a-f0-9-]{36}\.[a-z]{3,4}))?$/);
+    /^\/admissions\/applications\/([a-f0-9]{32})\/(photo|documents|submit|files|proof)(?:\/(photo|payment|doc-[a-f0-9-]{36}\.[a-z]{3,4}))?$/);
   if (!match) throw new HttpError(404, 'Not found.');
   const [, id, part, file] = match;
 
@@ -285,11 +313,18 @@ export async function admissions(request, env, pathname, tools) {
     await requireAdmissionsStaff(request, env, tools);
     return file ? sendFile(env, id, file) : json({ files: await listFiles(env, id) });
   }
+  if (part === 'proof' && !file) {
+    if (request.method === 'GET') return proofFile(request, env, tools, id);
+    only('PUT');
+    mustBeDraft(await ownApplication(request, env, tools, id));
+    await countAttempt(env, tools, `adm_up_${id}`, UPLOAD_LIMIT);
+    return json(await storeFile(request, env, id, 'payment'), 201);
+  }
   if (part === 'submit' && !file) {
     only('POST');
     return submit(request, env, tools, id);
   }
-  if (part === 'documents' && file && file !== 'photo') {
+  if (part === 'documents' && file && file !== 'photo' && file !== 'payment') {
     only('DELETE');
     mustBeDraft(await ownApplication(request, env, tools, id));
     await removeFile(env, id, file);

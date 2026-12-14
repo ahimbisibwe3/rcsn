@@ -7,6 +7,7 @@ import '../../../core/utils/save_file.dart';
 import '../../../data/models/admission.dart';
 import '../../../data/services/admission_api.dart';
 import '../../../widgets/common/app_error_display.dart';
+import 'admit_applicant_screen.dart';
 
 /// Everything one applicant sent, with the photo and documents.
 class AdmissionDetailScreen extends StatefulWidget {
@@ -80,6 +81,17 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
     }
   }
 
+  Future<void> _admit() async {
+    final done = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) =>
+            AdmitApplicantScreen(record: widget.record, photo: _photo),
+      ),
+    );
+    // Back to the list, which reloads.
+    if (done == true && mounted) Navigator.of(context).pop(true);
+  }
+
   Widget _heading(String text) => Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 4),
         child: Text(text, style: Theme.of(context).textTheme.titleMedium),
@@ -125,6 +137,17 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
                 _ => 'Not yet paid',
               },
             ),
+            _row('Admitted as', r.admittedNumber),
+            if (r.admittedNumber.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: ElevatedButton.icon(
+                  // The photo goes with the student, so wait for it.
+                  onPressed: _loading ? null : _admit,
+                  icon: const Icon(Icons.person_add),
+                  label: const Text('Admit as student'),
+                ),
+              ),
             _heading('Applicant'),
             _row('Gender', r.text('gender') == 'female' ? 'Female' : 'Male'),
             _row('Date of birth', r.text('dateOfBirth')),

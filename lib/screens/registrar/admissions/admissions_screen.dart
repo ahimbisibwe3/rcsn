@@ -75,18 +75,21 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                 title: Text(record.fullName),
                 subtitle: Text(
                   '${record.reference}\n'
-                  '${record.programmes.isEmpty ? '' : programmeLabel(record.programmes.first)}',
+                  '${record.admittedNumber.isNotEmpty ? 'Admitted: ${record.admittedNumber}' : record.programmes.isEmpty ? '' : programmeLabel(record.programmes.first)}',
                 ),
                 isThreeLine: true,
                 trailing: record.paymentStatus == 'confirmed'
                     ? const Icon(Icons.verified, semanticLabel: 'Fee paid')
                     : const Icon(Icons.hourglass_empty,
                         semanticLabel: 'Fee not confirmed'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => AdmissionDetailScreen(record: record),
-                  ),
-                ),
+                onTap: () async {
+                  final admitted = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => AdmissionDetailScreen(record: record),
+                    ),
+                  );
+                  if (admitted == true && mounted) await _reload();
+                },
               ),
             ),
         ],

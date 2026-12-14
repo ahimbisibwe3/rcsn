@@ -10,6 +10,7 @@
 //   DELETE /admissions/applications/{id}/documents/{f}   (X-Application-Token)
 //   POST   /admissions/applications/{id}/submit          (X-Application-Token)
 //   POST   /admissions/status            {reference, phone} -> {status, ...}
+//   POST   /admissions/applications/{id}/admitted {studentNumber}  Registrar's office
 //   Payment endpoints: see admissions_payment.js.
 //   GET    /admissions/applications                      Registrar and assistants
 //   GET    /admissions/applications/{id}/files           Registrar and assistants
@@ -32,6 +33,7 @@ import {
   receiptFor, savePaymentDetails, sendPayment, tellBursars,
 } from './admissions_payment.js';
 import { countAttempt } from './student_account.js';
+import { markAdmitted } from './admissions_admit.js';
 import { activeWith, tell } from './approval_events.js';
 import { applicationFrom, phone } from './admissions_form.js';
 import {
@@ -257,6 +259,11 @@ export async function admissions(request, env, pathname, tools) {
   if (pathname === '/admissions/payments') {
     only('GET');
     return payments(request, env, tools);
+  }
+  const admitted = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/admitted$/);
+  if (admitted) {
+    only('POST');
+    return markAdmitted(request, env, tools, admitted[1]);
   }
   const decision = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/payment$/);
   if (decision) {

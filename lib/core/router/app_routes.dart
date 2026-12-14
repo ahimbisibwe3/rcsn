@@ -120,6 +120,8 @@ class AppRoutes {
   static const String registrarReentryStudent = '/registrar/reentry/student';
   static const String registrarStudentHistory = '/registrar/students/history';
   static const String bursarResultAccess = '/bursar/results-access';
+  static const String publicApply = '/public/apply';
+  static const String publicApplicationStatus = '/public/application-status';
   static const String studentSettings = '/student/settings';
   static const String studentAccountInactive = '/student/account-inactive';
 }

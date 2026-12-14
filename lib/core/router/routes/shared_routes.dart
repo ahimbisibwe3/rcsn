@@ -14,6 +14,8 @@ import '../../../screens/notices/notification_compose_screen.dart';
 import '../../../screens/public/public_edit_screen.dart';
 import '../../../screens/public/public_history_screen.dart';
 import '../../../screens/public/public_log_screen.dart';
+import '../../../screens/public/admission/apply_screen.dart';
+import '../../../screens/public/admission/application_status_screen.dart';
 
 List<RouteBase> sharedRoutes() => [
   // First-run setup routes.
@@ -32,6 +34,11 @@ List<RouteBase> sharedRoutes() => [
   ),
 
   // Public space
+  GoRoute(path: AppRoutes.publicApply, builder: (_, __) => const ApplyScreen()),
+  GoRoute(
+    path: AppRoutes.publicApplicationStatus,
+    builder: (_, __) => const ApplicationStatusScreen(),
+  ),
   GoRoute(path: AppRoutes.publicHome, builder: (_, __) => const PublicHomeScreen()),
   GoRoute(
     path: AppRoutes.publicPost,

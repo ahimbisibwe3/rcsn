@@ -1,0 +1,181 @@
+import '../../core/constants/academic_structure.dart';
+
+/// Applying for admission: what the form holds and what the Worker answers.
+/// The checks match worker/src/admissions_form.js; the Worker has the last
+/// word.
+
+const List<String> kCoreSubjects = [
+  'Biology', 'Chemistry', 'Physics', 'Mathematics', 'English',
+];
+
+/// UNEB letters and the older D1 to F9.
+const List<String> kGrades = [
+  'A', 'B', 'C', 'D', 'E', 'F', 'O',
+  'D1', 'D2', 'C3', 'C4', 'C5', 'C6', 'P7', 'P8', 'F9',
+];
+
+const int kApplicantMinAge = 15;
+const int kApplicantMaxAge = 70;
+
+/// What an applicant needs to get in, as the school's website says it.
+String entryRequirement(ProgramType track) {
+  switch (track) {
+    case ProgramType.certificateMidwifery:
+    case ProgramType.certificateNursing:
+      return 'UCE science passes';
+    case ProgramType.diplomaDirectMidwifery:
+    case ProgramType.diplomaDirectNursing:
+      return 'UACE principal pass in Biology';
+    case ProgramType.diplomaExtensionMidwifery:
+    case ProgramType.diplomaExtensionNursing:
+      return 'UNMC registration and 2 years of practice';
+  }
+}
+
+String programmeLabel(String name) {
+  for (final track in kAllTracks) {
+    if (track.type.name == name) return track.label;
+  }
+  return name;
+}
+
+/// `JULY27` as "July 2027 intake"; any other label is shown as it is.
+String intakeTitle(String label) {
+  final match = RegExp(r'^([A-Z]{3,9})-?([0-9]{2})$').firstMatch(label);
+  if (match == null) return label;
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December',
+  ];
+  final word = match.group(1)!;
+  for (final month in months) {
+    if (month.toUpperCase().startsWith(word)) {
+      return '$month 20${match.group(2)} intake';
+    }
+  }
+  return label;
+}
+
+/// 07XXXXXXXX, +256XXXXXXXXX, or another country's number with its + code.
+bool isValidPhone(String input) {
+  final value = input.replaceAll(RegExp(r'[\s()-]'), '');
+  return RegExp(r'^0[0-9]{9}$').hasMatch(value) ||
+      RegExp(r'^\+256[0-9]{9}$').hasMatch(value) ||
+      RegExp(r'^\+(?!256)[1-9][0-9]{7,14}$').hasMatch(value);
+}
+
+bool isValidTransactionId(String input) => RegExp(r'^[A-Z0-9][A-Z0-9.-]{5,39}$')
+    .hasMatch(input.replaceAll(RegExp(r'\s'), '').toUpperCase());
+
+String isoDate(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';
+
+typedef AdmissionIntake = ({String id, String label});
+
+typedef PayTo = ({String method, String number, String name});
+
+class PaymentDetails {
+  final int amount;
+  final List<PayTo> methods;
+  const PaymentDetails(this.amount, this.methods);
+
+  factory PaymentDetails.fromJson(Map<String, dynamic> data) => PaymentDetails(
+        (data['amount'] as num?)?.toInt() ?? 50000,
+        [
+          for (final m in (data['methods'] as List?) ?? const [])
+            (
+              method: m['method'] as String,
+              number: m['number'] as String,
+              name: m['name'] as String,
+            ),
+        ],
+      );
+}
+
+/// How the applicant says they paid. [method] is `mtn`, `airtel` or `school`.
+class PaymentClaim {
+  final String method;
+  final String payerPhone;
+  final String transactionId;
+  const PaymentClaim.atSchool()
+      : method = 'school',
+        payerPhone = '',
+        transactionId = '';
+  const PaymentClaim.mobile(this.method, this.payerPhone, this.transactionId);
+
+  Map<String, dynamic> toJson() => method == 'school'
+      ? {'method': method}
+      : {
+          'method': method,
+          'payerPhone': payerPhone,
+          'transactionId': transactionId,
+        };
+}
+
+String methodLabel(String method) => switch (method) {
+      'mtn' => 'MTN Mobile Money',
+      'airtel' => 'Airtel Money',
+      _ => 'Paid at the school',
+    };
+
+class AdmissionReceipt {
+  final String reference;
+  final String fullName;
+  final int amount;
+  final String method;
+  final String transactionId;
+  final DateTime? confirmedAt;
+  const AdmissionReceipt({
+    required this.reference,
+    required this.fullName,
+    required this.amount,
+    required this.method,
+    required this.transactionId,
+    this.confirmedAt,
+  });
+}
+
+class ApplicationState {
+  /// `unpaid`, `awaiting`, `confirmed` or `rejected`.
+  final String paymentStatus;
+  final String paymentReason;
+  final String intake;
+  final List<String> programmes;
+  final AdmissionReceipt? receipt;
+  const ApplicationState({
+    required this.paymentStatus,
+    required this.paymentReason,
+    required this.intake,
+    required this.programmes,
+    this.receipt,
+  });
+
+  factory ApplicationState.fromJson(Map<String, dynamic> data) {
+    final r = data['receipt'];
+    return ApplicationState(
+      paymentStatus: data['paymentStatus'] as String? ?? 'unpaid',
+      paymentReason: data['paymentReason'] as String? ?? '',
+      intake: data['intake'] as String? ?? '',
+      programmes: ((data['programmes'] as List?) ?? const []).cast<String>(),
+      receipt: r is Map
+          ? AdmissionReceipt(
+              reference: r['reference'] as String,
+              fullName: r['fullName'] as String,
+              amount: (r['amount'] as num).toInt(),
+              method: r['method'] as String,
+              transactionId: r['transactionId'] as String? ?? '',
+              confirmedAt: DateTime.tryParse('${r['confirmedAt']}'),
+            )
+          : null,
+    );
+  }
+
+  String get paymentLabel => switch (paymentStatus) {
+        'confirmed' => 'Payment confirmed',
+        'awaiting' => 'Payment awaiting confirmation',
+        'rejected' => 'Payment not accepted',
+        _ => 'Not yet paid',
+      };
+}

@@ -61,6 +61,7 @@ import { runTrashJob } from './trash.js';
 import { sendPush } from './fcm.js';
 import { askQuestion, questionPhoto } from './questions.js';
 import { admissions, cleanDraftApplications } from './admissions.js';
+import { cleanRejectedApplications } from './admissions_decision.js';
 import {
   notificationRecipients,
   registerNotificationDevice,
@@ -401,6 +402,7 @@ export default {
           ? ['Access cleanup', async () => {
               await runAccessCleanup(env, { query, deleteDocuments });
               await cleanDraftApplications(env, { query, deleteDocument });
+              await cleanRejectedApplications(env, { query, deleteDocument });
             }]
           : ['Trash', () => runTrashJob(env)];
     ctx.waitUntil(job[1]().catch((e) => console.error(`${job[0]} job failed`, e)));

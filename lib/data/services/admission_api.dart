@@ -159,6 +159,14 @@ class AdmissionApi {
     return response.bodyBytes;
   }
 
+  /// Registrar's office: `new`, `contacted` or `rejected`. A rejection needs a
+  /// reason, which the applicant sees.
+  Future<void> decide(String id, String stage, {String reason = ''}) async {
+    await _send('POST', '/admissions/applications/$id/decision',
+        json: {'stage': stage, if (reason.isNotEmpty) 'reason': reason},
+        staff: true);
+  }
+
   /// Bursar's and Registrar's offices: the screenshot of the payment message.
   Future<Uint8List> paymentProofBytes(String id) async {
     final response = await _respond(

@@ -73,4 +73,31 @@ void main() {
     expect(form.problem(3), isNull);
     form.dispose();
   });
+
+  test('the applicant is told where the application stands', () {
+    final base = {'paymentStatus': 'confirmed', 'intake': 'x', 'programmes': []};
+    expect(ApplicationState.fromJson(base).stage, 'new');
+    final rejected = ApplicationState.fromJson(
+        {...base, 'stage': 'rejected', 'reason': 'Incomplete documents'});
+    expect(rejected.stage, 'rejected');
+    expect(rejected.reason, 'Incomplete documents');
+    final admitted = ApplicationState.fromJson(
+        {...base, 'stage': 'admitted', 'admittedNumber': 'ADM-1'});
+    expect(admitted.stage, 'admitted');
+    expect(admitted.admittedNumber, 'ADM-1');
+  });
+
+  test('staff see admitted once there is a student number', () {
+    expect(const AdmissionRecord({}).stage, 'new');
+    expect(const AdmissionRecord({'stage': 'contacted'}).stage, 'contacted');
+    expect(const AdmissionRecord({'stage': 'rejected'}).stage, 'rejected');
+    expect(const AdmissionRecord({'stage': 'bogus'}).stage, 'new');
+    expect(
+      const AdmissionRecord({'stage': 'rejected', 'admittedNumber': 'ADM-1'})
+          .stage,
+      'admitted',
+    );
+    expect(stageLabel('rejected'), 'Not accepted');
+    expect(stageLabel('new'), 'New');
+  });
 }

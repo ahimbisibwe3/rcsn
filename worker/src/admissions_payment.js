@@ -18,6 +18,7 @@
 import { HttpError } from './common.js';
 import { activeWith, tell } from './approval_events.js';
 import { body, holds, json, staffCaller } from './admissions_common.js';
+import { hasProof, removeFile, sendFile } from './admissions_files.js';
 import { phone } from './admissions_form.js';
 
 export const APPLICATION_FEE = 50000; // UGX
@@ -84,6 +85,10 @@ export async function sendPayment(env, tools, { id, record }, given) {
     throw new HttpError(409, 'Your payment is already confirmed.');
   }
   const payment = paymentFrom(given);
+  // The screenshot comes first, so an ID is never held for a payment with none.
+  if (!(await hasProof(env, id))) {
+    throw new HttpError(409, 'Attach a screenshot of your payment message first.');
+  }
   await reservePayment(env, tools, id, payment);
   const old = record.payment;
   await tools.mergeDocument(env, `admission_applications/${id}`, {
@@ -168,7 +173,20 @@ export async function decidePayment(request, env, tools, id) {
     paymentDecidedAt: new Date(),
   });
   await tools.deleteDocument(env, transactionPath(record.payment));
+  // The refused screenshot goes; the applicant must send a new one.
+  await removeFile(env, id, 'payment');
   return json({ paymentStatus: 'rejected' });
+}
+
+/** The payment screenshot, for the Bursar's and the Registrar's offices. */
+export async function proofFile(request, env, tools, id) {
+  await staffCaller(request, env, tools,
+    (s) => s.role === 'bursar' || s.role === 'registrar' ||
+      holds(s, 'bursarAssistant') || holds(s, 'registrarAssistant'),
+    'Only the Bursar’s or Registrar’s office can see payment screenshots.');
+  const record = await tools.read(env, `admission_applications/${id}`);
+  if (record?.status !== 'submitted') throw new HttpError(404, 'Application not found.');
+  return sendFile(env, id, 'payment');
 }
 
 export async function payments(request, env, tools) {

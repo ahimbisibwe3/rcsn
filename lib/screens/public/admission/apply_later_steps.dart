@@ -6,6 +6,8 @@ const _documentTypes = ['jpg', 'jpeg', 'png', 'heic', 'pdf'];
 const _documentMax = 3 * 1024 * 1024;
 const _documentsTotalMax = 6 * 1024 * 1024;
 const _documentsMax = 6;
+const _proofTypes = ['jpg', 'jpeg', 'png'];
+const _proofMax = 3 * 1024 * 1024;
 
 /// Steps 3 and 4: grades and documents, then the fee.
 extension _ApplyLaterSteps on _ApplyScreenState {
@@ -98,6 +100,27 @@ extension _ApplyLaterSteps on _ApplyScreenState {
     });
   }
 
+  Future<void> _pickProof() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: _proofTypes,
+      withData: true,
+    );
+    final file = result?.files.single;
+    final bytes = file?.bytes;
+    if (file == null || bytes == null || !mounted) return;
+    String? problem;
+    if (!_proofTypes.contains((file.extension ?? '').toLowerCase())) {
+      problem = 'The screenshot must be a JPG or PNG picture.';
+    } else if (bytes.isEmpty || bytes.length > _proofMax) {
+      problem = '${file.name} is empty or larger than 3 MB.';
+    }
+    setState(() {
+      _error = problem == null ? null : UnknownFailure(problem);
+      if (problem == null) _form.paymentProof = (name: file.name, bytes: bytes);
+    });
+  }
+
   List<Widget> _paymentStep() => [
         _heading('Application fee: UGX ${_payment!.amount} (not refundable)'),
         for (final to in _payment!.methods)
@@ -136,6 +159,29 @@ extension _ApplyLaterSteps on _ApplyScreenState {
           _field(_form.payerPhone, 'Number you paid from',
               type: TextInputType.phone),
           _field(_form.transactionId, 'Transaction ID'),
+          const SizedBox(height: 4),
+          const Text(
+            'Attach a screenshot of the payment message you received '
+            '(JPG or PNG, 3 MB at most).',
+          ),
+          if (_form.paymentProof != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.image),
+              title: Text(_form.paymentProof!.name),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete),
+                tooltip: 'Remove',
+                onPressed: () => setState(() => _form.paymentProof = null),
+              ),
+            ),
+          OutlinedButton.icon(
+            onPressed: _pickProof,
+            icon: const Icon(Icons.add_photo_alternate),
+            label: Text(_form.paymentProof == null
+                ? 'Attach payment screenshot'
+                : 'Change screenshot'),
+          ),
         ],
         CheckboxListTile(
           value: _form.consent,

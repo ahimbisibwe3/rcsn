@@ -87,6 +87,16 @@ class _ApplicationPaymentsScreenState extends State<ApplicationPaymentsScreen> {
                 '${methodLabel(r.method)}'
                 '${r.transactionId.isEmpty ? '' : '\nTransaction ID: ${r.transactionId}\nPaid from: ${r.payerPhone}'}',
               ),
+              // A refused payment's screenshot is removed, so it shows only
+              // while there is something to check or it was confirmed.
+              if (r.method != 'school' &&
+                  (r.paymentStatus == 'awaiting' ||
+                      r.paymentStatus == 'confirmed'))
+                TextButton.icon(
+                  onPressed: () => showPaymentProof(context, _api, r),
+                  icon: const Icon(Icons.image_search),
+                  label: const Text('View payment screenshot'),
+                ),
               if (isBursar && r.paymentStatus != 'confirmed')
                 Wrap(
                   spacing: 8,

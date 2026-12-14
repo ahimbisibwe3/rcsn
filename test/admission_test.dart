@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rcsn_mobile_app/core/utils/result_pdf.dart';
 import 'package:rcsn_mobile_app/data/models/admission.dart';
+import 'package:rcsn_mobile_app/screens/public/admission/admission_form_data.dart';
 
 void main() {
   test('phone numbers and transaction IDs are checked', () {
@@ -54,5 +56,21 @@ void main() {
     expect(record.matches('tx123'), isTrue);
     expect(record.matches('nobody'), isFalse);
     expect(const AdmissionRecord({}).method, 'school');
+  });
+
+  test('mobile money needs a payment screenshot; paying at the school does not',
+      () {
+    final form = AdmissionFormData()
+      ..consent = true
+      ..payMethod = 'mtn';
+    form.payerPhone.text = '0700000001';
+    form.transactionId.text = 'TX1234567';
+    expect(form.problem(3), 'Attach a screenshot of your payment message.');
+    form.paymentProof = (name: 'payment.png', bytes: Uint8List.fromList([1]));
+    expect(form.problem(3), isNull);
+    form.paymentProof = null;
+    form.payMethod = 'school';
+    expect(form.problem(3), isNull);
+    form.dispose();
   });
 }

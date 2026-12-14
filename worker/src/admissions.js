@@ -15,7 +15,8 @@
 //                          with X-Application-Reference and X-Application-Phone
 //   GET    /admissions/applications/{id}/proof           Bursar's and Registrar's offices
 //   POST   /admissions/applications/{id}/submit          (X-Application-Token)
-//   POST   /admissions/status            {reference, phone} -> {status, ...}
+//   POST   /admissions/status            {reference, phone} -> {status, application, ...}
+//   POST   /admissions/photo             {reference, phone} -> the applicant's own photo
 //   POST   /admissions/applications/{id}/admitted {studentNumber}  Registrar's office
 //   Payment endpoints: see admissions_payment.js.
 //   GET    /admissions/applications                      Registrar and assistants
@@ -40,6 +41,7 @@ import {
 } from './admissions_payment.js';
 import { countAttempt } from './student_account.js';
 import { markAdmitted } from './admissions_admit.js';
+import { applicationCopy } from './admissions_copy.js';
 import { decide, decisionFor } from './admissions_decision.js';
 import { activeWith, tell } from './approval_events.js';
 import { applicationFrom, phone } from './admissions_form.js';
@@ -194,8 +196,9 @@ async function findByReference(env, tools, given) {
 async function status(request, env, tools) {
   const given = await body(request);
   await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
-  const { record } = await findByReference(env, tools, given);
+  const { id, record } = await findByReference(env, tools, given);
   return json({
+    application: applicationCopy(record, await listFiles(env, id)),
     status: record.status,
     paymentStatus: record.paymentStatus,
     paymentReason: record.paymentStatus === 'rejected' ? record.paymentReason : '',
@@ -204,6 +207,14 @@ async function status(request, env, tools) {
     receipt: receiptFor(record),
     ...decisionFor(record),
   });
+}
+
+// The applicant's own passport photo, for their printed copy.
+async function myPhoto(request, env, tools) {
+  const given = await body(request);
+  await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
+  const { id } = await findByReference(env, tools, given);
+  return sendFile(env, id, 'photo');
 }
 
 async function submitted(request, env, tools) {
@@ -271,6 +282,10 @@ export async function admissions(request, env, pathname, tools) {
   if (pathname === '/admissions/status') {
     only('POST');
     return status(request, env, tools);
+  }
+  if (pathname === '/admissions/photo') {
+    only('POST');
+    return myPhoto(request, env, tools);
   }
   if (pathname === '/admissions/payment-details') {
     if (request.method === 'GET') return paymentDetails(env, tools);

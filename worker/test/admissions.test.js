@@ -619,3 +619,52 @@ describe('Registrar decisions', () => {
     assert.equal(w.store.has('admission_transactions/mtn_TX1234567'), true);
   });
 });
+
+describe('The applicant’s own copy', () => {
+  it('hands back what they typed, without the ID number or the school’s notes', async () => {
+    const w = world();
+    const app = await paidClaim(w);
+    await w.call('POST', `/admissions/applications/${app.id}/decision`,
+      { json: { stage: 'contacted' }, staff: 'reg' });
+    const now = await statusOf(w, app);
+    const copy = now.application;
+    assert.equal(copy.reference, app.reference);
+    assert.equal(copy.fullName, form().fullName);
+    assert.equal(copy.dateOfBirth, form().dateOfBirth);
+    assert.equal(copy.sponsorName, form().sponsorName);
+    assert.deepEqual(copy.grades, applicationFrom(form()).grades);
+    assert.deepEqual(copy.payment,
+      { method: 'mtn', payerPhone: '+256700000003', transactionId: 'TX1234567' });
+    assert.equal(copy.documents, 1);
+    for (const hidden of ['nationalId', 'consent', 'stage', 'stageBy', 'tokenHash', 'status']) {
+      assert.equal(hidden in copy, false, hidden);
+    }
+  });
+
+  it('gives the applicant their own photo, only to the one who knows the reference and phone', async () => {
+    const w = world();
+    const app = await paidClaim(w);
+    const mine = { reference: app.reference, phone: '0700000001' };
+    const res = await w.call('POST', '/admissions/photo', { json: mine });
+    assert.equal(res.status, 200);
+    assert.deepEqual(new Uint8Array(await res.arrayBuffer()), JPG);
+    assert.equal(res.headers.get('Cache-Control'), 'private, no-store');
+    await assert.rejects(
+      w.call('POST', '/admissions/photo', { json: { ...mine, phone: '0700000099' } }), fails(404));
+    await assert.rejects(
+      w.call('POST', '/admissions/photo', { json: { ...mine, reference: 'RCSN-2026-000000' } }), fails(404));
+    await assert.rejects(w.call('GET', '/admissions/photo'), fails(405));
+  });
+
+  it('shares the status limit, so a photo cannot be guessed for', async () => {
+    const w = world();
+    const app = await paidClaim(w);
+    const wrong = { reference: app.reference, phone: '0700000099' };
+    let last;
+    for (let i = 0; i < 25; i++) {
+      last = await w.call('POST', '/admissions/photo', { json: wrong }).catch((e) => e);
+    }
+    assert.equal(last.status, 429);
+  });
+});
+

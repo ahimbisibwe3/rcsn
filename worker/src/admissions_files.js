@@ -42,7 +42,7 @@ export async function listFiles(env, id) {
 export const isPhoto = (f) => f.file === 'photo';
 // The screenshot of the payment message; one file, kept apart from the documents.
 export const isProof = (f) => f.file === 'payment';
-const isDocument = (f) => !isPhoto(f) && !isProof(f);
+export const isDocument = (f) => !isPhoto(f) && !isProof(f);
 
 /** True once a payment screenshot is attached. */
 export async function hasProof(env, id) {

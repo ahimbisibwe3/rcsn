@@ -108,6 +108,12 @@ StaffDrawer appDrawer(
           if (access.canManageIntakes)
             entry(Icons.groups, 'Intakes', 'intakes',
                 AppRoutes.registrarIntakes),
+          if (access.canManageIntakes)
+            entry(Icons.assignment_ind, 'Admission applications',
+                'admissions', AppRoutes.registrarAdmissions),
+          if (access.isBursarDuty)
+            entry(Icons.price_check, 'Application fees', 'application-fees',
+                AppRoutes.bursarAdmissions),
           if (access.canReenterStudents)
             entry(Icons.login, 'Re-entry', 'reentry',
                 AppRoutes.registrarReentry),

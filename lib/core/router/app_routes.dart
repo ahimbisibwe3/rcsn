@@ -111,6 +111,8 @@ class AppRoutes {
   static const String signedDocument = '/registrar/signed-documents/view';
   static const String registrarSemesterCalendar = '/registrar/semester-calendar';
   static const String registrarIntakes = '/registrar/intakes';
+  static const String registrarAdmissions = '/registrar/admissions';
+  static const String bursarAdmissions = '/bursar/admissions';
   static const String registrarStudentRequests = '/registrar/student-requests';
   static const String myReports = '/discipline/reports';
   static const String registrarUhpab = '/registrar/students/uhpab';

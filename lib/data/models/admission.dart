@@ -196,6 +196,9 @@ class AdmissionRecord {
   String get intake => text('intake');
   String get paymentStatus => text('paymentStatus');
 
+  /// The student number given on admission; empty until then.
+  String get admittedNumber => text('admittedNumber');
+
   List<String> get programmes =>
       ((data['programmes'] as List?) ?? const []).cast<String>();
 

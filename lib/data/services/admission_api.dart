@@ -132,6 +132,12 @@ class AdmissionApi {
     return response.bodyBytes;
   }
 
+  /// Registrar and assistants: the application became this student.
+  Future<void> markAdmitted(String id, String studentNumber) async {
+    await _send('POST', '/admissions/applications/$id/admitted',
+        json: {'studentNumber': studentNumber}, staff: true);
+  }
+
   /// Bursar and assistants.
   Future<List<AdmissionRecord>> payments() async {
     final data = await _send('GET', '/admissions/payments', staff: true);

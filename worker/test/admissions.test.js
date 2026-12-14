@@ -223,6 +223,24 @@ describe('Applying for admission', () => {
     }
   });
 
+  it('notes the student an application became, once', async () => {
+    const w = world();
+    const app = await draft(w);
+    await attach(w, app);
+    await submit(w, app);
+    w.store.set('students/s1', { studentNumber: 'ADM-1' });
+    w.store.set('students/s2', { studentNumber: 'ADM-2' });
+    const admit = (studentNumber, staff = 'reg') => w.call('POST',
+      `/admissions/applications/${app.id}/admitted`, { json: { studentNumber }, staff });
+    await assert.rejects(admit('ADM-1', 'bur'), fails(403));
+    await assert.rejects(admit('ADM-9'), fails(409));
+    await admit('adm-1', 'sec');
+    await admit('ADM-1');
+    await assert.rejects(admit('ADM-2'), fails(409));
+    assert.equal(
+      w.store.get(`admission_applications/${app.id}`).admittedNumber, 'ADM-1');
+  });
+
   it('cleans up day-old drafts and their files, not submitted ones', async () => {
     const w = world();
     const old = await draft(w);

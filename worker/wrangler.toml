@@ -19,6 +19,7 @@ ALLOWED_ORIGINS = ""
 # clean. 03:10 UTC (06:10): the semester rollover and the calendar reminder. Keep
 # the second entry in step with ROLLOVER_CRON in src/index.js. 03:20 UTC: clears
 # the access codes and devices of suspended or terminated accounts
-# (ACCESS_CLEANUP_CRON in src/index.js).
+# (ACCESS_CLEANUP_CRON in src/index.js), and removes admission applications
+# left unsubmitted for a day.
 [triggers]
 crons = ["0 3 * * *", "10 3 * * *", "20 3 * * *"]

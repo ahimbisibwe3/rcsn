@@ -1,0 +1,46 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rcsn_mobile_app/core/utils/result_pdf.dart';
+import 'package:rcsn_mobile_app/data/models/admission.dart';
+
+void main() {
+  test('phone numbers and transaction IDs are checked', () {
+    expect(isValidPhone('0700 000001'), isTrue);
+    expect(isValidPhone('+256700000001'), isTrue);
+    expect(isValidPhone('07000000012'), isFalse);
+    expect(isValidTransactionId('tx 1234567'), isTrue);
+    expect(isValidTransactionId('12'), isFalse);
+  });
+
+  test('intake labels read as month and year', () {
+    expect(intakeTitle('JULY27'), 'July 2027 intake');
+    expect(intakeTitle('JAN27'), 'January 2027 intake');
+    expect(intakeTitle('SPECIAL'), 'SPECIAL');
+  });
+
+  test('a claim to pay at school sends no transaction', () {
+    expect(const PaymentClaim.atSchool().toJson(), {'method': 'school'});
+  });
+
+  test('a status answer without a receipt is read', () {
+    final state = ApplicationState.fromJson({
+      'paymentStatus': 'rejected',
+      'paymentReason': 'Not received',
+      'intake': 'JULY27',
+      'programmes': ['certificateNursing'],
+      'receipt': null,
+    });
+    expect(state.receipt, isNull);
+    expect(state.paymentLabel, 'Payment not accepted');
+  });
+
+  test('the PDF holds the rows', () {
+    final pdf = latin1.decode(buildAdmissionPdf(
+      title: 'Application fee receipt',
+      rows: [('Reference number', 'RCSN-2026-000001')],
+    ));
+    expect(pdf, startsWith('%PDF-1.4'));
+    expect(pdf, contains('RCSN-2026-000001'));
+  });
+}

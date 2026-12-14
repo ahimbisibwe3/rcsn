@@ -1,0 +1,105 @@
+// An applicant's passport photo and academic documents, under
+// admissions/{applicationId}/ in the private bucket. What is stored there is
+// the record of what was attached: there is no second list to drift from it.
+
+import { HttpError } from './common.js';
+
+const MB = 1024 * 1024;
+export const PHOTO_MAX = 5 * MB;
+export const DOCUMENT_MAX = 3 * MB;
+export const DOCUMENTS_TOTAL_MAX = 6 * MB;
+export const DOCUMENTS_MAX = 6;
+
+const TYPES = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  heic: 'image/heic', pdf: 'application/pdf',
+};
+
+// The first bytes must agree with the extension, so a file cannot pose as
+// another kind.
+function looksLike(ext, b) {
+  const at = (offset, ...values) => values.every((v, i) => b[offset + i] === v);
+  if (ext === 'jpg' || ext === 'jpeg') return at(0, 0xff, 0xd8, 0xff);
+  if (ext === 'png') return at(0, 0x89, 0x50, 0x4e, 0x47);
+  if (ext === 'pdf') return at(0, 0x25, 0x50, 0x44, 0x46);
+  return at(4, 0x66, 0x74, 0x79, 0x70); // heic: "ftyp"
+}
+
+const prefix = (id) => `admissions/${id}/`;
+
+export async function listFiles(env, id) {
+  const { objects } = await env.BUCKET.list({
+    prefix: prefix(id), include: ['customMetadata'],
+  });
+  return objects.map((o) => ({
+    file: o.key.slice(prefix(id).length),
+    name: o.customMetadata?.name ?? '',
+    size: o.size,
+  }));
+}
+
+export const isPhoto = (f) => f.file === 'photo';
+
+/** Why these files cannot be submitted, or null. */
+export function filesProblem(files) {
+  const documents = files.filter((f) => !isPhoto(f));
+  if (!files.some(isPhoto)) return 'Attach your passport photo.';
+  if (documents.length === 0) return 'Attach your academic documents.';
+  if (documents.length > DOCUMENTS_MAX) return `Attach at most ${DOCUMENTS_MAX} documents.`;
+  if (documents.reduce((sum, f) => sum + f.size, 0) > DOCUMENTS_TOTAL_MAX) {
+    return 'Your documents are more than 6 MB together.';
+  }
+  return null;
+}
+
+/** [kind] is "photo" (replaces the last one) or "document". */
+export async function storeFile(request, env, id, kind) {
+  const given = new URL(request.url).searchParams.get('name') || '';
+  const ext = given.includes('.') ? given.split('.').pop().toLowerCase() : '';
+  const allowed = kind === 'photo' ? ['jpg', 'jpeg', 'png'] : Object.keys(TYPES);
+  if (!allowed.includes(ext) || given.length > 200 || /[\u0000-\u001f]/.test(given)) {
+    throw new HttpError(415, kind === 'photo'
+      ? 'The photo must be a JPG or PNG picture.'
+      : 'Documents must be a photo (JPG, PNG, HEIC) or a PDF.');
+  }
+  const limit = kind === 'photo' ? PHOTO_MAX : DOCUMENT_MAX;
+  const tooLarge = new HttpError(413, `The file is larger than ${limit / MB} MB.`);
+  if (Number(request.headers.get('Content-Length')) > limit) throw tooLarge;
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.length === 0) throw new HttpError(411, 'The file is empty.');
+  if (bytes.length > limit) throw tooLarge;
+  if (!looksLike(ext, bytes)) throw new HttpError(415, 'This file is not what its name says.');
+
+  if (kind !== 'photo') {
+    const documents = (await listFiles(env, id)).filter((f) => !isPhoto(f));
+    const total = documents.reduce((sum, f) => sum + f.size, bytes.length);
+    if (documents.length >= DOCUMENTS_MAX || total > DOCUMENTS_TOTAL_MAX) {
+      throw new HttpError(413, 'You can attach up to 6 documents, 6 MB together.');
+    }
+  }
+  const file = kind === 'photo' ? 'photo' : `doc-${crypto.randomUUID()}.${ext}`;
+  await env.BUCKET.put(prefix(id) + file, bytes, {
+    httpMetadata: { contentType: TYPES[ext] },
+    customMetadata: { name: given },
+  });
+  return { file, name: given, size: bytes.length };
+}
+
+export const removeFile = (env, id, file) => env.BUCKET.delete(prefix(id) + file);
+
+export async function removeAllFiles(env, id) {
+  for (const f of await listFiles(env, id)) await removeFile(env, id, f.file);
+}
+
+export async function sendFile(env, id, file) {
+  const object = await env.BUCKET.get(prefix(id) + file);
+  if (!object) throw new HttpError(404, 'File not found.');
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set('Content-Length', String(object.size));
+  headers.set('Cache-Control', 'private, no-store');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  const name = object.customMetadata?.name || file;
+  headers.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(name)}`);
+  return new Response(object.body, { headers });
+}

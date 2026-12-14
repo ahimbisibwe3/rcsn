@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import '../../data/models/result_document.dart';
 
+part 'application_pdf.dart';
 part 'result_pdf_assemble.dart';
 
 const _left = 50;

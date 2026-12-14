@@ -19,6 +19,9 @@ class AdmissionFormData {
   bool consent = false;
   String payMethod = 'school';
 
+  /// The screenshot of the payment message; needed for mobile money.
+  PickedDocument? paymentProof;
+
   final fullName = TextEditingController();
   final phone = TextEditingController();
   final email = TextEditingController();
@@ -85,6 +88,9 @@ class AdmissionFormData {
           }
           if (!isValidTransactionId(transactionId.text)) {
             return 'Enter the transaction ID from your payment message.';
+          }
+          if (paymentProof == null) {
+            return 'Attach a screenshot of your payment message.';
           }
         }
         if (!consent) return 'Agree to the school keeping these details.';

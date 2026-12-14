@@ -164,8 +164,12 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
             if (_loading) const LinearProgressIndicator(),
             for (final document in _documents)
               ListTile(
-                leading: const Icon(Icons.description),
-                title: Text(document.name),
+                leading: Icon(document.file == 'payment'
+                    ? Icons.receipt_long
+                    : Icons.description),
+                title: Text(document.file == 'payment'
+                    ? 'Payment screenshot: ${document.name}'
+                    : document.name),
                 trailing: _saving == document.file
                     ? const SizedBox(
                         width: 20,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/errors/app_failure.dart';
@@ -6,6 +7,7 @@ import '../../../core/utils/result_pdf.dart';
 import '../../../core/utils/save_file.dart';
 import '../../../data/models/admission.dart';
 import '../../../data/services/admission_api.dart';
+import 'admission_form_data.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import 'apply_screen.dart' show admissionReferenceKey;
@@ -32,6 +34,7 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
   AppFailure? _error;
   String _method = 'mtn';
   bool _busy = false;
+  PickedDocument? _proof;
 
   @override
   void initState() {
@@ -82,6 +85,24 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
         if (mounted) setState(() => _state = state);
       });
 
+  Future<void> _pickProof() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['jpg', 'jpeg', 'png'],
+      withData: true,
+    );
+    final file = result?.files.single;
+    final bytes = file?.bytes;
+    if (file == null || bytes == null || !mounted) return;
+    final big = bytes.isEmpty || bytes.length > 3 * 1024 * 1024;
+    setState(() {
+      _error = big
+          ? UnknownFailure('${file.name} is empty or larger than 3 MB.')
+          : null;
+      if (!big) _proof = (name: file.name, bytes: bytes);
+    });
+  }
+
   Future<void> _sendPayment() async {
     if (!isValidPhone(_payer.text) ||
         !isValidTransactionId(_transaction.text)) {
@@ -90,7 +111,21 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
           ));
       return;
     }
+    final proof = _proof;
+    if (proof == null) {
+      setState(() => _error = const UnknownFailure(
+            'Attach a screenshot of your payment message.',
+          ));
+      return;
+    }
     await _run(() async {
+      // The screenshot first: the payment details are refused without it.
+      await _api.resendPaymentProof(
+        _reference.text.trim(),
+        _phone.text.trim(),
+        proof.name,
+        proof.bytes,
+      );
       await _api.sendPayment(
         _reference.text.trim(),
         _phone.text.trim(),
@@ -99,7 +134,12 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
       );
       final state =
           await _api.status(_reference.text.trim(), _phone.text.trim());
-      if (mounted) setState(() => _state = state);
+      if (mounted) {
+        setState(() {
+          _state = state;
+          _proof = null;
+        });
+      }
     });
   }
 
@@ -158,6 +198,14 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
           ),
           const SizedBox(height: 12),
           AppTextField(controller: _transaction, label: 'Transaction ID'),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _pickProof,
+            icon: const Icon(Icons.add_photo_alternate),
+            label: Text(_proof == null
+                ? 'Attach payment screenshot'
+                : 'Screenshot: ${_proof!.name}'),
+          ),
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: _busy ? null : _sendPayment,

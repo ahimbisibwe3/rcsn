@@ -31,6 +31,10 @@ extension _ApplySend on _ApplyScreenState {
         _uploaded[document] ??=
             await _api.uploadDocument(draft, document.name, document.bytes);
       }
+      final proof = _form.paymentProof;
+      if (_form.payMethod != 'school' && proof != null) {
+        await _api.uploadPaymentProof(draft, proof.name, proof.bytes);
+      }
       final reference = await _api.submit(draft, _form.payment);
       // Kept so the status screen can fill itself in. Not essential.
       try {

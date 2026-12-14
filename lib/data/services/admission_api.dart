@@ -61,6 +61,33 @@ class AdmissionApi {
         query: {'name': 'passport.jpg'}, bytes: jpeg, token: draft.token);
   }
 
+  /// The screenshot of the payment message, sent before the application.
+  /// It replaces an earlier one.
+  Future<void> uploadPaymentProof(
+    AdmissionDraft draft,
+    String name,
+    Uint8List bytes,
+  ) async {
+    await _send('PUT', '/admissions/applications/${draft.id}/proof',
+        query: {'name': name}, bytes: bytes, token: draft.token);
+  }
+
+  /// A new screenshot after the first was refused. Found by reference and phone.
+  Future<void> resendPaymentProof(
+    String reference,
+    String phone,
+    String name,
+    Uint8List bytes,
+  ) async {
+    await _send('PUT', '/admissions/payment-proof',
+        query: {'name': name},
+        bytes: bytes,
+        headers: {
+          'X-Application-Reference': reference,
+          'X-Application-Phone': phone,
+        });
+  }
+
   /// Returns the name the Worker stored it under.
   Future<String> uploadDocument(
     AdmissionDraft draft,
@@ -128,6 +155,19 @@ class AdmissionApi {
     if (response.statusCode != 200) {
       throw AdmissionFailure(
           'Could not download the file.', response.statusCode);
+    }
+    return response.bodyBytes;
+  }
+
+  /// Bursar's and Registrar's offices: the screenshot of the payment message.
+  Future<Uint8List> paymentProofBytes(String id) async {
+    final response = await _respond(
+      http.Request('GET', Uri.parse('$_baseUrl/admissions/applications/$id/proof')),
+      staff: true,
+    );
+    if (response.statusCode != 200) {
+      throw AdmissionFailure(
+          'Could not open the payment screenshot.', response.statusCode);
     }
     return response.bodyBytes;
   }
@@ -205,6 +245,7 @@ class AdmissionApi {
     Map<String, dynamic>? json,
     Uint8List? bytes,
     String? token,
+    Map<String, String>? headers,
     bool staff = false,
   }) async {
     final request = http.Request(
@@ -212,6 +253,7 @@ class AdmissionApi {
       Uri.parse('$_baseUrl$path').replace(queryParameters: query),
     );
     if (token != null) request.headers['X-Application-Token'] = token;
+    if (headers != null) request.headers.addAll(headers);
     if (json != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(json);

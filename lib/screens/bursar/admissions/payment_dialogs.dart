@@ -1,6 +1,52 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/models/admission.dart';
+import '../../../data/services/admission_api.dart';
+
+/// Shows the screenshot of the payment message the applicant sent, so the
+/// Bursar can compare it with the statement.
+Future<void> showPaymentProof(
+  BuildContext context,
+  AdmissionApi api,
+  AdmissionRecord record,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final Uint8List bytes;
+  try {
+    bytes = await api.paymentProofBytes(record.id);
+  } on AdmissionFailure catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    return;
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: InteractiveViewer(
+              child: Image.memory(
+                bytes,
+                errorBuilder: (_, __, ___) => const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('This screenshot could not be shown.'),
+                ),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 /// Asks the Bursar to be sure before a payment is marked as received, which
 /// cannot be undone.

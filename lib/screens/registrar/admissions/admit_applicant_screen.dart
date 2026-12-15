@@ -125,6 +125,22 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
     }
   }
 
+  /// Keeps the wording as the starting point for every later letter.
+  Future<void> _saveWording() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _api.saveOfferTemplate(
+        _letter.requirements.text.trim(),
+        _letter.schoolInfo.text.trim(),
+      );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Saved as the starting wording.')),
+      );
+    } on AppFailure catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _admit() async {
     final intake = _intake;
     final track = _track;
@@ -284,6 +300,15 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
               AdmissionLetterForm(
                 controllers: _letter,
                 enabled: !_busy && _created == null,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _busy ? null : _saveWording,
+                  child: const Text(
+                    'Use this requirements and school information for every letter',
+                  ),
+                ),
               ),
               if (_error != null) AppInlineError(failure: _error!),
               const SizedBox(height: 16),

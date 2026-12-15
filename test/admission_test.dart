@@ -3,8 +3,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rcsn_mobile_app/core/utils/result_pdf.dart';
-import 'package:rcsn_mobile_app/data/models/admission.dart';
+import 'package:rcsn_mobile_app/data/models/admission_copy.dart';
+import 'package:rcsn_mobile_app/screens/public/admission/admission_draft_store.dart';
 import 'package:rcsn_mobile_app/screens/public/admission/admission_form_data.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rcsn_mobile_app/data/models/admission.dart';
 
 void main() {
   test('phone numbers and transaction IDs are checked', () {
@@ -139,5 +142,129 @@ void main() {
     expect(passed.interviewResult, 'passed');
     expect(passed.interviewNote, 'Good');
     expect(passed.interviewDate, '2027-07-20');
+  });
+
+  group('keeping a half-filled form', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('an empty form is not worth keeping', () {
+      final form = AdmissionFormData();
+      expect(form.hasContent, isFalse);
+      form.dispose();
+    });
+
+    test('what was typed comes back, but not the photo or consent', () {
+      final form = AdmissionFormData()
+        ..intake = 'JULY27'
+        ..gender = 'female'
+        ..dateOfBirth = DateTime(2005, 3, 14)
+        ..programmes.add('certificateNursing')
+        ..grades['Biology'] = 'A'
+        ..consent = true
+        ..photo = Uint8List.fromList([1, 2, 3]);
+      form.fullName.text = 'Test Applicant';
+      form.sponsorPhone.text = '0700000002';
+      final saved = jsonDecode(jsonEncode(form.toDraft())) as Map<String, dynamic>;
+
+      final back = AdmissionFormData()..restoreDraft(saved);
+      expect(back.intake, 'JULY27');
+      expect(back.gender, 'female');
+      expect(isoDate(back.dateOfBirth!), '2005-03-14');
+      expect(back.programmes, ['certificateNursing']);
+      expect(back.grades['Biology'], 'A');
+      expect(back.fullName.text, 'Test Applicant');
+      expect(back.sponsorPhone.text, '0700000002');
+      expect(back.photo, isNull);
+      expect(back.consent, isFalse);
+      form.dispose();
+      back.dispose();
+    });
+
+    test('odd values in a saved draft are ignored', () {
+      final form = AdmissionFormData()
+        ..restoreDraft({
+          'programmes': ['nonsense', 'certificateNursing', 3],
+          'gender': 'other',
+          'subjects': ['Art'],
+          'grades': {'Biology': 'Z'},
+          'payMethod': 'bitcoin',
+          'text': {'fullName': 5},
+        });
+      expect(form.programmes, ['certificateNursing']);
+      expect(form.gender, isNull);
+      expect(form.subjects, kCoreSubjects);
+      expect(form.grades, isEmpty);
+      expect(form.payMethod, 'school');
+      expect(form.fullName.text, '');
+      form.dispose();
+    });
+
+    test('a saved draft is loaded, and cleared once sent', () async {
+      await AdmissionDraftStore.save({'intake': 'JULY27'}, 2);
+      final saved = await AdmissionDraftStore.load();
+      expect(saved!.form['intake'], 'JULY27');
+      expect(saved.step, 2);
+      await AdmissionDraftStore.clear();
+      expect(await AdmissionDraftStore.load(), isNull);
+    });
+
+    test('a draft older than 30 days is dropped', () async {
+      SharedPreferences.setMockInitialValues({
+        'admission_draft': jsonEncode({
+          'form': {'intake': 'JULY27'},
+          'step': 1,
+          'savedAt': DateTime.now()
+              .subtract(const Duration(days: 31))
+              .toIso8601String(),
+        }),
+      });
+      expect(await AdmissionDraftStore.load(), isNull);
+    });
+  });
+
+  test('the application can be rebuilt from what the Worker returns', () {
+    final state = ApplicationState.fromJson({
+      'paymentStatus': 'awaiting',
+      'intake': 'JULY27',
+      'programmes': ['certificateNursing'],
+      'application': {
+        'fullName': 'Test Applicant',
+        'gender': 'female',
+        'dateOfBirth': '2005-03-14',
+        'phone': '+256700000001',
+        'sponsorName': 'Test Sponsor',
+        'sponsorPhone': '+256700000002',
+        'previousSchool': 'Test School',
+        'indexNumber': 'U0000/001',
+        'grades': [
+          {'subject': 'Biology', 'grade': 'A'},
+        ],
+        'documents': 2,
+        'method': 'school',
+        'transactionId': '',
+      },
+    });
+    final c = state.copy!;
+    final rows = applicationPdfRows(
+      reference: 'RCSN-2026-000001',
+      intake: state.intake,
+      programmes: state.programmes,
+      fullName: c.text('fullName'),
+      gender: c.text('gender'),
+      dateOfBirth: c.text('dateOfBirth'),
+      phone: c.text('phone'),
+      sponsorName: c.text('sponsorName'),
+      sponsorPhone: c.text('sponsorPhone'),
+      previousSchool: c.text('previousSchool'),
+      indexNumber: c.text('indexNumber'),
+      grades: c.grades,
+      documents: c.documents,
+      method: c.text('method'),
+      note: notAReceipt,
+    );
+    expect(rows, contains(('Full name', 'Test Applicant')));
+    expect(rows, contains(('Biology', 'A')));
+    expect(rows, contains(('Documents attached', '2')));
+    expect(rows.any((r) => r.$1 == 'Email'), isFalse);
   });
 }

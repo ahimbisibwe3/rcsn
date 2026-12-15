@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/result_pdf.dart';
 import '../../../core/utils/save_file.dart';
 import '../../../data/models/admission.dart';
+import '../../../data/models/admission_copy.dart';
 import '../../../data/services/admission_api.dart';
 import '../../../data/services/notification_service.dart';
 import 'admission_form_data.dart';
@@ -198,6 +201,53 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
     );
   }
 
+  Uint8List? _applicationPdf(ApplicationState state) {
+    final c = state.copy;
+    if (c == null) return null;
+    return buildAdmissionPdf(
+      title: 'Application for admission',
+      rows: applicationPdfRows(
+        reference: _reference.text.trim().toUpperCase(),
+        intake: state.intake,
+        programmes: state.programmes,
+        fullName: c.text('fullName'),
+        gender: c.text('gender'),
+        dateOfBirth: c.text('dateOfBirth'),
+        phone: c.text('phone'),
+        email: c.text('email'),
+        sponsorName: c.text('sponsorName'),
+        sponsorPhone: c.text('sponsorPhone'),
+        previousSchool: c.text('previousSchool'),
+        indexNumber: c.text('indexNumber'),
+        grades: c.grades,
+        documents: c.documents,
+        method: c.text('method'),
+        transactionId: c.text('transactionId'),
+        note: state.receipt == null
+            ? notAReceipt
+            : 'The application fee has been confirmed. See your receipt.',
+      ),
+    );
+  }
+
+  List<Widget> _copyButtons(ApplicationState state) {
+    final pdf = _applicationPdf(state);
+    if (pdf == null) return const [];
+    final name = 'Application ${_reference.text.trim().toUpperCase()}.pdf';
+    return [
+      OutlinedButton.icon(
+        onPressed: () => saveToPhone(context, name, pdf),
+        icon: const Icon(Icons.download),
+        label: const Text('Download application (PDF)'),
+      ),
+      OutlinedButton.icon(
+        onPressed: () => openToPrint(context, name, pdf),
+        icon: const Icon(Icons.print),
+        label: const Text('Open to print'),
+      ),
+    ];
+  }
+
   /// What the school has decided, in the applicant's words.
   List<Widget> _decision(ApplicationState state) {
     final heading = Theme.of(context).textTheme.titleMedium;
@@ -247,6 +297,7 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
         for (var i = 0; i < state.programmes.length; i++)
           Text('${i + 1}. ${programmeLabel(state.programmes[i])}'),
         const SizedBox(height: 16),
+        ..._copyButtons(state),
         if (state.receipt != null)
           ElevatedButton.icon(
             onPressed: () => _downloadReceipt(state.receipt!),

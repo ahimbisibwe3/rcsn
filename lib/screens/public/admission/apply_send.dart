@@ -41,6 +41,7 @@ extension _ApplySend on _ApplyScreenState {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(admissionReferenceKey, reference);
       } catch (_) {}
+      await AdmissionDraftStore.clear();
       if (mounted) setState(() => _reference = reference);
     } on AdmissionFailure catch (e) {
       // The draft is gone (left too long): the next try starts a new one.
@@ -50,6 +51,12 @@ extension _ApplySend on _ApplyScreenState {
       if (mounted) setState(() => _sending = false);
     }
   }
+
+  Uint8List _pdf() => buildAdmissionPdf(
+        title: 'Application for admission',
+        rows: _form.pdfRows(_reference!),
+        photo: _form.photo,
+      );
 
   Widget _done() => ListView(
         padding: const EdgeInsets.all(24),
@@ -75,14 +82,20 @@ extension _ApplySend on _ApplyScreenState {
             onPressed: () => saveToPhone(
               context,
               'Application $_reference.pdf',
-              buildAdmissionPdf(
-                title: 'Application for admission',
-                rows: _form.pdfRows(_reference!),
-                photo: _form.photo,
-              ),
+              _pdf(),
             ),
             icon: const Icon(Icons.download),
             label: const Text('Download application (PDF)'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () =>
+                openToPrint(context, 'Application $_reference.pdf', _pdf()),
+            icon: const Icon(Icons.print),
+            label: const Text('Open to print'),
+          ),
+          const Text(
+            'You can get this again later from Application status.',
+            textAlign: TextAlign.center,
           ),
           TextButton(
             onPressed: () =>

@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 
 bool get _isDesktop =>
     !kIsWeb &&
@@ -35,6 +37,31 @@ Future<void> saveToPhone(
   } catch (_) {
     messenger.showSnackBar(
       const SnackBar(content: Text('Could not save the file.')),
+    );
+  }
+}
+
+/// Opens a PDF in the phone's own viewer, which has the print option. Kept in
+/// the temporary folder, so nothing is left to clean up.
+Future<void> openToPrint(
+  BuildContext context,
+  String fileName,
+  Uint8List bytes,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final folder = await getTemporaryDirectory();
+    final file = File('${folder.path}/${fileName.replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_')}');
+    await file.writeAsBytes(bytes, flush: true);
+    final result = await OpenFilex.open(file.path);
+    if (result.type != ResultType.done) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No app on this phone can open PDFs.')),
+      );
+    }
+  } catch (_) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Could not open the file.')),
     );
   }
 }

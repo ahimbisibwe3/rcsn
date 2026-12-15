@@ -1,4 +1,5 @@
 import '../../core/constants/academic_structure.dart';
+import 'admission_copy.dart';
 
 /// Applying for admission: what the form holds and what the Worker answers.
 /// The checks match worker/src/admissions_form.js; the Worker has the last
@@ -198,6 +199,9 @@ class ApplicationState {
   final String admittedNumber;
   final InterviewOutcome? interview;
   final AdmissionLetter? admission;
+
+  /// What the applicant typed, for downloading their application again.
+  final ApplicantCopy? copy;
   const ApplicationState({
     required this.paymentStatus,
     required this.paymentReason,
@@ -209,13 +213,16 @@ class ApplicationState {
     this.admittedNumber = '',
     this.interview,
     this.admission,
+    this.copy,
   });
 
   factory ApplicationState.fromJson(Map<String, dynamic> data) {
     final r = data['receipt'];
     final i = data['interview'];
     final a = data['admission'];
+    final c = data['application'];
     return ApplicationState(
+      copy: c is Map ? ApplicantCopy(c.cast<String, dynamic>()) : null,
       paymentStatus: data['paymentStatus'] as String? ?? 'unpaid',
       paymentReason: data['paymentReason'] as String? ?? '',
       intake: data['intake'] as String? ?? '',

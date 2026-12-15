@@ -73,4 +73,44 @@ void main() {
     expect(form.problem(3), isNull);
     form.dispose();
   });
+
+  test('the applicant sees the interview result and the admission letter', () {
+    final waiting = ApplicationState.fromJson({'paymentStatus': 'confirmed'});
+    expect(waiting.interview, isNull);
+    expect(waiting.admission, isNull);
+
+    final admitted = ApplicationState.fromJson({
+      'paymentStatus': 'confirmed',
+      'interview': {'result': 'passed', 'note': '', 'date': '2027-07-20'},
+      'admission': {
+        'studentNumber': 'ADM-JULY27-DNE-001',
+        'semester': 'Semester 1, July 2027',
+        'className': 'Year 1 Direct Nursing',
+        'startDate': '2027-08-02',
+        'subjects': ['Anatomy', 'Nursing fundamentals'],
+        'requirements': 'Bring two passport photos.',
+        'schoolInfo': 'Reporting time is 8am.',
+      },
+    });
+    expect(admitted.interview!.passed, isTrue);
+    expect(admitted.admission!.studentNumber, 'ADM-JULY27-DNE-001');
+    expect(admitted.admission!.subjects, ['Anatomy', 'Nursing fundamentals']);
+
+    final refused = ApplicationState.fromJson({
+      'interview': {'result': 'not_admitted', 'note': 'Did not attend'},
+    });
+    expect(refused.interview!.passed, isFalse);
+    expect(refused.interview!.note, 'Did not attend');
+  });
+
+  test('staff see the recorded interview on the application', () {
+    const none = AdmissionRecord({});
+    expect(none.interviewResult, '');
+    const passed = AdmissionRecord({
+      'interview': {'result': 'passed', 'note': 'Good', 'date': '2027-07-20'},
+    });
+    expect(passed.interviewResult, 'passed');
+    expect(passed.interviewNote, 'Good');
+    expect(passed.interviewDate, '2027-07-20');
+  });
 }

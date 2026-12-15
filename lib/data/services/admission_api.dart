@@ -172,10 +172,58 @@ class AdmissionApi {
     return response.bodyBytes;
   }
 
-  /// Registrar and assistants: the application became this student.
-  Future<void> markAdmitted(String id, String studentNumber) async {
+  /// Registrar and assistants: the application became this student, with the
+  /// details of the admission letter (kept on a retry, so [offer] may be null).
+  Future<void> markAdmitted(
+    String id,
+    String studentNumber, {
+    Map<String, dynamic>? offer,
+  }) async {
     await _send('POST', '/admissions/applications/$id/admitted',
-        json: {'studentNumber': studentNumber}, staff: true);
+        json: {'studentNumber': studentNumber, if (offer != null) 'offer': offer},
+        staff: true);
+  }
+
+  /// Registrar and assistants: how the interview went. [result] is `passed`
+  /// or `not_admitted` (which needs a reason in [note]).
+  Future<void> recordInterview(
+    String id,
+    String result, {
+    String note = '',
+    String date = '',
+  }) async {
+    await _send('POST', '/admissions/applications/$id/interview',
+        json: {
+          'result': result,
+          'note': note,
+          if (date.isNotEmpty) 'date': date,
+        },
+        staff: true);
+  }
+
+  /// The wording new admission letters start from.
+  Future<({String requirements, String schoolInfo})> offerTemplate() async {
+    final data = await _send('GET', '/admissions/offer-template', staff: true);
+    return (
+      requirements: data['requirements'] as String? ?? '',
+      schoolInfo: data['schoolInfo'] as String? ?? '',
+    );
+  }
+
+  Future<void> saveOfferTemplate(String requirements, String schoolInfo) async {
+    await _send('PUT', '/admissions/offer-template',
+        json: {'requirements': requirements, 'schoolInfo': schoolInfo},
+        staff: true);
+  }
+
+  /// The applicant's phone, so a push can say the application has an update.
+  Future<void> registerDevice(
+    String reference,
+    String phone,
+    String token,
+  ) async {
+    await _send('POST', '/admissions/device',
+        json: {'reference': reference, 'phone': phone, 'token': token});
   }
 
   /// Bursar and assistants.

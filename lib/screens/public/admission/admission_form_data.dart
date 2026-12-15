@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/academic_structure.dart';
 import '../../../data/models/admission.dart';
 import '../../../data/models/admission_copy.dart';
 

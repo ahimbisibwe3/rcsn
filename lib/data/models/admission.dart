@@ -137,6 +137,49 @@ class AdmissionReceipt {
   });
 }
 
+/// How the interview went, as the applicant is told.
+class InterviewOutcome {
+  /// `passed` or `not_admitted`.
+  final String result;
+  final String note;
+  final String date;
+  const InterviewOutcome(this.result, this.note, this.date);
+
+  bool get passed => result == 'passed';
+}
+
+/// The admission letter: what the Registrar entered when admitting.
+class AdmissionLetter {
+  final String studentNumber;
+  final String semester;
+  final String className;
+  final String startDate;
+  final List<String> subjects;
+  final String requirements;
+  final String schoolInfo;
+
+  const AdmissionLetter({
+    required this.studentNumber,
+    required this.semester,
+    required this.className,
+    required this.startDate,
+    required this.subjects,
+    required this.requirements,
+    required this.schoolInfo,
+  });
+
+  factory AdmissionLetter.fromJson(Map<String, dynamic> data) =>
+      AdmissionLetter(
+        studentNumber: data['studentNumber'] as String? ?? '',
+        semester: data['semester'] as String? ?? '',
+        className: data['className'] as String? ?? '',
+        startDate: data['startDate'] as String? ?? '',
+        subjects: ((data['subjects'] as List?) ?? const []).cast<String>(),
+        requirements: data['requirements'] as String? ?? '',
+        schoolInfo: data['schoolInfo'] as String? ?? '',
+      );
+}
+
 class ApplicationState {
   /// `unpaid`, `awaiting`, `confirmed` or `rejected`.
   final String paymentStatus;
@@ -144,21 +187,42 @@ class ApplicationState {
   final String intake;
   final List<String> programmes;
   final AdmissionReceipt? receipt;
+
+  /// `new`, `contacted`, `rejected` or `admitted`.
+  final String stage;
+
+  /// Why the application was not accepted; empty otherwise.
+  final String reason;
+
+  /// The student number, once admitted.
+  final String admittedNumber;
+  final InterviewOutcome? interview;
+  final AdmissionLetter? admission;
   const ApplicationState({
     required this.paymentStatus,
     required this.paymentReason,
     required this.intake,
     required this.programmes,
     this.receipt,
+    this.stage = 'new',
+    this.reason = '',
+    this.admittedNumber = '',
+    this.interview,
+    this.admission,
   });
 
   factory ApplicationState.fromJson(Map<String, dynamic> data) {
     final r = data['receipt'];
+    final i = data['interview'];
+    final a = data['admission'];
     return ApplicationState(
       paymentStatus: data['paymentStatus'] as String? ?? 'unpaid',
       paymentReason: data['paymentReason'] as String? ?? '',
       intake: data['intake'] as String? ?? '',
       programmes: ((data['programmes'] as List?) ?? const []).cast<String>(),
+      stage: data['stage'] as String? ?? 'new',
+      reason: data['reason'] as String? ?? '',
+      admittedNumber: data['admittedNumber'] as String? ?? '',
       receipt: r is Map
           ? AdmissionReceipt(
               reference: r['reference'] as String,
@@ -169,6 +233,15 @@ class ApplicationState {
               confirmedAt: DateTime.tryParse('${r['confirmedAt']}'),
             )
           : null,
+      interview: i is Map
+          ? InterviewOutcome(
+              i['result'] as String? ?? '',
+              i['note'] as String? ?? '',
+              i['date'] as String? ?? '',
+            )
+          : null,
+      admission:
+          a is Map ? AdmissionLetter.fromJson(a.cast<String, dynamic>()) : null,
     );
   }
 
@@ -179,6 +252,14 @@ class ApplicationState {
         _ => 'Not yet paid',
       };
 }
+
+/// The stage names shown to staff and applicants.
+String stageLabel(String stage) => switch (stage) {
+      'contacted' => 'Contacted',
+      'rejected' => 'Not accepted',
+      'admitted' => 'Admitted',
+      _ => 'New',
+    };
 
 typedef AdmissionFile = ({String file, String name});
 
@@ -196,8 +277,25 @@ class AdmissionRecord {
   String get intake => text('intake');
   String get paymentStatus => text('paymentStatus');
 
+  /// `passed`, `not_admitted`, or empty before the interview is recorded.
+  String get interviewResult =>
+      (data['interview'] as Map?)?['result'] as String? ?? '';
+  String get interviewNote =>
+      (data['interview'] as Map?)?['note'] as String? ?? '';
+  String get interviewDate =>
+      (data['interview'] as Map?)?['date'] as String? ?? '';
+
   /// The student number given on admission; empty until then.
   String get admittedNumber => text('admittedNumber');
+
+  /// `new`, `contacted`, `rejected` or `admitted`.
+  String get stage => admittedNumber.isNotEmpty
+      ? 'admitted'
+      : const ['contacted', 'rejected'].contains(text('stage'))
+          ? text('stage')
+          : 'new';
+
+  String get rejectionReason => text('rejectionReason');
 
   List<String> get programmes =>
       ((data['programmes'] as List?) ?? const []).cast<String>();

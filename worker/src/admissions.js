@@ -8,6 +8,7 @@
 //   PUT    /admissions/applications/{id}/photo?name=     (X-Application-Token)
 //   POST   /admissions/applications/{id}/documents?name= (X-Application-Token)
 //   DELETE /admissions/applications/{id}/documents/{f}   (X-Application-Token)
+//   POST   /admissions/applications/{id}/decision       {stage, reason}  Registrar's office
 //   PUT    /admissions/applications/{id}/proof?name=     (X-Application-Token)
 //                                       the screenshot of the payment message
 //   PUT    /admissions/payment-proof?name=  after submitting: new screenshot,
@@ -39,6 +40,10 @@ import {
 } from './admissions_payment.js';
 import { countAttempt } from './student_account.js';
 import { markAdmitted } from './admissions_admit.js';
+import {
+  decide, decisionFor, offerTemplate, recordInterview, registerApplicantDevice,
+  saveOfferTemplate,
+} from './admissions_decision.js';
 import { activeWith, tell } from './approval_events.js';
 import { applicationFrom, phone } from './admissions_form.js';
 import {
@@ -200,6 +205,14 @@ async function status(request, env, tools) {
     intake: record.intake,
     programmes: record.programmes,
     receipt: receiptFor(record),
+    ...decisionFor(record),
+    interview: record.interview
+      ? { result: record.interview.result, note: record.interview.note, date: record.interview.date }
+      : null,
+    // The student number and letter only once admitted.
+    admission: record.admittedNumber && record.offer
+      ? { studentNumber: record.admittedNumber, ...record.offer }
+      : null,
   });
 }
 
@@ -288,6 +301,22 @@ export async function admissions(request, env, pathname, tools) {
     only('GET');
     return payments(request, env, tools);
   }
+  if (pathname === '/admissions/device') {
+    only('POST');
+    const given = await body(request);
+    await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
+    return registerApplicantDevice(env, tools, await findByReference(env, tools, given), given);
+  }
+  if (pathname === '/admissions/offer-template') {
+    if (request.method === 'GET') return offerTemplate(request, env, tools);
+    only('PUT');
+    return saveOfferTemplate(request, env, tools);
+  }
+  const interview = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/interview$/);
+  if (interview) {
+    only('POST');
+    return recordInterview(request, env, tools, interview[1]);
+  }
   const admitted = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/admitted$/);
   if (admitted) {
     only('POST');
@@ -297,6 +326,11 @@ export async function admissions(request, env, pathname, tools) {
   if (decision) {
     only('POST');
     return decidePayment(request, env, tools, decision[1]);
+  }
+  const stage = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/decision$/);
+  if (stage) {
+    only('POST');
+    return decide(request, env, tools, stage[1]);
   }
   if (pathname === '/admissions/applications') {
     if (request.method === 'GET') return submitted(request, env, tools);

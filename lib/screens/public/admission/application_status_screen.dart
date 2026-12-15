@@ -1,13 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/utils/result_pdf.dart';
 import '../../../core/utils/save_file.dart';
 import '../../../data/models/admission.dart';
 import '../../../data/services/admission_api.dart';
+import '../../../data/services/notification_service.dart';
 import 'admission_form_data.dart';
+import 'applicant_progress.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import 'apply_screen.dart' show admissionReferenceKey;
@@ -35,6 +39,7 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
   String _method = 'mtn';
   bool _busy = false;
   PickedDocument? _proof;
+  bool _notifyOn = false;
 
   @override
   void initState() {
@@ -143,6 +148,37 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
     });
   }
 
+  /// Asks this phone to be told when the application changes. Best effort.
+  Future<void> _notifyMe() => _run(() async {
+        try {
+          final service = NotificationService();
+          if (!NotificationService.isSupported ||
+              !await service.requestPermission()) {
+            throw const AdmissionFailure(
+              'Allow notifications for this app in your phone settings.',
+              0,
+            );
+          }
+          final token = await service.getToken();
+          if (token == null) {
+            throw const AdmissionFailure(
+              'This phone cannot receive notifications right now.',
+              0,
+            );
+          }
+          await _api.registerDevice(
+              _reference.text.trim(), _phone.text.trim(), token);
+          if (mounted) setState(() => _notifyOn = true);
+        } on AdmissionFailure {
+          rethrow;
+        } catch (_) {
+          throw const AdmissionFailure(
+            'Could not turn notifications on. Try again.',
+            0,
+          );
+        }
+      });
+
   void _downloadReceipt(AdmissionReceipt r) {
     final at = r.confirmedAt?.toLocal();
     saveToPhone(
@@ -162,11 +198,50 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
     );
   }
 
+  /// What the school has decided, in the applicant's words.
+  List<Widget> _decision(ApplicationState state) {
+    final heading = Theme.of(context).textTheme.titleMedium;
+    return switch (state.stage) {
+      'contacted' => [
+          const SizedBox(height: 12),
+          const Text('The school has contacted you about your application.'),
+        ],
+      'rejected' => [
+          const SizedBox(height: 12),
+          Text('Your application was not accepted.', style: heading),
+          if (state.reason.isNotEmpty) Text('Reason: ${state.reason}'),
+        ],
+      'admitted' => [
+          const SizedBox(height: 12),
+          Text('You have been admitted.', style: heading),
+          SelectableText('Your student number: ${state.admittedNumber}'),
+          const SizedBox(height: 4),
+          const Text(
+            'To create your student account, choose Student on the first '
+            'screen, sign in, and enter this number with your full names '
+            'and date of birth as on your application.',
+          ),
+          OutlinedButton.icon(
+            onPressed: () => context.go(AppRoutes.welcome),
+            icon: const Icon(Icons.login),
+            label: const Text('Create your student account'),
+          ),
+        ],
+      _ => const <Widget>[],
+    };
+  }
+
   List<Widget> _result(ApplicationState state) => [
         const Divider(height: 32),
         Text(state.paymentLabel,
             style: Theme.of(context).textTheme.titleMedium),
         if (state.paymentReason.isNotEmpty) Text(state.paymentReason),
+        ..._decision(state),
+        ApplicantProgress(
+          state: state,
+          notifyOn: _notifyOn,
+          onNotify: _busy ? null : _notifyMe,
+        ),
         const SizedBox(height: 8),
         Text(intakeTitle(state.intake)),
         for (var i = 0; i < state.programmes.length; i++)

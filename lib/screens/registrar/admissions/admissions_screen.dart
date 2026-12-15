@@ -21,6 +21,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
   final _api = AdmissionApi();
   late Future<List<AdmissionRecord>> _records = _api.applications();
   String? _intake;
+  String? _stage;
   String _query = '';
 
   @override
@@ -40,7 +41,10 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
     final intakes = {for (final r in all) r.intake}.toList()..sort();
     final shown = [
       for (final r in all)
-        if ((_intake == null || r.intake == _intake) && r.matches(_query)) r,
+        if ((_intake == null || r.intake == _intake) &&
+            (_stage == null || r.stage == _stage) &&
+            r.matches(_query))
+          r,
     ];
     return RefreshIndicator(
       onRefresh: _reload,
@@ -65,6 +69,23 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                 ),
             ],
           ),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final stage in <String?>[
+                null,
+                'new',
+                'contacted',
+                'admitted',
+                'rejected',
+              ])
+                ChoiceChip(
+                  label: Text(stage == null ? 'Any stage' : stageLabel(stage)),
+                  selected: _stage == stage,
+                  onSelected: (_) => setState(() => _stage = stage),
+                ),
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text('${shown.length} of ${all.length}'),
@@ -75,7 +96,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                 title: Text(record.fullName),
                 subtitle: Text(
                   '${record.reference}\n'
-                  '${record.admittedNumber.isNotEmpty ? 'Admitted: ${record.admittedNumber}' : record.programmes.isEmpty ? '' : programmeLabel(record.programmes.first)}',
+                  '${record.admittedNumber.isNotEmpty ? 'Admitted: ${record.admittedNumber}' : record.stage == 'new' ? (record.programmes.isEmpty ? '' : programmeLabel(record.programmes.first)) : stageLabel(record.stage)}',
                 ),
                 isThreeLine: true,
                 trailing: record.paymentStatus == 'confirmed'

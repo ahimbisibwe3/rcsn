@@ -87,8 +87,15 @@ const decide = async (w, uid, approve, reason) => {
 };
 const link = async (w) => {
   const { ticket } = await claim(w);
-  await claimAccept(post({ ticket }), env, w.tools);
-  return decide(w, w.state.who, true);
+  return claimAccept(post({ ticket }), env, w.tools);
+};
+// A request left waiting by the earlier "Registrar approves every account" step.
+const waitingClaim = (w) => {
+  w.store.set('student_claims/uid-1', {
+    studentId: 's1', studentNumber: NUMBER, studentKey: KEY, name: 'Mary Anne Banda',
+    status: 'pending', requestedAt: new Date(),
+  });
+  w.store.set(`student_link_owners/${KEY}`, { uid: 'uid-1' });
 };
 
 describe('claiming a student number', () => {
@@ -160,17 +167,30 @@ describe('claiming a student number', () => {
   });
 });
 
-describe('Registrar verification', () => {
-  const accept = async (w) => {
-    const { ticket } = await claim(w);
-    return claimAccept(post({ ticket }), env, w.tools);
-  };
-
-  it('gives no access until approved', async () => {
+describe('matching details link at once', () => {
+  it('needs no Registrar approval when all three details match', async () => {
     const w = world();
-    await accept(w);
-    assert.equal(w.store.get('student_links/uid-1'), undefined);
-    await failsWith(setPin(post({ pin: '123456' }), env, w.tools), 403);
+    const res = await link(w);
+    assert.deepEqual(await res.json(), { linked: true });
+    assert.equal(w.store.get('student_links/uid-1').studentKey, KEY);
+    const status = await (await studentStatus(get(), env, w.tools)).json();
+    assert.equal(status.linked, true);
+    assert.equal(status.pending, false);
+  });
+
+  it('settles a request that was left waiting', async () => {
+    const w = world();
+    waitingClaim(w);
+    const res = await link(w);
+    assert.deepEqual(await res.json(), { linked: true });
+    assert.equal(w.store.get('student_claims/uid-1').status, 'approved');
+  });
+});
+
+describe('claims left waiting before this rule', () => {
+  it('can still be listed and decided by the Registrar', async () => {
+    const w = world();
+    waitingClaim(w);
     w.state.who = 'reg';
     const list = await (await pendingClaims(get(), env, w.tools)).json();
     assert.deepEqual(list.claims.map((c) => c.uid), ['uid-1']);
@@ -178,7 +198,7 @@ describe('Registrar verification', () => {
 
   it('frees the number and keeps the reason when rejected', async () => {
     const w = world();
-    await accept(w);
+    waitingClaim(w);
     await decide(w, 'uid-1', false, 'Wrong person');
     assert.equal(w.store.get(`student_link_owners/${KEY}`), undefined);
     const status = await (await studentStatus(get(), env, w.tools)).json();
@@ -187,7 +207,7 @@ describe('Registrar verification', () => {
 
   it('refuses a student deciding', async () => {
     const w = world();
-    await accept(w);
+    waitingClaim(w);
     await failsWith(decideClaim(post({ uid: 'uid-1', approve: true }), env, w.tools), 403);
   });
 });
@@ -211,7 +231,7 @@ describe('accepting the link', () => {
     const { ticket } = await claim(w);
     await claimAccept(post({ ticket }), env, w.tools);
     const again = await claimAccept(post({ ticket }), env, w.tools);
-    assert.deepEqual(await again.json(), { linked: false, pending: true });
+    assert.deepEqual(await again.json(), { linked: true });
   });
 
   it('refuses a number another account already owns', async () => {

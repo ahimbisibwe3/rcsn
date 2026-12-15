@@ -15,6 +15,7 @@ import '../../../data/repositories/student_repository.dart';
 import '../../../data/services/admission_api.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
+import 'admission_letter_form.dart';
 
 /// Registers an applicant as a first-year student: the same record the
 /// Registrar makes by hand, with the bio data and photo carried over.
@@ -33,6 +34,7 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
   final _students = StudentRepository();
   final _number = TextEditingController();
   final _set = TextEditingController();
+  final _letter = AdmissionLetterControllers();
 
   Intake? _intake;
   ProgramType? _track;
@@ -51,7 +53,33 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
         _track = track.type;
       }
     }
+    _letter.className.text = _trackLabel();
+    _letter.semester.text =
+        'Semester 1, ${intakeTitle(widget.record.intake)}';
     _load();
+  }
+
+  String _trackLabel() {
+    for (final track in kAllTracks) {
+      if (track.type == _track) return track.label;
+    }
+    return '';
+  }
+
+  /// The Registrar's saved wording, unless a failure: they type it instead.
+  Future<void> _loadTemplate() async {
+    try {
+      final saved = await _api.offerTemplate();
+      if (!mounted) return;
+      if (_letter.requirements.text.isEmpty) {
+        _letter.requirements.text = saved.requirements;
+      }
+      if (_letter.schoolInfo.text.isEmpty) {
+        _letter.schoolInfo.text = saved.schoolInfo;
+      }
+    } on AppFailure {
+      // Left empty.
+    }
   }
 
   @override
@@ -59,6 +87,7 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
     _api.close();
     _number.dispose();
     _set.dispose();
+    _letter.dispose();
     super.dispose();
   }
 
@@ -69,6 +98,7 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
     });
     try {
       _intake = await IntakeRepository().get(widget.record.intake);
+      await _loadTemplate();
       if (mounted) await _suggest();
     } on AppFailure catch (e) {
       _error = e;
@@ -95,12 +125,29 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
     }
   }
 
+  /// Keeps the wording as the starting point for every later letter.
+  Future<void> _saveWording() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _api.saveOfferTemplate(
+        _letter.requirements.text.trim(),
+        _letter.schoolInfo.text.trim(),
+      );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Saved as the starting wording.')),
+      );
+    } on AppFailure catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _admit() async {
     final intake = _intake;
     final track = _track;
     final number = StudentNumber.normalize(_number.text.trim());
     final setText = _set.text.trim();
     final set = num.tryParse(setText);
+    final letter = _letter.read();
     if (_created == null) {
       String? problem;
       if (intake == null || !intake.isAdmitting) {
@@ -110,6 +157,8 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
       } else if (setText.isNotEmpty &&
           (set == null || set < 1 || set > 999)) {
         problem = 'The set must be a number from 1 to 999.';
+      } else if (letter.problem != null) {
+        problem = letter.problem;
       }
       if (problem != null) {
         setState(() => _error = UnknownFailure(problem));
@@ -139,7 +188,7 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
         _created = number;
         await _carryOver(number);
       }
-      await _api.markAdmitted(widget.record.id, _created!);
+      await _api.markAdmitted(widget.record.id, _created!, offer: letter.offer);
       messenger.showSnackBar(SnackBar(
         content: Text(_missed.isEmpty
             ? 'Admitted as $_created.'
@@ -234,6 +283,7 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
                     ? null
                     : (value) {
                         setState(() => _track = value);
+                        _letter.className.text = _trackLabel();
                         _suggest();
                       },
               ),
@@ -245,6 +295,20 @@ class _AdmitApplicantScreenState extends State<AdmitApplicantScreen> {
                 label: 'Set (optional)',
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
+              ),
+              const SizedBox(height: 20),
+              AdmissionLetterForm(
+                controllers: _letter,
+                enabled: !_busy && _created == null,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _busy ? null : _saveWording,
+                  child: const Text(
+                    'Use this requirements and school information for every letter',
+                  ),
+                ),
               ),
               if (_error != null) AppInlineError(failure: _error!),
               const SizedBox(height: 16),

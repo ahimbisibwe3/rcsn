@@ -9,7 +9,9 @@ import '../../../core/utils/result_pdf.dart';
 import '../../../core/utils/save_file.dart';
 import '../../../data/models/admission.dart';
 import '../../../data/services/admission_api.dart';
+import '../../../data/services/notification_service.dart';
 import 'admission_form_data.dart';
+import 'applicant_progress.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import 'apply_screen.dart' show admissionReferenceKey;
@@ -37,6 +39,7 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
   String _method = 'mtn';
   bool _busy = false;
   PickedDocument? _proof;
+  bool _notifyOn = false;
 
   @override
   void initState() {
@@ -145,6 +148,37 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
     });
   }
 
+  /// Asks this phone to be told when the application changes. Best effort.
+  Future<void> _notifyMe() => _run(() async {
+        try {
+          final service = NotificationService();
+          if (!NotificationService.isSupported ||
+              !await service.requestPermission()) {
+            throw const AdmissionFailure(
+              'Allow notifications for this app in your phone settings.',
+              0,
+            );
+          }
+          final token = await service.getToken();
+          if (token == null) {
+            throw const AdmissionFailure(
+              'This phone cannot receive notifications right now.',
+              0,
+            );
+          }
+          await _api.registerDevice(
+              _reference.text.trim(), _phone.text.trim(), token);
+          if (mounted) setState(() => _notifyOn = true);
+        } on AdmissionFailure {
+          rethrow;
+        } catch (_) {
+          throw const AdmissionFailure(
+            'Could not turn notifications on. Try again.',
+            0,
+          );
+        }
+      });
+
   void _downloadReceipt(AdmissionReceipt r) {
     final at = r.confirmedAt?.toLocal();
     saveToPhone(
@@ -203,6 +237,11 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
             style: Theme.of(context).textTheme.titleMedium),
         if (state.paymentReason.isNotEmpty) Text(state.paymentReason),
         ..._decision(state),
+        ApplicantProgress(
+          state: state,
+          notifyOn: _notifyOn,
+          onNotify: _busy ? null : _notifyMe,
+        ),
         const SizedBox(height: 8),
         Text(intakeTitle(state.intake)),
         for (var i = 0; i < state.programmes.length; i++)

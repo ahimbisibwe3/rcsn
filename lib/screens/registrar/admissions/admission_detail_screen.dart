@@ -8,6 +8,7 @@ import '../../../data/models/admission.dart';
 import '../../../data/services/admission_api.dart';
 import '../../../widgets/common/app_error_display.dart';
 import 'admit_applicant_screen.dart';
+import 'interview_section.dart';
 
 /// Everything one applicant sent, with the photo and documents.
 class AdmissionDetailScreen extends StatefulWidget {
@@ -32,6 +33,7 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
   AppFailure? _error;
   bool _loading = true;
   String? _saving;
+  late String _interview = widget.record.interviewResult;
 
   @override
   void initState() {
@@ -208,6 +210,11 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
             _row('Stage', stageLabel(_stage)),
             _row('Reason', _stage == 'rejected' ? _reason : ''),
             _row('Admitted as', r.admittedNumber),
+            InterviewSection(
+              record: r,
+              api: _api,
+              onChanged: (result) => setState(() => _interview = result),
+            ),
             if (r.admittedNumber.isEmpty)
               Wrap(
                 spacing: 8,
@@ -236,8 +243,10 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: ElevatedButton.icon(
-                  // The photo goes with the student, so wait for it.
-                  onPressed: _loading ? null : _admit,
+                  // The photo goes with the student, so wait for it. Admission
+                  // opens once the interview is passed.
+                  onPressed:
+                      _loading || _interview != 'passed' ? null : _admit,
                   icon: const Icon(Icons.person_add),
                   label: const Text('Admit as student'),
                 ),

@@ -23,6 +23,12 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
   final _api = AdmissionApi();
   List<AdmissionFile> _documents = const [];
   Uint8List? _photo;
+  late String _stage = widget.record.stage;
+  late String _reason = widget.record.rejectionReason;
+  bool _busy = false;
+
+  /// A decision was saved, so the list should reload when this closes.
+  bool _changed = false;
   AppFailure? _error;
   bool _loading = true;
   String? _saving;
@@ -97,6 +103,63 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
         child: Text(text, style: Theme.of(context).textTheme.titleMedium),
       );
 
+  Future<void> _decide(String stage, {String reason = ''}) async {
+    setState(() => _busy = true);
+    try {
+      await _api.decide(widget.record.id, stage, reason: reason);
+      if (!mounted) return;
+      setState(() {
+        _stage = stage;
+        _reason = reason;
+        _changed = true;
+      });
+    } on AdmissionFailure catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _reject() async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reject this application?'),
+        content: TextField(
+          controller: controller,
+          maxLength: 200,
+          decoration: const InputDecoration(
+            labelText: 'Reason (the applicant will see it)',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (reason == null) return;
+    if (reason.length < 3) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Give a reason of at least 3 letters.')));
+      }
+      return;
+    }
+    await _decide('rejected', reason: reason);
+  }
+
   Widget _row(String label, String value) => value.isEmpty
       ? const SizedBox.shrink()
       : Padding(
@@ -113,7 +176,12 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final r = widget.record;
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).pop(_changed);
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(r.fullName)),
       body: SafeArea(
         child: ListView(
@@ -137,8 +205,34 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
                 _ => 'Not yet paid',
               },
             ),
+            _row('Stage', stageLabel(_stage)),
+            _row('Reason', _stage == 'rejected' ? _reason : ''),
             _row('Admitted as', r.admittedNumber),
             if (r.admittedNumber.isEmpty)
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (_stage != 'contacted' && _stage != 'rejected')
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _decide('contacted'),
+                      icon: const Icon(Icons.phone_callback),
+                      label: const Text('Mark contacted'),
+                    ),
+                  if (_stage != 'rejected')
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _reject,
+                      icon: const Icon(Icons.block),
+                      label: const Text('Reject'),
+                    ),
+                  if (_stage != 'new')
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _decide('new'),
+                      icon: const Icon(Icons.undo),
+                      label: Text(_stage == 'rejected' ? 'Reopen' : 'Back to new'),
+                    ),
+                ],
+              ),
+            if (r.admittedNumber.isEmpty && _stage != 'rejected')
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: ElevatedButton.icon(
@@ -189,6 +283,7 @@ class _AdmissionDetailScreenState extends State<AdmissionDetailScreen> {
             ],
           ],
         ),
+      ),
       ),
     );
   }

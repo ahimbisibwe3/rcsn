@@ -12,6 +12,9 @@ export async function markAdmitted(request, env, tools, id) {
   if (record.admittedNumber && record.admittedNumber !== number) {
     throw new HttpError(409, `Already admitted as ${record.admittedNumber}.`);
   }
+  if (record.stage === 'rejected') {
+    throw new HttpError(409, 'This application was rejected. Reopen it before admitting.');
+  }
   if (!number || !(await findStudent(env, tools, number))) {
     throw new HttpError(409, 'There is no student with that number.');
   }

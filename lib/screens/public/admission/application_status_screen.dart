@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/utils/print_pdf.dart';
 import '../../../core/utils/result_pdf.dart';
 import '../../../core/utils/save_file.dart';
 import '../../../data/models/admission.dart';
@@ -145,23 +146,57 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
     });
   }
 
-  void _downloadReceipt(AdmissionReceipt r) {
+  Uint8List _receiptPdf(AdmissionReceipt r) {
     final at = r.confirmedAt?.toLocal();
-    saveToPhone(
-      context,
-      'Receipt ${r.reference}.pdf',
-      buildAdmissionPdf(
-        title: 'Application fee receipt',
-        rows: [
-          ('Reference number', r.reference),
-          ('Received from', r.fullName),
-          ('Amount', 'UGX ${r.amount}'),
-          ('Method', methodLabel(r.method)),
-          if (r.transactionId.isNotEmpty) ('Transaction ID', r.transactionId),
-          if (at != null) ('Confirmed on', isoDate(at)),
-        ],
-      ),
+    return buildAdmissionPdf(
+      title: 'Application fee receipt',
+      rows: [
+        ('Reference number', r.reference),
+        ('Received from', r.fullName),
+        ('Amount', 'UGX ${r.amount}'),
+        ('Method', methodLabel(r.method)),
+        if (r.transactionId.isNotEmpty) ('Transaction ID', r.transactionId),
+        if (at != null) ('Confirmed on', isoDate(at)),
+      ],
     );
+  }
+
+  void _downloadReceipt(AdmissionReceipt r) =>
+      saveToPhone(context, 'Receipt ${r.reference}.pdf', _receiptPdf(r));
+
+  void _printReceipt(AdmissionReceipt r) =>
+      printPdf(context, 'Receipt ${r.reference}', _receiptPdf(r));
+
+  /// The applicant's copy of what they submitted, rebuilt from the school's
+  /// record, with their photo if it can be fetched.
+  Future<Uint8List> _applicationPdf(ApplicationState state) async {
+    final photo =
+        await _api.myPhoto(_reference.text.trim(), _phone.text.trim());
+    return buildAdmissionPdf(
+      title: 'Application for admission',
+      rows: admissionPdfRows(
+        state.application,
+        paymentConfirmed: state.paymentStatus == 'confirmed',
+      ),
+      photo: photo,
+    );
+  }
+
+  Future<void> _downloadApplication(ApplicationState state) async {
+    await _run(() async {
+      final bytes = await _applicationPdf(state);
+      if (!mounted) return;
+      await saveToPhone(
+          context, 'Application ${_reference.text.trim()}.pdf', bytes);
+    });
+  }
+
+  Future<void> _printApplication(ApplicationState state) async {
+    await _run(() async {
+      final bytes = await _applicationPdf(state);
+      if (!mounted) return;
+      await printPdf(context, 'Application ${_reference.text.trim()}', bytes);
+    });
   }
 
   /// What the school has decided, in the applicant's words.
@@ -208,11 +243,38 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
         for (var i = 0; i < state.programmes.length; i++)
           Text('${i + 1}. ${programmeLabel(state.programmes[i])}'),
         const SizedBox(height: 16),
+        if (state.application.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            children: [
+              ElevatedButton.icon(
+                onPressed: _busy ? null : () => _downloadApplication(state),
+                icon: const Icon(Icons.download),
+                label: const Text('Download application (PDF)'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => _printApplication(state),
+                icon: const Icon(Icons.print),
+                label: const Text('Print application'),
+              ),
+            ],
+          ),
+        const SizedBox(height: 8),
         if (state.receipt != null)
-          ElevatedButton.icon(
-            onPressed: () => _downloadReceipt(state.receipt!),
-            icon: const Icon(Icons.download),
-            label: const Text('Download receipt (PDF)'),
+          Wrap(
+            spacing: 8,
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => _downloadReceipt(state.receipt!),
+                icon: const Icon(Icons.download),
+                label: const Text('Download receipt (PDF)'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _printReceipt(state.receipt!),
+                icon: const Icon(Icons.print),
+                label: const Text('Print receipt'),
+              ),
+            ],
           )
         else ...[
           const Text('Paid by mobile money? Send or correct the details.'),

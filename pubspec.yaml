@@ -37,6 +37,7 @@ dependencies:
 
   # --- Local persistence (offline download tracking, Section 2.3) ---
   shared_preferences: ^2.3.3
+  printing: ^5.14.2             # print an application or receipt PDF
   android_id: ^0.4.0           # staff device recognition (access codes)
   sqflite: ^2.4.1              # local index of downloaded files for offline viewing
 

@@ -36,6 +36,8 @@ extension _ApplySend on _ApplyScreenState {
         await _api.uploadPaymentProof(draft, proof.name, proof.bytes);
       }
       final reference = await _api.submit(draft, _form.payment);
+      // Sent, so the saved copy is no longer needed.
+      await AdmissionDraftStore.clear();
       // Kept so the status screen can fill itself in. Not essential.
       try {
         final prefs = await SharedPreferences.getInstance();
@@ -83,6 +85,19 @@ extension _ApplySend on _ApplyScreenState {
             ),
             icon: const Icon(Icons.download),
             label: const Text('Download application (PDF)'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => printPdf(
+              context,
+              'Application $_reference',
+              buildAdmissionPdf(
+                title: 'Application for admission',
+                rows: _form.pdfRows(_reference!),
+                photo: _form.photo,
+              ),
+            ),
+            icon: const Icon(Icons.print),
+            label: const Text('Print application'),
           ),
           TextButton(
             onPressed: () =>

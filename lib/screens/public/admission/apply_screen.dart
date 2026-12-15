@@ -9,6 +9,7 @@ import '../../../core/constants/academic_structure.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/print_pdf.dart';
 import '../../../core/utils/result_pdf.dart';
 import '../../../core/utils/save_file.dart';
 import '../../../data/models/admission.dart';
@@ -17,6 +18,7 @@ import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/common/app_loading_indicator.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import '../../../widgets/profile/pick_photo.dart';
+import '../../../data/services/admission_draft_store.dart';
 import 'admission_form_data.dart';
 
 part 'apply_later_steps.dart';
@@ -36,7 +38,8 @@ class ApplyScreen extends StatefulWidget {
   State<ApplyScreen> createState() => _ApplyScreenState();
 }
 
-class _ApplyScreenState extends State<ApplyScreen> {
+class _ApplyScreenState extends State<ApplyScreen>
+    with WidgetsBindingObserver {
   final _api = AdmissionApi();
   final _form = AdmissionFormData();
   final _scroll = ScrollController();
@@ -49,6 +52,9 @@ class _ApplyScreenState extends State<ApplyScreen> {
   bool _sending = false;
   String? _reference;
 
+  /// A form saved on this phone earlier, offered until the applicant decides.
+  SavedAdmissionDraft? _offer;
+
   AdmissionDraft? _draft;
   String _draftForm = '';
   final Map<PickedDocument, String> _uploaded = {};
@@ -56,11 +62,59 @@ class _ApplyScreenState extends State<ApplyScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+    _checkSaved();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Closing the app should not lose what was typed.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _saveDraft();
+    }
+  }
+
+  Future<void> _checkSaved() async {
+    final saved = await AdmissionDraftStore.load();
+    if (saved != null && mounted) setState(() => _offer = saved);
+  }
+
+  /// Keeps the typed values on this phone. Nothing is kept once submitted, or
+  /// while an earlier saved form is still waiting for an answer.
+  Future<void> _saveDraft() async {
+    if (_reference != null || _offer != null || !_form.isStarted) return;
+    try {
+      await AdmissionDraftStore.save(_step, _form.toDraft());
+    } catch (_) {
+      // Not essential.
+    }
+  }
+
+  void _continueSaved() {
+    final saved = _offer!;
+    _form.restore(saved.form);
+    // The intake may have closed since.
+    if (_form.intake != null &&
+        _intakes != null &&
+        !_intakes!.any((i) => i.id == _form.intake)) {
+      _form.intake = null;
+    }
+    setState(() {
+      _step = saved.step;
+      _offer = null;
+    });
+  }
+
+  Future<void> _discardSaved() async {
+    await AdmissionDraftStore.clear();
+    if (mounted) setState(() => _offer = null);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _api.close();
     _form.dispose();
     _scroll.dispose();
@@ -89,6 +143,7 @@ class _ApplyScreenState extends State<ApplyScreen> {
       _error = null;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    _saveDraft();
   }
 
   void _next() {
@@ -112,7 +167,10 @@ class _ApplyScreenState extends State<ApplyScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Leave the application?'),
-        content: const Text('What you have entered will be lost.'),
+        content: const Text(
+          'What you have typed is kept on this phone for a week, so you can '
+          'continue later. Your photo and documents will need to be added again.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -125,7 +183,10 @@ class _ApplyScreenState extends State<ApplyScreen> {
         ],
       ),
     );
-    if (leave == true && mounted) Navigator.of(context).pop();
+    if (leave == true) {
+      await _saveDraft();
+      if (mounted) Navigator.of(context).pop();
+    }
   }
 
   Widget _heading(String text) => Padding(
@@ -147,10 +208,43 @@ class _ApplyScreenState extends State<ApplyScreen> {
         ),
       );
 
+  Widget _savedBanner() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'You have an unfinished application',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                'Saved on ${isoDate(_offer!.savedAt.toLocal())}. Your photo, '
+                'documents and payment screenshot need to be added again.',
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ElevatedButton(
+                    onPressed: _continueSaved,
+                    child: const Text('Continue'),
+                  ),
+                  TextButton(
+                    onPressed: _discardSaved,
+                    child: const Text('Start over'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
   Widget _formBody() => ListView(
         controller: _scroll,
         padding: const EdgeInsets.all(16),
         children: [
+          if (_offer != null) _savedBanner(),
           LinearProgressIndicator(value: (_step + 1) / 4),
           const SizedBox(height: 8),
           Text('Step ${_step + 1} of 4: ${_stepNames[_step]}'),

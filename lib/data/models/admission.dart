@@ -153,6 +153,9 @@ class ApplicationState {
 
   /// The student number, once admitted.
   final String admittedNumber;
+
+  /// What the applicant submitted, for their own printed copy.
+  final Map<String, dynamic> application;
   const ApplicationState({
     required this.paymentStatus,
     required this.paymentReason,
@@ -162,6 +165,7 @@ class ApplicationState {
     this.stage = 'new',
     this.reason = '',
     this.admittedNumber = '',
+    this.application = const {},
   });
 
   factory ApplicationState.fromJson(Map<String, dynamic> data) {
@@ -174,6 +178,8 @@ class ApplicationState {
       stage: data['stage'] as String? ?? 'new',
       reason: data['reason'] as String? ?? '',
       admittedNumber: data['admittedNumber'] as String? ?? '',
+      application:
+          (data['application'] as Map?)?.cast<String, dynamic>() ?? const {},
       receipt: r is Map
           ? AdmissionReceipt(
               reference: r['reference'] as String,
@@ -193,6 +199,50 @@ class ApplicationState {
         'rejected' => 'Payment not accepted',
         _ => 'Not yet paid',
       };
+}
+
+/// Rows for an applicant's PDF copy of their application. [data] is the
+/// application as the Worker keeps it: reference, intake, programmes, fullName,
+/// gender, dateOfBirth, phone, email, sponsorName, sponsorPhone, previousSchool,
+/// indexNumber, grades, documents (a count) and payment.
+List<(String, String)> admissionPdfRows(
+  Map<String, dynamic> data, {
+  bool paymentConfirmed = false,
+}) {
+  String text(String key) => data[key] as String? ?? '';
+  final programmes = ((data['programmes'] as List?) ?? const []).cast<String>();
+  final payment = (data['payment'] as Map?)?.cast<String, dynamic>() ?? const {};
+  final method = payment['method'] as String? ?? 'school';
+  final transaction = (payment['transactionId'] as String? ?? '').toUpperCase();
+  return [
+    ('Reference number', text('reference')),
+    ('Intake', intakeTitle(text('intake'))),
+    for (var i = 0; i < programmes.length; i++)
+      ('Choice ${i + 1}', programmeLabel(programmes[i])),
+    ('Applicant', ''),
+    ('Full name', text('fullName')),
+    ('Gender', text('gender') == 'female' ? 'Female' : 'Male'),
+    ('Date of birth', text('dateOfBirth')),
+    ('Phone', text('phone')),
+    if (text('email').isNotEmpty) ('Email', text('email')),
+    ('Sponsor', '${text('sponsorName')}, ${text('sponsorPhone')}'),
+    ('Education', ''),
+    ('Previous school', text('previousSchool')),
+    ('UNEB index number', text('indexNumber')),
+    for (final g in (data['grades'] as List?) ?? const [])
+      (g['subject'] as String, (g['grade'] as String?) ?? ''),
+    ('Documents attached', '${(data['documents'] as num?)?.toInt() ?? 0}'),
+    ('Application fee', ''),
+    ('Method', methodLabel(method)),
+    if (method != 'school') ('Transaction ID', transaction),
+    (
+      'Note',
+      paymentConfirmed
+          ? 'The payment is confirmed. Your receipt is a separate document.'
+          : 'This is not a receipt. A receipt is available once the school '
+              'has confirmed the payment.',
+    ),
+  ];
 }
 
 /// The stage names shown to staff and applicants.

@@ -118,28 +118,98 @@ class AdmissionFormData {
       };
 
   /// Rows for the applicant's PDF copy.
-  List<(String, String)> pdfRows(String reference) => [
-        ('Reference number', reference),
-        ('Intake', intakeTitle(intake!)),
-        for (var i = 0; i < programmes.length; i++)
-          ('Choice ${i + 1}', programmeLabel(programmes[i])),
-        ('Applicant', ''),
-        ('Full name', fullName.text.trim()),
-        ('Gender', gender == 'female' ? 'Female' : 'Male'),
-        ('Date of birth', isoDate(dateOfBirth!)),
-        ('Phone', phone.text.trim()),
-        if (email.text.trim().isNotEmpty) ('Email', email.text.trim()),
-        ('Sponsor', '${sponsorName.text.trim()}, ${sponsorPhone.text.trim()}'),
-        ('Education', ''),
-        ('Previous school', previousSchool.text.trim()),
-        ('UNEB index number', indexNumber.text.trim()),
-        for (final s in subjects) (s, grades[s] ?? ''),
-        ('Documents attached', '${documents.length}'),
-        ('Application fee', ''),
-        ('Method', methodLabel(payMethod)),
-        if (payMethod != 'school')
-          ('Transaction ID', transactionId.text.trim().toUpperCase()),
-        ('Note', 'This is not a receipt. A receipt is available once the '
-            'school has confirmed the payment.'),
-      ];
+  List<(String, String)> pdfRows(String reference) => admissionPdfRows({
+        ...toJson(),
+        'reference': reference,
+        'documents': documents.length,
+        'payment': {
+          'method': payMethod,
+          'transactionId': transactionId.text.trim(),
+        },
+      });
+
+  /// True once anything has been typed or chosen.
+  bool get isStarted =>
+      programmes.isNotEmpty ||
+      gender != null ||
+      dateOfBirth != null ||
+      _controllers.any((c) => c.text.trim().isNotEmpty);
+
+  /// What can be kept on the phone: typed values and choices, not the photo,
+  /// documents or payment screenshot.
+  Map<String, dynamic> toDraft() => {
+        'intake': intake,
+        'programmes': programmes,
+        'gender': gender,
+        'dateOfBirth': dateOfBirth == null ? null : isoDate(dateOfBirth!),
+        'subjects': subjects,
+        'grades': grades,
+        'payMethod': payMethod,
+        'text': {
+          'fullName': fullName.text,
+          'phone': phone.text,
+          'email': email.text,
+          'nationalId': nationalId.text,
+          'sponsorName': sponsorName.text,
+          'sponsorPhone': sponsorPhone.text,
+          'previousSchool': previousSchool.text,
+          'indexNumber': indexNumber.text,
+          'payerPhone': payerPhone.text,
+          'transactionId': transactionId.text,
+        },
+      };
+
+  /// The reverse of [toDraft]. Anything missing or of the wrong type is left
+  /// as it is.
+  void restore(Map<String, dynamic> draft) {
+    final saved = draft['intake'];
+    if (saved is String) intake = saved;
+    final chosen = draft['programmes'];
+    if (chosen is List) {
+      programmes
+        ..clear()
+        ..addAll(chosen.whereType<String>());
+    }
+    final g = draft['gender'];
+    if (g is String) gender = g;
+    final born = draft['dateOfBirth'];
+    if (born is String) dateOfBirth = DateTime.tryParse(born);
+    final listed = draft['subjects'];
+    if (listed is List && listed.isNotEmpty) {
+      subjects
+        ..clear()
+        ..addAll(listed.whereType<String>());
+    }
+    final marks = draft['grades'];
+    if (marks is Map) {
+      grades
+        ..clear()
+        ..addAll({
+          for (final e in marks.entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+        });
+    }
+    final method = draft['payMethod'];
+    if (method is String) payMethod = method;
+    final typed = draft['text'];
+    if (typed is Map) {
+      final fields = {
+        'fullName': fullName,
+        'phone': phone,
+        'email': email,
+        'nationalId': nationalId,
+        'sponsorName': sponsorName,
+        'sponsorPhone': sponsorPhone,
+        'previousSchool': previousSchool,
+        'indexNumber': indexNumber,
+        'payerPhone': payerPhone,
+        'transactionId': transactionId,
+      };
+      for (final e in fields.entries) {
+        final value = typed[e.key];
+        if (value is String) e.value.text = value;
+      }
+    }
+  }
 }

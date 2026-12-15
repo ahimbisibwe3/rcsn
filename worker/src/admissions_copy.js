@@ -1,4 +1,4 @@
-import { isPhoto, listFiles } from './admissions_files.js';
+import { isDocument, listFiles } from './admissions_files.js';
 
 /** What the applicant typed, for their own PDF copy. Only given to someone who
  *  knows the reference number and the phone number on the application. */
@@ -15,7 +15,7 @@ export async function applicantCopy(env, id, record) {
     previousSchool: record.previousSchool,
     indexNumber: record.indexNumber,
     grades: record.grades,
-    documents: files.filter((f) => !isPhoto(f)).length,
+    documents: files.filter(isDocument).length,
     method: record.payment?.method ?? 'school',
     transactionId: record.payment?.transactionId ?? '',
   };

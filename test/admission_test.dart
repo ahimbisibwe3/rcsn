@@ -8,7 +8,6 @@ import 'package:rcsn_mobile_app/screens/public/admission/admission_draft_store.d
 import 'package:rcsn_mobile_app/screens/public/admission/admission_form_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rcsn_mobile_app/data/models/admission.dart';
-import 'package:rcsn_mobile_app/screens/public/admission/admission_form_data.dart';
 
 void main() {
   test('phone numbers and transaction IDs are checked', () {

@@ -27,7 +27,6 @@ import { HttpError } from './common.js';
 import { jsonBody, sameHash } from './device_common.js';
 import { accountKind } from './account_kind.js';
 import { followReentry } from './student_recovery.js';
-import { deliver } from './approval_events.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
 const UID_LIMIT = 5; // claim attempts per account per window
@@ -199,14 +198,6 @@ export async function claimAccept(request, env, tools) {
     throw new HttpError(409, 'This account is already linked to a student number.');
   }
   if (existing) return json({ linked: true });
-  const waiting = await tools.read(env, `student_claims/${sub}`);
-  if (waiting?.status === 'pending') {
-    if (waiting.studentKey !== key) {
-      throw new HttpError(409, 'You already have a request waiting.');
-    }
-    return json({ linked: false, pending: true });
-  }
-
   const student = await tools.read(env, `students/${studentId}`);
   if (!student) throw new HttpError(403, NO_MATCH);
 
@@ -218,35 +209,20 @@ export async function claimAccept(request, env, tools) {
   if (!created && (await tools.read(env, `student_link_owners/${key}`))?.uid !== sub) {
     throw new HttpError(409, 'This student number is already linked to another account. Contact the Registrar.');
   }
-  // No link yet: without one every student path stays closed.
-  await tools.writeDocument(env, `student_claims/${sub}`, {
+  await tools.writeDocument(env, `student_links/${sub}`, {
     studentId,
     studentNumber: student.studentNumber,
     studentKey: key,
-    name: student.name ?? '',
-    status: 'pending',
-    requestedAt: new Date(),
+    linkedAt: new Date(),
   });
-  await tellRegistrar(env, tools, sub, student);
-  return json({ linked: false, pending: true });
-}
-
-async function tellRegistrar(env, tools, uid, student) {
-  try {
-    const staff = await tools.query(env, '', { from: [{ collectionId: 'staff' }] });
-    const when = Date.now();
-    for (const person of staff.filter((a) => a.role === 'registrar' && a.status === 'active')) {
-      await deliver(env, tools, `claim_${uid}_${when}_${person.id}`, {
-        toUid: person.id, kind: 'student_claim',
-        title: 'Student account waiting',
-        body: `${student.name} (${student.studentNumber}) is waiting to be verified.`,
-        sensitive: true, fromUid: uid, fromName: student.name ?? 'Student',
-      });
-    }
-  } catch (error) {
-    // The claim is saved and listed for the Registrar either way.
-    console.error('Claim notice failed', error.message);
+  // A request left waiting by the earlier approval step is settled by this.
+  const waiting = await tools.read(env, `student_claims/${sub}`);
+  if (waiting?.status === 'pending') {
+    await tools.writeDocument(env, `student_claims/${sub}`, {
+      ...waiting, status: 'approved', decidedAt: new Date(),
+    });
   }
+  return json({ linked: true });
 }
 
 export async function pendingClaims(request, env, tools) {

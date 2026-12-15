@@ -5,6 +5,9 @@ import '../../../data/repositories/student_bio_repository.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import '../../../widgets/forms/date_field.dart';
+import '../../../core/utils/student_number.dart';
+import '../../../data/services/admission_api.dart';
+import '../admissions/admission_detail_screen.dart';
 import 'official_photo.dart';
 
 /// One student's bio data, opened from the Students screen.
@@ -45,6 +48,7 @@ class _StudentBioScreenState extends State<StudentBioScreen> {
   String? _note;
   AppFailure? _error;
   bool _busy = false;
+  bool _findingApplication = false;
 
   @override
   void initState() {
@@ -100,6 +104,37 @@ class _StudentBioScreenState extends State<StudentBioScreen> {
     }
   }
 
+  /// The application this student was admitted from, with its photo and
+  /// result slips, which stay where the applicant sent them.
+  Future<void> _openApplication() async {
+    setState(() => _findingApplication = true);
+    final api = AdmissionApi();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final all = await api.applications();
+      final found = all
+          .where((a) =>
+              a.admittedNumber.isNotEmpty &&
+              StudentNumber.bioKey(a.admittedNumber) == widget.bioKey)
+          .toList();
+      if (!mounted) return;
+      if (found.isEmpty) {
+        messenger.showSnackBar(const SnackBar(
+          content: Text('This student was not admitted from an application.'),
+        ));
+        return;
+      }
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AdmissionDetailScreen(record: found.first),
+      ));
+    } on AdmissionFailure catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      api.close();
+      if (mounted) setState(() => _findingApplication = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // The Registrar enters personal info; the Bursar and Principal view it.
@@ -117,6 +152,15 @@ class _StudentBioScreenState extends State<StudentBioScreen> {
                 widget.label,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
+              if (canEdit)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _findingApplication ? null : _openApplication,
+                    icon: const Icon(Icons.description_outlined),
+                    label: const Text('Admission application and documents'),
+                  ),
+                ),
               if (!_loaded && _busy) const LinearProgressIndicator(),
               if (!_loaded && _error != null)
                 OutlinedButton(

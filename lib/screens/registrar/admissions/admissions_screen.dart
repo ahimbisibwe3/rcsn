@@ -7,6 +7,7 @@ import '../../../widgets/common/app_empty_state.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/common/app_loading_indicator.dart';
 import 'admission_detail_screen.dart';
+import 'admission_report_screen.dart';
 
 /// The Registrar and assistants: applications from the Public Space, newest
 /// first, filtered by intake and searched by name or reference.
@@ -23,6 +24,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
   String? _intake;
   String? _stage;
   String _query = '';
+  List<AdmissionRecord> _loaded = const [];
 
   @override
   void dispose() {
@@ -120,7 +122,20 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Admission applications')),
+        appBar: AppBar(
+          title: const Text('Admission applications'),
+          actions: [
+            IconButton(
+              tooltip: 'Report',
+              icon: const Icon(Icons.bar_chart),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AdmissionReportScreen(records: _loaded),
+                ),
+              ),
+            ),
+          ],
+        ),
         body: FutureBuilder<List<AdmissionRecord>>(
           future: _records,
           builder: (context, snapshot) {
@@ -137,6 +152,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
               );
             }
             final all = snapshot.data!;
+            _loaded = all;
             if (all.isEmpty) {
               return const AppEmptyState(
                 icon: Icons.assignment_ind,

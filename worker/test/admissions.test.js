@@ -214,7 +214,11 @@ describe('Applying for admission', () => {
     const { reference } = await (await submit(w, app)).json();
     const check = (number) =>
       w.call('POST', '/admissions/status', { json: { reference, phone: number } });
-    assert.equal((await (await check('0700000001')).json()).status, 'submitted');
+    const shown = await (await check('0700000001')).json();
+    assert.equal(shown.status, 'submitted');
+    assert.equal(shown.application.fullName, 'Test Applicant');
+    assert.equal(shown.application.documents, 1);
+    assert.equal(shown.application.tokenHash, undefined);
     await assert.rejects(check('0700000009'), fails(404));
   });
 

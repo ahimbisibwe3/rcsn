@@ -30,6 +30,7 @@
 // Submitting carries the applicant's payment claim; only staff confirm it.
 
 import { HttpError } from './common.js';
+import { applicantCopy } from './admissions_copy.js';
 import { sameHash } from './device_common.js';
 import {
   address, body, json, requireAdmissionsStaff, sha256,
@@ -197,9 +198,10 @@ async function findByReference(env, tools, given) {
 async function status(request, env, tools) {
   const given = await body(request);
   await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
-  const { record } = await findByReference(env, tools, given);
+  const { id, record } = await findByReference(env, tools, given);
   return json({
     status: record.status,
+    application: await applicantCopy(env, id, record),
     paymentStatus: record.paymentStatus,
     paymentReason: record.paymentStatus === 'rejected' ? record.paymentReason : '',
     intake: record.intake,

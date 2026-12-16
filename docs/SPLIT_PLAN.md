@@ -1308,3 +1308,15 @@ These are produced by tools and are not split or edited by hand:
 - `firestore.rules` (3,481 lines): built from `firestore/*.rules` by `tool/build_rules.sh`. Only the fragments are split, then the script rebuilds it.
 - `worker/package-lock.json`, `rules-tests/package-lock.json`, `pubspec.lock`: written by npm and pub.
 - Any `*.g.dart`, `*.freezed.dart` and `firebase_options.dart` (the size check already skips them).
+
+## Progress
+
+Done on branch `refactor-split-files`, each step checked before it was committed:
+
+- Stage 1, rules fragments: `firestore.rules` rebuilds byte-identical.
+- Stage 2, worker source: 283 tests pass; every code line accounted for.
+- Stage 3 and 4, Dart (models, registrar, repositories, services, director, other screens, providers, widgets, core): Dart analyzer output for `lib` and `test` is identical to the original code, and the only lines added are the closing braces of the new extensions.
+
+How the Dart check works: the Flutter packages are not installed, so the analyzer reports thousands of "missing library" errors. They are the same before and after, so any difference in that list means a split broke something. A member that could not move (a call site could not see the new extension) is left in its class automatically.
+
+Still to do: long methods (Category C), the remaining files that are over 100 lines because of fields and lifecycle methods (Category B), `worker/src/index.js`, `service_account.js`, `fees.js`, and the test files.

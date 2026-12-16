@@ -18,7 +18,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. For pure moves it must end with `RESULT: IDENTICAL`. A cut adds signature lines, so it ends `DIFFERENT`; for a cut, check that the analyzer delta is only new mentions of unresolved Flutter types (`VoidCallback`, `BuildContext`, `IconData`, `Widget`) in the new signatures, one per mention, and nothing else. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 40 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 39 files
 
 
 **lib/data/models**
@@ -90,7 +90,6 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 **lib/screens/student**
 
 - `screens/student/account_inactive/student_account_inactive_screen.dart` 117 lines: cut `build` (101 lines, member of StudentAccountInactiveScreen) into helpers
-- `screens/student/dashboard/student_dashboard_screen.dart` 181 lines: cut `build` (146 lines, member of _StudentDashboardScreenState) into helpers
 - `screens/student/settings/student_settings_screen.dart` 150 lines: cut `build` (126 lines, member of StudentSettingsScreen) into helpers
 - `screens/student/start/student_sign_in_view.dart` 156 lines: cut `build` (114 lines, member of _StudentSignInViewState) into helpers
 - `screens/student/subject/student_subject_screen.dart` 165 lines: cut `build` (122 lines, member of _StudentSubjectScreenState) into helpers

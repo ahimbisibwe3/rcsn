@@ -3,6 +3,9 @@ import 'timetable.dart';
 
 part 'timetable_templates_timetable_template.dart';
 part 'timetable_templates_build_template.dart';
+part 'timetable_templates_calendars.dart';
+part 'timetable_templates_class_week.dart';
+part 'timetable_templates_plain.dart';
 
 const int _headerBg = 0xFF1F4E5F; // brand teal
 const int _white = 0xFFFFFFFF;

@@ -18,21 +18,17 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. It must end with `RESULT: IDENTICAL`. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 54 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 50 files
 
 
 **lib/data/models**
 
 - `data/models/pending_action_pending_type.dart` 106 lines: an enum, cannot be split: leave as is (103 lines)
-- `data/models/timetable_templates_build_template.dart` 110 lines: cut `buildTemplate` (107 lines, top-level) into helpers
-- `data/models/uhpab_attempt.dart` 166 lines: over 150: move sibling classes to parts, or cut the longest unit `sat` (25 lines)
 
 **lib/data/repositories**
 
 - `data/repositories/staff_application_repository.dart` 211 lines: over 150: move sibling classes to parts, or cut the longest unit `approve` (68 lines)
-- `data/repositories/staff_creation.dart` 149 lines: cut `createStaff` (144 lines, member of StaffCreation) into helpers
 - `data/repositories/staff_repository.dart` 283 lines: over 150: move sibling classes to parts, or cut the longest unit `updateDetails` (42 lines)
-- `data/repositories/student_reentry_repository.dart` 150 lines: cut `reenter` (113 lines, member of StudentReentryRepository) into helpers
 - `data/repositories/student_repository.dart` 224 lines: over 150: move sibling classes to parts, or cut the longest unit `createStudentRecord` (71 lines)
 - `data/repositories/tutor_repository.dart` 239 lines: over 150: move sibling classes to parts, or cut the longest unit `assignTutorToSubject` (32 lines)
 - `data/repositories/uhpab_attempt_repository.dart` 194 lines: over 150: move sibling classes to parts, or cut the longest unit `part` (47 lines)

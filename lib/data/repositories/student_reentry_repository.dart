@@ -15,6 +15,7 @@ import 'student_bio_repository.dart';
 part 'student_reentry_repository_students.dart';
 part 'student_reentry_repository_leave.dart';
 part 'student_reentry_repository_records_of.dart';
+part 'student_reentry_repository_commit.dart';
 
 /// Re-entering a held student (pushed back, or back from leave) under a new
 /// record and student number, and the movement history. Fees, coursework,
@@ -98,47 +99,15 @@ class StudentReentryRepository {
         personId: person,
         reentryOf: from.id,
       );
-      final created = _students.doc();
-      final batch = _firestore.batch();
-      batch.set(created, record.toFirestore());
-      // The new number is reserved in the same batch (see student_numbers).
-      batch.set(_numberRef(number), {
-        'studentNumber': number,
-        'studentId': created.id,
-      });
-      if (bio != null) {
-        batch.set(_bio(number), {
-          ...bio,
-          if (officialPhoto != null) 'officialPhoto': officialPhoto,
-          'updatedBy': uid,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
-      batch.update(_students.doc(from.id), {
-        'status': StudentStatus.archived.name,
-        'movedTo': number,
-        'movedToId': created.id,
-      });
-      batch.set(_events(person).doc(), {
-        ...MovementEntry(
-          kind: kind == ReentryKind.pushback
-              ? MovementKind.pushback
-              : MovementKind.returnFromLeave,
-          personId: person,
-          studentName: from.name,
-          fromNumber: from.studentNumber,
-          toNumber: number,
-          fromSet: from.setNumber,
-          toSet: setNumber,
-          toYear: year,
-          toSemester: semester,
-          reason: reason,
-        ).toMap(),
-        'createdBy': uid,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      await batch.commit();
-      return created.id;
+      return await _commitReentry(
+        from: from,
+        record: record,
+        bio: bio,
+        officialPhoto: officialPhoto,
+        kind: kind,
+        reason: reason,
+        uid: uid,
+      );
     } on FirebaseException {
       throw const UnknownFailure(
         'Could not re-enter the student. Check your connection and that '

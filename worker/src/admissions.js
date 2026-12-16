@@ -16,6 +16,7 @@
 //   GET    /admissions/applications/{id}/proof           Bursar's and Registrar's offices
 //   POST   /admissions/applications/{id}/submit          (X-Application-Token)
 //   POST   /admissions/status            {reference, phone} -> {status, ...}
+//   POST   /admissions/photo             {reference, phone} -> the applicant's own photo
 //   POST   /admissions/applications/{id}/admitted {studentNumber}  Registrar's office
 //   Payment endpoints: see admissions_payment.js.
 //   GET    /admissions/applications                      Registrar and assistants
@@ -218,6 +219,14 @@ async function status(request, env, tools) {
   });
 }
 
+// The applicant's own passport photo, for the copy they print.
+async function myPhoto(request, env, tools) {
+  const given = await body(request);
+  await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
+  const { id } = await findByReference(env, tools, given);
+  return sendFile(env, id, 'photo');
+}
+
 async function submitted(request, env, tools) {
   await requireAdmissionsStaff(request, env, tools);
   const rows = await tools.query(env, '', {
@@ -279,6 +288,10 @@ export async function admissions(request, env, pathname, tools) {
   if (pathname === '/admissions/intakes') {
     only('GET');
     return json({ intakes: await openIntakes(env, tools) });
+  }
+  if (pathname === '/admissions/photo') {
+    only('POST');
+    return myPhoto(request, env, tools);
   }
   if (pathname === '/admissions/status') {
     only('POST');

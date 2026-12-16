@@ -159,6 +159,16 @@ class AdmissionApi {
     return response.bodyBytes;
   }
 
+  /// The applicant's own photo, for their printed copy; null if it cannot be
+  /// fetched, in which case the copy is printed without it.
+  Future<Uint8List?> myPhoto(String reference, String phone) async {
+    final request = http.Request('POST', Uri.parse('$_baseUrl/admissions/photo'))
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'reference': reference, 'phone': phone});
+    final response = await _respond(request);
+    return response.statusCode == 200 ? response.bodyBytes : null;
+  }
+
   /// Registrar's office: `new`, `contacted` or `rejected`. A rejection needs a
   /// reason, which the applicant sees.
   Future<void> decide(String id, String stage, {String reason = ''}) async {

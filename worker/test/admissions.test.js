@@ -222,6 +222,19 @@ describe('Applying for admission', () => {
     await assert.rejects(check('0700000009'), fails(404));
   });
 
+  it('gives an applicant their own photo, and only theirs', async () => {
+    const w = world();
+    const app = await draft(w);
+    await attach(w, app);
+    const { reference } = await (await submit(w, app)).json();
+    const get = (number) =>
+      w.call('POST', '/admissions/photo', { json: { reference, phone: number } });
+    const mine = await get('0700000001');
+    assert.equal(mine.status, 200);
+    assert.ok((await mine.arrayBuffer()).byteLength > 0);
+    await assert.rejects(get('0700000009'), fails(404));
+  });
+
   it('shows applications and files to the Registrar’s office only', async () => {
     const w = world();
     const app = await draft(w);

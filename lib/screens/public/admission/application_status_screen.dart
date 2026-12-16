@@ -201,11 +201,12 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
     );
   }
 
-  Uint8List? _applicationPdf(ApplicationState state) {
+  Uint8List? _applicationPdf(ApplicationState state, {Uint8List? photo}) {
     final c = state.copy;
     if (c == null) return null;
     return buildAdmissionPdf(
       title: 'Application for admission',
+      photo: photo,
       rows: applicationPdfRows(
         reference: _reference.text.trim().toUpperCase(),
         intake: state.intake,
@@ -230,18 +231,35 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
     );
   }
 
+  /// The copy with the applicant's own photo; without it if it cannot be
+  /// fetched, so a weak connection never blocks the download.
+  Future<Uint8List?> _pdfWithPhoto(ApplicationState state) async {
+    Uint8List? photo;
+    try {
+      photo = await _api.myPhoto(_reference.text.trim(), _phone.text.trim());
+    } on AppFailure {
+      photo = null;
+    }
+    return _applicationPdf(state, photo: photo);
+  }
+
   List<Widget> _copyButtons(ApplicationState state) {
-    final pdf = _applicationPdf(state);
-    if (pdf == null) return const [];
+    if (state.copy == null) return const [];
     final name = 'Application ${_reference.text.trim().toUpperCase()}.pdf';
     return [
       OutlinedButton.icon(
-        onPressed: () => saveToPhone(context, name, pdf),
+        onPressed: () async {
+          final pdf = await _pdfWithPhoto(state);
+          if (pdf != null && mounted) await saveToPhone(context, name, pdf);
+        },
         icon: const Icon(Icons.download),
         label: const Text('Download application (PDF)'),
       ),
       OutlinedButton.icon(
-        onPressed: () => openToPrint(context, name, pdf),
+        onPressed: () async {
+          final pdf = await _pdfWithPhoto(state);
+          if (pdf != null && mounted) await openToPrint(context, name, pdf);
+        },
         icon: const Icon(Icons.print),
         label: const Text('Open to print'),
       ),

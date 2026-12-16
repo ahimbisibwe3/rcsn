@@ -3,92 +3,11 @@
 // ANSWER_FIELDS).
 
 import { HttpError } from './common.js';
-import { firestore, read, query } from './service_account.js';
+import { read, query } from './service_account.js';
 import { accountStudent } from './student_session.js';
-
-export { read, query };
-
-// Fee lookups per student per day, counting every lookup. Students and
-// parents share the one quota. The day follows Kampala time (GMT+3).
-export const DAILY_LOOKUPS = 5;
-export const ANSWER_FIELDS = [
-  'dateOfBirth', 'address', 'studentName', 'primarySchool', 'secondarySchool',
-];
-
-// Capitals, punctuation, extra spaces and word order do not matter.
-const words = (text) =>
-  String(text ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
-    .split(/[^\p{L}\p{N}]+/u).filter(Boolean).sort().join(' ');
-
-const same = (given, stored) => words(stored) !== '' && words(given) === words(stored);
-
-// The Kampala calendar day (GMT+3, no daylight saving) as YYYY-MM-DD.
-export const kampalaDay = (now = Date.now()) =>
-  new Date(now + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-// Same id as StudentNumber.bioKey in the app.
-const bioKey = (number) =>
-  number.includes('/') ? number.replaceAll('/', '_') : `N_${number}`;
-
-// Atomic count, so parallel lookups can't beat the limit. `key` is the
-// student's key, or `code_<CODE>` when the payment code names no student.
-async function count(env, key, by) {
-  const name = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/fee_attempts/${key}_${kampalaDay()}`;
-  const result = await firestore(env, ':commit', {
-    method: 'POST',
-    body: JSON.stringify({
-      writes: [{
-        transform: {
-          document: name,
-          fieldTransforms: [{ fieldPath: 'lookups', increment: { integerValue: String(by) } }],
-        },
-      }],
-    }),
-  });
-  return Number(result.writeResults[0].transformResults[0].integerValue);
-}
-
-// Takes one of the student's lookups for today. Every lookup counts, whether
-// it matches or not, and none is given back.
-async function spend(env, key) {
-  if ((await count(env, key, 1)) > DAILY_LOOKUPS) {
-    throw new HttpError(429,
-      `The ${DAILY_LOOKUPS} fee checks for today have been used. Try again tomorrow or see the Bursar.`);
-  }
-}
-
-// ---------------------------------------------------------------- Check
-
-async function verify(env, body, records, code) {
-  if (!records.length) return false;
-  if (typeof body.studentNumber === 'string') {
-    const studentNumber = body.studentNumber.trim().toUpperCase();
-    return studentNumber !== '' && records.every((r) => r.studentNumber === '' || r.studentNumber === studentNumber) &&
-      records.some((r) => r.studentNumber === studentNumber);
-  }
-  const guardians = (await read(env, `fee_guardians/${code}`))?.names || [];
-  const studentNumber = records.find((r) => r.studentNumber)?.studentNumber;
-  // The Registrar may have filed bio data under the student number or the payment code.
-  const bio = {
-    ...(await read(env, `student_bio/${code}`)),
-    // Same id as StudentNumber.bioKey in the app.
-    ...(studentNumber ? await read(env, `student_bio/${
-      studentNumber.includes('/') ? studentNumber.replaceAll('/', '_') : `N_${studentNumber}`}`) : null),
-  };
-  const stored = {
-    dateOfBirth: bio.dateOfBirth,
-    address: bio.district && bio.village ? `${bio.district} ${bio.village}` : '',
-    studentName: records[0].name,
-    primarySchool: bio.primarySchool,
-    secondarySchool: bio.secondarySchool,
-  };
-  // Evaluate everything before deciding.
-  const results = [
-    guardians.some((g) => same(body.guardian, g)),
-    ...Object.entries(body.answers).map(([field, given]) => same(given, stored[field])),
-  ];
-  return results.every(Boolean);
-}
+import { ANSWER_FIELDS, bioKey } from './fees_common.js';
+import { spend } from './fees_quota.js';
+import { verify } from './fees_verify.js';
 
 export async function fees(request, env) {
   let body;
@@ -161,3 +80,6 @@ export async function fees(request, env) {
   }
   return Response.json({ records: out }, { headers: { 'Cache-Control': 'no-store' } });
 }
+
+export { read, query };
+export { DAILY_LOOKUPS, ANSWER_FIELDS, kampalaDay } from './fees_common.js';

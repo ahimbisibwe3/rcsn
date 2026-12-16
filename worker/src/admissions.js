@@ -30,122 +30,14 @@
 //
 // Submitting carries the applicant's payment claim; only staff confirm it.
 
-import { HttpError } from './common.js';
-import { address, body, json, requireAdmissionsStaff } from './admissions_common.js';
-import { decidePayment, paymentDetails, payments, proofFile, savePaymentDetails, sendPayment } from './admissions_payment.js';
-import { countAttempt } from './student_account.js';
-import { markAdmitted } from './admissions_admit.js';
-import { decide, offerTemplate, recordInterview, registerApplicantDevice, saveOfferTemplate } from './admissions_decision.js';
-import { listFiles, removeFile, sendFile, storeFile } from './admissions_files.js';
-import { STATUS_LIMIT, UPLOAD_LIMIT, mustBeDraft, openIntakes, ownApplication, start } from './admissions_start.js';
-import { findByReference, submit } from './admissions_submit.js';
-import { myPhoto, resendProof, status, submitted } from './admissions_status.js';
+import { publicRoute } from './admissions_routes_public.js';
+import { staffRoute } from './admissions_routes_staff.js';
+import { applicationRoute } from './admissions_routes_application.js';
 
 export async function admissions(request, env, pathname, tools) {
-  const only = (method) => {
-    if (request.method !== method) throw new HttpError(405, 'Method not allowed.');
-  };
-  if (pathname === '/admissions/intakes') {
-    only('GET');
-    return json({ intakes: await openIntakes(env, tools) });
-  }
-  if (pathname === '/admissions/photo') {
-    only('POST');
-    return myPhoto(request, env, tools);
-  }
-  if (pathname === '/admissions/status') {
-    only('POST');
-    return status(request, env, tools);
-  }
-  if (pathname === '/admissions/payment-details') {
-    if (request.method === 'GET') return paymentDetails(env, tools);
-    only('PUT');
-    return savePaymentDetails(request, env, tools);
-  }
-  if (pathname === '/admissions/payment') {
-    only('POST');
-    const given = await body(request);
-    await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
-    return sendPayment(env, tools, await findByReference(env, tools, given), given);
-  }
-  if (pathname === '/admissions/payment-proof') {
-    only('PUT');
-    return resendProof(request, env, tools);
-  }
-  if (pathname === '/admissions/payments') {
-    only('GET');
-    return payments(request, env, tools);
-  }
-  if (pathname === '/admissions/device') {
-    only('POST');
-    const given = await body(request);
-    await countAttempt(env, tools, `adm_st_${await address(request)}`, STATUS_LIMIT);
-    return registerApplicantDevice(env, tools, await findByReference(env, tools, given), given);
-  }
-  if (pathname === '/admissions/offer-template') {
-    if (request.method === 'GET') return offerTemplate(request, env, tools);
-    only('PUT');
-    return saveOfferTemplate(request, env, tools);
-  }
-  const interview = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/interview$/);
-  if (interview) {
-    only('POST');
-    return recordInterview(request, env, tools, interview[1]);
-  }
-  const admitted = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/admitted$/);
-  if (admitted) {
-    only('POST');
-    return markAdmitted(request, env, tools, admitted[1]);
-  }
-  const decision = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/payment$/);
-  if (decision) {
-    only('POST');
-    return decidePayment(request, env, tools, decision[1]);
-  }
-  const stage = pathname.match(/^\/admissions\/applications\/([a-f0-9]{32})\/decision$/);
-  if (stage) {
-    only('POST');
-    return decide(request, env, tools, stage[1]);
-  }
-  if (pathname === '/admissions/applications') {
-    if (request.method === 'GET') return submitted(request, env, tools);
-    only('POST');
-    return start(request, env, tools);
-  }
-  const match = pathname.match(
-    /^\/admissions\/applications\/([a-f0-9]{32})\/(photo|documents|submit|files|proof)(?:\/(photo|payment|doc-[a-f0-9-]{36}\.[a-z]{3,4}))?$/);
-  if (!match) throw new HttpError(404, 'Not found.');
-  const [, id, part, file] = match;
-
-  if (part === 'files') {
-    only('GET');
-    await requireAdmissionsStaff(request, env, tools);
-    return file ? sendFile(env, id, file) : json({ files: await listFiles(env, id) });
-  }
-  if (part === 'proof' && !file) {
-    if (request.method === 'GET') return proofFile(request, env, tools, id);
-    only('PUT');
-    mustBeDraft(await ownApplication(request, env, tools, id));
-    await countAttempt(env, tools, `adm_up_${id}`, UPLOAD_LIMIT);
-    return json(await storeFile(request, env, id, 'payment'), 201);
-  }
-  if (part === 'submit' && !file) {
-    only('POST');
-    return submit(request, env, tools, id);
-  }
-  if (part === 'documents' && file && file !== 'photo' && file !== 'payment') {
-    only('DELETE');
-    mustBeDraft(await ownApplication(request, env, tools, id));
-    await removeFile(env, id, file);
-    return new Response(null, { status: 204 });
-  }
-  if ((part === 'photo' || part === 'documents') && !file) {
-    only(part === 'photo' ? 'PUT' : 'POST');
-    mustBeDraft(await ownApplication(request, env, tools, id));
-    await countAttempt(env, tools, `adm_up_${id}`, UPLOAD_LIMIT);
-    return json(await storeFile(request, env, id, part === 'photo' ? 'photo' : 'document'), 201);
-  }
-  throw new HttpError(404, 'Not found.');
+  return publicRoute(request, env, pathname, tools) ??
+    staffRoute(request, env, pathname, tools) ??
+    applicationRoute(request, env, pathname, tools);
 }
 
 export { DRAFT_HOURS } from './admissions_start.js';

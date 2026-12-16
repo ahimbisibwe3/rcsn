@@ -113,7 +113,7 @@ These are held up only by fields, constructors and lifecycle methods. They are i
 
 ## C. JS
 
-- `worker/src/index.js` 410 (one 233-line `handle` function: cut it per route group), `service_account.js` 240, `fees.js` 163 (loose code between the imports and the first function: move it to the top of the file's first module first), `admissions.js` 152 (one 106-line router).
+- Done: `index.js`, `service_account.js`, `fees.js` and `admissions.js` are split; every new module is about 105 lines or fewer (283 tests pass).
 - Under 120 and fine: `student_account.js`, `admissions_payment.js`, `device_common.js`, `student_recovery.js`, `admissions_form.js`, `admissions_decision.js`.
 - Test files: 17 over 100 lines in `worker/test` and `rules-tests` (`rules-tests/firestore.rules.test.js` is 6,204 lines), and 23 Dart test files. Tests are split last: shared helpers go to a file that does not match `*.test.js` / `*_test.dart`.
 

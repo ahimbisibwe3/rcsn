@@ -15,6 +15,8 @@ import 'student_photo_card.dart';
 import '../../../data/models/student_record.dart';
 
 part 'student_settings_screen_change_pin.dart';
+part 'student_settings_screen_account.dart';
+part 'student_settings_screen_sections.dart';
 
 /// The student's details, PIN change, and sign out (confirmed first), for
 /// borrowed phones.
@@ -48,101 +50,15 @@ class StudentSettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Student identity
-          SettingsSectionLabel(text: 'Account'),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(student.name, style: AppTypography.heading3(context)),
-                  const SizedBox(height: 4),
-                  Text(trackLabel, style: AppTypography.bodyMuted(context)),
-                  Text(
-                    'Year ${student.year} · Semester ${student.semester}',
-                    style: AppTypography.caption(context),
-                  ),
-                  const Divider(height: 24),
-                  SettingsInfoRow(label: 'Student number', value: student.studentNumber),
-                  SettingsInfoRow(
-                    label: 'Status',
-                    value: student.status.label,
-                    valueColor: student.isActive ? AppColors.success : AppColors.error,
-                  ),
-                ],
-              ),
-            ),
-          ),
+          ..._accountSection(context, student, trackLabel),
 
           const SizedBox(height: 32),
 
-          // PIN: changing it needs a sign-in just now.
-          SettingsSectionLabel(text: 'Security'),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'PIN',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'You enter your PIN each time you sign in. To change it '
-                    'you sign in again first.',
-                    style: AppTypography.caption(context),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.pin, size: 18),
-                    label: const Text('Change PIN'),
-                    onPressed: () => _changePin(context),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          ..._securitySection(context),
 
           const SizedBox(height: 32),
 
-          // Sign out — the borrowed-phone solution
-          SettingsSectionLabel(text: 'Session'),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Sign out',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Signs you out and removes downloaded files from this device. '
-                    'Use it on a shared phone.',
-                    style: AppTypography.caption(context),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
-                    ),
-                    icon: const Icon(Icons.exit_to_app, size: 18),
-                    label: const Text('Sign out'),
-                    onPressed: () => _confirmSignOut(context),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          ..._sessionSection(context),
         ],
       ),
     );

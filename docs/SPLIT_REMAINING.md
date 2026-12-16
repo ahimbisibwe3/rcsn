@@ -18,7 +18,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. For pure moves it must end with `RESULT: IDENTICAL`. A cut adds signature lines, so it ends `DIFFERENT`; for a cut, check that the analyzer delta is only new mentions of unresolved Flutter types (`VoidCallback`, `BuildContext`, `IconData`, `Widget`) in the new signatures, one per mention, and nothing else. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 31 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 28 files
 
 
 **lib/data/models**
@@ -43,7 +43,6 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 **lib/screens/bursar**
 
 - `screens/bursar/add/bursar_add_fee_screen.dart` 178 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (88 lines)
-- `screens/bursar/dashboard/bursar_dashboard_screen.dart` 162 lines: cut `build` (128 lines, member of _BursarDashboardScreenState) into helpers
 - `screens/bursar/detail/bursar_fee_detail_screen.dart` 171 lines: cut `build` (121 lines, member of _BursarFeeDetailScreenState) into helpers
 
 **lib/screens/director**
@@ -58,7 +57,6 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 - `screens/principal/reports/release_report_screen.dart` 169 lines: cut `build` (100 lines, member of _ReleaseReportScreenState) into helpers
 - `screens/principal/staff/edit_staff_dialog.dart` 150 lines: cut `build` (92 lines, member of _EditStaffDialogState) into helpers
-- `screens/principal/staff/positions_dialog.dart` 158 lines: cut `build` (125 lines, member of _PositionsDialogState) into helpers
 
 **lib/screens/public**
 
@@ -82,7 +80,6 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 **lib/screens/student**
 
 - `screens/student/account_inactive/student_account_inactive_screen.dart` 117 lines: cut `build` (101 lines, member of StudentAccountInactiveScreen) into helpers
-- `screens/student/settings/student_settings_screen.dart` 150 lines: cut `build` (126 lines, member of StudentSettingsScreen) into helpers
 - `screens/student/start/student_sign_in_view.dart` 156 lines: cut `build` (114 lines, member of _StudentSignInViewState) into helpers
 - `screens/student/subject/student_subject_screen.dart` 165 lines: cut `build` (122 lines, member of _StudentSubjectScreenState) into helpers
 

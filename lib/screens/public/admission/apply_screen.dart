@@ -28,6 +28,8 @@ part 'apply_later_steps_pick_proof.dart';
 part 'apply_later_steps_payment_step.dart';
 part 'apply_send_done.dart';
 part 'apply_steps_pick_birth_date.dart';
+part 'apply_screen_flow.dart';
+part 'apply_screen_views.dart';
 
 /// Where the last reference number is kept on this device.
 const admissionReferenceKey = 'admission_reference';
@@ -76,12 +78,6 @@ class _ApplyScreenState extends State<ApplyScreen>
     if (state != AppLifecycleState.resumed) _keepDraft();
   }
 
-  /// Not after sending, and not before the form has loaded or been used.
-  void _keepDraft() {
-    if (_reference != null || _intakes == null || !_form.hasContent) return;
-    AdmissionDraftStore.save(_form.toDraft(), _step);
-  }
-
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -91,158 +87,6 @@ class _ApplyScreenState extends State<ApplyScreen>
     _scroll.dispose();
     super.dispose();
   }
-
-  Future<void> _load() async {
-    setState(() => _loadError = null);
-    try {
-      final intakes = await _api.openIntakes();
-      final payment = await _api.paymentDetails();
-      final saved = _draftChecked ? null : await AdmissionDraftStore.load();
-      if (!mounted) return;
-      _draftChecked = true;
-      setState(() {
-        _intakes = intakes;
-        _payment = payment;
-        if (saved != null) {
-          _form.restoreDraft(saved.form);
-          // The photo and documents are not kept, and steps 2 and 3 check
-          // for them, so start again from the personal details.
-          _step = saved.step > 1 ? 1 : saved.step;
-          _restored = _form.hasContent;
-        }
-        if (!intakes.any((i) => i.id == _form.intake)) _form.intake = null;
-        if (intakes.length == 1) _form.intake = intakes.first.id;
-        // A way of paying the Bursar has since taken away.
-        final offered = {for (final to in payment.methods) to.method};
-        if (_form.payMethod != 'school' && !offered.contains(_form.payMethod)) {
-          _form.payMethod = 'school';
-        }
-      });
-    } on AdmissionFailure catch (e) {
-      if (mounted) setState(() => _loadError = e);
-    }
-  }
-
-  void _goTo(int step) {
-    setState(() {
-      _step = step;
-      _error = null;
-    });
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-    _keepDraft();
-  }
-
-  void _next() {
-    final problem = _form.problem(_step);
-    if (problem != null) {
-      setState(() => _error = UnknownFailure(problem));
-    } else if (_step < 3) {
-      _goTo(_step + 1);
-    } else {
-      _send();
-    }
-  }
-
-  /// Going back moves a step; leaving a started form asks first.
-  Future<void> _back() async {
-    if (_step > 0) {
-      _goTo(_step - 1);
-      return;
-    }
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Leave the application?'),
-        content: const Text(
-          'What you have typed is kept on this phone for next time. Your '
-          'photo and documents are not, so you will add them again.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Stay'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Leave'),
-          ),
-        ],
-      ),
-    );
-    if (leave == true && mounted) Navigator.of(context).pop();
-  }
-
-  Widget _restoredNotice() => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'We kept what you typed last time. Add your passport photo, '
-                'documents and payment screenshot again.',
-              ),
-              TextButton(
-                onPressed: () async {
-                  final router = GoRouter.of(context);
-                  await AdmissionDraftStore.clear();
-                  // A new screen, so nothing from the old form is left.
-                  router.pushReplacement(AppRoutes.publicApply);
-                },
-                child: const Text('Start again'),
-              ),
-            ],
-          ),
-        ),
-      );
-
-  Widget _heading(String text) => Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-      );
-
-  Widget _field(
-    TextEditingController controller,
-    String label, {
-    TextInputType type = TextInputType.text,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: AppTextField(
-          controller: controller,
-          label: label,
-          keyboardType: type,
-        ),
-      );
-
-  Widget _formBody() => ListView(
-        controller: _scroll,
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (_restored) _restoredNotice(),
-          LinearProgressIndicator(value: (_step + 1) / 4),
-          const SizedBox(height: 8),
-          Text('Step ${_step + 1} of 4: ${_stepNames[_step]}'),
-          ...switch (_step) {
-            0 => _programmeStep(),
-            1 => _personalStep(),
-            2 => _gradesStep(),
-            _ => _paymentStep(),
-          },
-          if (_error != null) AppInlineError(failure: _error!),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _sending ? null : _next,
-            child: _sending
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(_step == 3 ? 'Submit application' : 'Next'),
-          ),
-        ],
-      );
 
   @override
   Widget build(BuildContext context) {

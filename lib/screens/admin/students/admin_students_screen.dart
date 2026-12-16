@@ -35,6 +35,7 @@ part 'admin_students_actions.dart';
 part 'admin_students_actions_change_status.dart';
 part 'admin_students_screen_open_bio.dart';
 part 'student_admission_fields_suggest_number.dart';
+part 'admin_students_screen_body.dart';
 
 /// Registrar admits students; the only way records are created.
 class AdminStudentsScreen extends StatefulWidget {
@@ -125,40 +126,7 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
       endDrawerEnableOpenDragGesture: false,
       endDrawer: canRegisterStudents ? _buildRegisterDrawer() : null,
       body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                labelText: 'Search name, student number or payment code',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close),
-                        tooltip: 'Clear search',
-                        onPressed: () =>
-                            setState(_searchController.clear),
-                      ),
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FilterChip(
-                label: const Text('Show archived'),
-                selected: _showArchived,
-                onSelected: (on) => setState(() => _showArchived = on),
-              ),
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(child: _buildStudentList()),
-        ],
+        children: _searchAndList(),
       ),
     );
   }

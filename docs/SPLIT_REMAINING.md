@@ -18,7 +18,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. For pure moves it must end with `RESULT: IDENTICAL`. A cut adds signature lines, so it ends `DIFFERENT`; for a cut, check that the analyzer delta is only new mentions of unresolved Flutter types (`VoidCallback`, `BuildContext`, `IconData`, `Widget`) in the new signatures, one per mention, and nothing else. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 9 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 3 files
 
 
 **lib/data/models**
@@ -35,11 +35,9 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 **lib/screens/admin**
 
-- `screens/admin/students/admin_students_screen.dart` 164 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (73 lines)
 
 **lib/screens/bursar**
 
-- `screens/bursar/add/bursar_add_fee_screen.dart` 178 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (88 lines)
 
 **lib/screens/director**
 
@@ -52,12 +50,10 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 **lib/screens/public**
 
-- `screens/public/admission/apply_screen.dart` 289 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (41 lines)
 
 **lib/screens/registrar**
 
 - `screens/registrar/admissions/admit_applicant_screen.dart` 151 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (75 lines)
-- `screens/registrar/bio/student_bio_screen.dart` 153 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (83 lines)
 
 **lib/screens/staff**
 
@@ -70,11 +66,9 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 **lib/widgets/common**
 
-- `widgets/common/auth_scaffold.dart` 161 lines: over 150: move sibling classes to parts, or cut the longest unit `theme` (80 lines)
 
 **lib/widgets/device**
 
-- `widgets/device/device_access_flow.dart` 294 lines: over 150: move sibling classes to parts, or cut the longest unit `showCodeDialog` (52 lines)
 
 **lib/widgets/staff**
 

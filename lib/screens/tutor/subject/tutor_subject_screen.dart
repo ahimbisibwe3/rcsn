@@ -26,6 +26,8 @@ import 'content_item_tile.dart';
 
 part 'tutor_subject_actions.dart';
 part 'tutor_subject_actions_change_category.dart';
+part 'tutor_subject_screen_top_children.dart';
+part 'tutor_subject_screen_content_list.dart';
 
 /// Tutor's live file list for a subject, with filters, open and manual archive.
 class TutorSubjectScreen extends StatefulWidget {
@@ -68,124 +70,13 @@ class _TutorSubjectScreenState extends State<TutorSubjectScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(subject.name),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.forum),
-            tooltip: 'Student questions',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => TutorQuestionsScreen(subject: subject),
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.upload_file),
-            tooltip: 'Upload content',
-            onPressed: () =>
-                context.push('/tutor/upload', extra: subject),
-          ),
-        ],
+        actions: _appBarActions(context, subject),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Subject context header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(
-              '$trackLabel · Year ${subject.year}, Semester ${subject.semester}',
-              style: AppTypography.caption(context),
-            ),
-          ),
-
-          SubjectProgressCard(
-            subject: subject,
-            tutorId: context.read<AuthProvider>().firebaseUser?.uid,
-          ),
-
-          // Categories the tutors have used on this subject's files.
-          ContentTypeFilterChips(
-            subjectId: subject.id,
-            activeCategory: _activeCategory,
-            onCategoryChanged: (c) => setState(() => _activeCategory = c),
-          ),
-
-          if (subject.topics.isNotEmpty)
-            TopicFilterChips(
-              topics: subject.topics,
-              active: _topicFilter,
-              onChanged: (t) => setState(() => _topicFilter = t),
-            ),
-
-          const Divider(height: 1),
-
-          // Main content list
-          Expanded(
-            child: StreamBuilder<List<ContentItem>>(
-              stream:
-                  context.read<ContentProvider>().watchMainList(subject.id),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const AppLoadingIndicator();
-                }
-
-                if (snapshot.hasError) {
-                  return AppErrorDisplay(
-                    failure: UnknownFailure(snapshot.error.toString()),
-                  );
-                }
-
-                final allItems = snapshot.data ?? [];
-
-                // Client-side filter by content type
-                final items = allItems
-                    .where((i) =>
-                        ContentTypeFilterChips.matches(i, _activeCategory) &&
-                        matchesTopicFilter(i, _topicFilter))
-                    .toList();
-
-                if (allItems.isEmpty) {
-                  return const AppEmptyState(
-                    icon: Icons.folder_open,
-                    title: 'No content yet',
-                    message:
-                        'Tap the upload icon to add files. Students see them once '
-                        'uploaded.',
-                  );
-                }
-
-                if (items.isEmpty) {
-                  // All items exist but none match the active filter
-                  return const AppEmptyState(
-                    icon: Icons.filter_list_off,
-                    title: 'No matching files',
-                    message:
-                        'No files match the selected filters. '
-                        'Try "All" or pick a different filter.',
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) =>
-                      const Divider(height: 1, indent: 72),
-                  itemBuilder: (context, index) {
-                    return ContentItemTile(
-                      item: items[index],
-                      canArchive: items[index].isOwnedBy(
-                        context.read<AuthProvider>().firebaseUser?.uid,
-                      ),
-                      onTap: () => _downloadAndOpen(items[index]),
-                      onArchive: () => _archive(items[index].id),
-                      onDownload: () => _downloadAndOpen(items[index]),
-                      onChangeCategory: () => _changeCategory(items[index]),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
+          ..._headerChildren(context, subject, trackLabel),
+          _contentList(context, subject),
         ],
       ),
     );

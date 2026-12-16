@@ -116,3 +116,11 @@ These are held up only by fields, constructors and lifecycle methods. They are i
 - `worker/src/index.js` 410 (one 233-line `handle` function: cut it per route group), `service_account.js` 240, `fees.js` 163 (loose code between the imports and the first function: move it to the top of the file's first module first), `admissions.js` 152 (one 106-line router).
 - Under 120 and fine: `student_account.js`, `admissions_payment.js`, `device_common.js`, `student_recovery.js`, `admissions_form.js`, `admissions_decision.js`.
 - Test files: 17 over 100 lines in `worker/test` and `rules-tests` (`rules-tests/firestore.rules.test.js` is 6,204 lines), and 23 Dart test files. Tests are split last: shared helpers go to a file that does not match `*.test.js` / `*_test.dart`.
+
+## Verification log (cuts made by the second agent, commits 82a1f9c, 1327180, 5ade78d)
+
+- `check.py`: analyzer for `test/` identical. For `lib/` the only differences are messages that name a missing Flutter symbol differently because code moved (for example "method not defined for AppTheme" became "function not defined"); they disappear when Flutter is installed.
+- `router_guard`: read side by side with the original. Every original block ended with `return null`, so turning each block into a helper and returning its result is the same behaviour. Code copied verbatim.
+- `registrar_routes`: the same 27 routes in the same order.
+- `resultPdf`: 144 of 144 PDFs byte-identical to the original (see `tool/split_check/pdf_diff`).
+- Still to verify: `app_theme`, `timetable_templates`, `staff_creation`, `staff_application_repository`, `student_reentry_repository`, and the repository write methods moved in 5ade78d.

@@ -19,6 +19,7 @@ import '../core/constants/user_role.dart';
 import '../core/errors/app_failure.dart';
 
 part 'auth_role_resolution.dart';
+part 'auth_role_steps.dart';
 part 'auth_provider_firebase_user.dart';
 part 'auth_provider_register_tutor.dart';
 part 'auth_provider_register_applicant.dart';

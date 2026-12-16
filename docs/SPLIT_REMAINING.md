@@ -18,7 +18,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. For pure moves it must end with `RESULT: IDENTICAL`. A cut adds signature lines, so it ends `DIFFERENT`; for a cut, check that the analyzer delta is only new mentions of unresolved Flutter types (`VoidCallback`, `BuildContext`, `IconData`, `Widget`) in the new signatures, one per mention, and nothing else. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 16 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 9 files
 
 
 **lib/data/models**
@@ -32,13 +32,10 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 **lib/providers**
 
-- `providers/auth_role_resolution.dart` 134 lines: cut `_onAuthStateChanged` (127 lines, member of AuthRoleResolution) into helpers
 
 **lib/screens/admin**
 
-- `screens/admin/structure/structure_lists.dart` 106 lines: cut `_buildSubjectList` (99 lines, member of _StructureLists) into helpers
 - `screens/admin/students/admin_students_screen.dart` 164 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (73 lines)
-- `screens/admin/tutors/tutor_tile.dart` 115 lines: cut `build` (93 lines, member of TutorTile) into helpers
 
 **lib/screens/bursar**
 
@@ -46,14 +43,12 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 **lib/screens/director**
 
-- `screens/director/director_people_screen.dart` 144 lines: cut `build` (97 lines, member of _DirectorPeopleScreenState) into helpers
 
 **lib/screens/notices**
 
 
 **lib/screens/principal**
 
-- `screens/principal/staff/edit_staff_dialog.dart` 150 lines: cut `build` (92 lines, member of _EditStaffDialogState) into helpers
 
 **lib/screens/public**
 
@@ -63,8 +58,6 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 - `screens/registrar/admissions/admit_applicant_screen.dart` 151 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (75 lines)
 - `screens/registrar/bio/student_bio_screen.dart` 153 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (83 lines)
-- `screens/registrar/timetables/timetable_editor_screen.dart` 237 lines: cut `build` (157 lines, member of _TimetableEditorScreenState) into helpers
-- `screens/registrar/uhpab/uhpab_screen.dart` 132 lines: cut `build` (95 lines, member of _UhpabScreenState) into helpers
 
 **lib/screens/staff**
 

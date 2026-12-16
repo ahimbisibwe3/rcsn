@@ -5,18 +5,7 @@ part of 'auth_provider.dart';
 extension AuthRoleResolution on AuthProvider {
   Future<void> _onAuthStateChanged(User? user) async {
     _firebaseUser = user;
-    await _staffWatch?.cancel();
-    _staffWatch = null;
-    await _tutorWatch?.cancel();
-    _tutorWatch = null;
-    await _applicationWatch?.cancel();
-    _applicationWatch = null;
-    _application = null;
-    _staffAccount = null;
-    _tutorAccount = null;
-    _resolvedRole = null;
-    _awaitingRegistration = false;
-    _studentAccount = false;
+    await _clearSession();
 
     if (user == null) {
       _lastError = _errorAfterSignOut;
@@ -43,78 +32,14 @@ extension AuthRoleResolution on AuthProvider {
       // No door means the app restored an earlier session.
       final restored = door == null;
 
-      final staff =
-          await _staffRepository.getStaffById(user.uid, cacheFirst: restored);
-      if (staff != null) {
-        if (staff.isActive) {
-          _staffAccount = staff;
-          _resolvedRole = staff.role;
-          _watchOwnStaff(user.uid);
-        } else {
-          await _rejectSession(const AccountSuspendedFailure());
-        }
-      } else {
-        final tutor = await _tutorRepository.getTutorById(
-          user.uid,
-          cacheFirst: restored,
-        );
-        if (tutor != null) {
-          _tutorAccount = tutor;
-          _resolvedRole = UserRole.tutor;
-          _watchOwnTutor(user.uid);
-        } else {
-          final application = await _applicationRepository.getById(user.uid);
-          if (application != null) {
-            _application = application;
-            _watchOwnApplication(user.uid);
-          }
-        }
-      }
+      await _findAccount(user, restored);
 
       // Back as the person whose records were marked for clearing: keep them.
       if (_resolvedRole != null) await LocalDataCleaner.afterSignIn(user.uid);
 
-      // Auth user with no record: sign out and explain, or it loops at login.
-      // A Google sign-in while registration is open continues into Create
-      // account instead.
-      if (_resolvedRole == null && _application == null && _lastError == null) {
-        // A student never falls into the staff or tutor flows: the Student
-        // door, or an account that already has a student link, goes to the
-        // student steps instead.
-        if (door == LoginDoor.student || await _hasStudentLink(user.uid)) {
-          _studentAccount = true;
-        } else if (viaGoogle && await _registrationOpen()) {
-          _awaitingRegistration = true;
-        } else {
-          await _rejectSession(const UnknownFailure(
-            'No account found for these credentials. Contact the school '
-            'Principal if this is a mistake.',
-          ));
-        }
-      }
+      await _settleUnknownAccount(user, door, viaGoogle);
 
-      // A fresh sign-in marks this device and account as staff or student,
-      // and is refused if either is already the other.
-      final kind = _studentAccount
-          ? 'student'
-          : (_resolvedRole != null ||
-                  _application != null ||
-                  _awaitingRegistration)
-              ? 'staff'
-              : null;
-      if (!restored && kind != null) {
-        try {
-          await _accountLock.record(kind);
-        } on AppFailure catch (e) {
-          _resolvedRole = null;
-          _staffAccount = null;
-          _tutorAccount = null;
-          _application = null;
-          _awaitingRegistration = false;
-          _studentAccount = false;
-          await _rejectSession(e);
-        }
-      }
+      await _recordDeviceKind(restored);
     } catch (e) {
       // Surface unexpected errors; offline with nothing saved is not a fault.
       _lastError = e is AppFailure

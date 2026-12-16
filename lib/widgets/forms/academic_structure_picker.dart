@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/academic_structure.dart';
 
+part 'academic_structure_picker_available_years.dart';
+
 /// Shared Program, Year, Semester picker; offers only valid semesters.
 class AcademicStructurePicker extends StatefulWidget {
   final ProgramType? initialTrack;
@@ -32,44 +34,6 @@ class _AcademicStructurePickerState extends State<AcademicStructurePicker> {
     _track = widget.initialTrack;
     _year = widget.initialYear;
     _semester = widget.initialSemester;
-  }
-
-  List<int> get _availableYears {
-    final track = _track;
-    if (track == null) return [];
-    return kTrackDefinitions[track]!.semestersPerYear.keys.toList()..sort();
-  }
-
-  List<int> get _availableSemesters {
-    final track = _track;
-    final year = _year;
-    if (track == null || year == null) return [];
-    final count = kTrackDefinitions[track]!.semestersPerYear[year];
-    if (count == null) return [];
-    return List.generate(count, (i) => i + 1);
-  }
-
-  void _onTrackChanged(ProgramType? track) {
-    setState(() {
-      _track = track;
-      // New track: reset year and semester.
-      _year = null;
-      _semester = null;
-    });
-    widget.onChanged(_track, _year, _semester);
-  }
-
-  void _onYearChanged(int? year) {
-    setState(() {
-      _year = year;
-      _semester = null;
-    });
-    widget.onChanged(_track, _year, _semester);
-  }
-
-  void _onSemesterChanged(int? semester) {
-    setState(() => _semester = semester);
-    widget.onChanged(_track, _year, _semester);
   }
 
   @override

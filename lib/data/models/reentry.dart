@@ -6,6 +6,7 @@ import 'student_status.dart';
 part 'reentry_movement_entry.dart';
 part 'reentry_rules.dart';
 part 'reentry_status.dart';
+part 'reentry_movement_entry_to_map.dart';
 
 /// Why a student is re-entered under a new record and student number.
 enum ReentryKind {

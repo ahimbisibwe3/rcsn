@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/academic_structure.dart';
 import 'student_status.dart';
 
+part 'student_record_is_active.dart';
+
 /// Admission record, created by the Registrar. ACADEMIC DATA ONLY: never add
 /// fee data here, since it is readable by student number alone. `studentNumber` is kept
 /// unparsed.
@@ -73,8 +75,6 @@ class StudentRecord {
   /// Who this record is about, across student numbers.
   String get personKey => personId ?? id;
 
-  bool get isActive => status == StudentStatus.active;
-
   /// May sign in and take part in classes (see [StudentStatus.isEnrolled]).
   bool get isEnrolled => status.isEnrolled;
 
@@ -137,27 +137,5 @@ class StudentRecord {
       movedTo: data['movedTo'] as String?,
       movedToId: data['movedToId'] as String?,
     );
-  }
-
-  Map<String, dynamic> toFirestore() {
-    return {
-      'studentNumber': studentNumber,
-      'name': name,
-      'programType': programType.name,
-      'year': year,
-      'semester': semester,
-      'status': status.name,
-      'admittedAt': Timestamp.fromDate(admittedAt),
-      if (transferLetter != null) 'transferLetter': transferLetter,
-      if (leaveReason != null) 'leaveReason': leaveReason,
-      if (leaveSemesters != null) 'leaveSemesters': leaveSemesters,
-      if (intake != null) 'intake': intake,
-      if (setNumber != null) 'setNumber': setNumber,
-      if (uhpabNsin != null) 'uhpabNsin': uhpabNsin,
-      if (personId != null) 'personId': personId,
-      if (reentryOf != null) 'reentryOf': reentryOf,
-      if (movedTo != null) 'movedTo': movedTo,
-      if (movedToId != null) 'movedToId': movedToId,
-    };
   }
 }

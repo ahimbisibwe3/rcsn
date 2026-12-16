@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/content_types.dart';
 
+part 'content_item_is_owned_by.dart';
+
 /// One uploaded file. Files accumulate; [isArchived] is manual only. Never
 /// auto-archive on a new upload.
 class ContentItem {
@@ -44,34 +46,6 @@ class ContentItem {
     this.formerTutorName,
   });
 
-  /// True when [tutorId] uploaded this file and the school does not hold it.
-  /// Only then may that tutor archive or delete it (the rules say the same).
-  bool isOwnedBy(String? tutorId) =>
-      tutorId != null && uploadedByTutorId == tutorId && !heldBySchool;
-
-  ContentItem copyWith({
-    bool? isArchived,
-    String? description,
-  }) {
-    return ContentItem(
-      id: id,
-      subjectId: subjectId,
-      category: category,
-      uploadedByTutorId: uploadedByTutorId,
-      fileName: fileName,
-      fileUrl: fileUrl,
-      storagePath: storagePath,
-      fileExtension: fileExtension,
-      fileSizeBytes: fileSizeBytes,
-      isArchived: isArchived ?? this.isArchived,
-      description: description ?? this.description,
-      uploadedAt: uploadedAt,
-      topic: topic,
-      heldBySchool: heldBySchool,
-      formerTutorName: formerTutorName,
-    );
-  }
-
   factory ContentItem.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,
   ) {
@@ -96,22 +70,5 @@ class ContentItem {
       heldBySchool: data['heldBySchool'] == true,
       formerTutorName: data['formerTutorName'] as String?,
     );
-  }
-
-  Map<String, dynamic> toFirestore() {
-    return {
-      'subjectId': subjectId,
-      'category': category,
-      'uploadedByTutorId': uploadedByTutorId,
-      'fileName': fileName,
-      'fileUrl': fileUrl,
-      'storagePath': storagePath,
-      'fileExtension': fileExtension,
-      'fileSizeBytes': fileSizeBytes,
-      'isArchived': isArchived,
-      'description': description,
-      'uploadedAt': Timestamp.fromDate(uploadedAt),
-      if (topic != null) 'topic': topic,
-    };
   }
 }

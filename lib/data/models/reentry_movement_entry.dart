@@ -63,20 +63,6 @@ class MovementEntry {
     );
   }
 
-  /// What is stored, without the stamps.
-  Map<String, Object> toMap() => {
-        'kind': kind.name,
-        'personId': personId,
-        'studentName': studentName,
-        'fromNumber': fromNumber,
-        if (toNumber != null) 'toNumber': toNumber!,
-        if (fromSet != null) 'fromSet': fromSet!,
-        if (toSet != null) 'toSet': toSet!,
-        if (toYear != null) 'toYear': toYear!,
-        if (toSemester != null) 'toSemester': toSemester!,
-        'reason': reason,
-      };
-
   /// Null if [data] is not a valid entry.
   static MovementEntry? fromMap(Map<String, dynamic> data) {
     final kind = MovementKind.parse(data['kind']);
@@ -99,13 +85,5 @@ class MovementEntry {
   String get historyLine {
     final set = toSet == null ? '' : ', Set ${Intake.formatSet(toSet!)}';
     return '$summary$set (${reason.trim()})';
-  }
-
-  /// One line for the history, for example
-  /// `Pushed back and re-entered: ADM-JULY26-CN-009 to ADM-JAN27-CN-004`.
-  String get summary {
-    final to = toNumber;
-    final moved = to == null ? fromNumber : '$fromNumber to $to';
-    return '${kind.label}: $moved';
   }
 }

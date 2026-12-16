@@ -4,6 +4,7 @@ import '../../core/constants/user_role.dart';
 import 'termination.dart';
 
 part 'staff_account_sorted_by_rank.dart';
+part 'staff_account_has_phone.dart';
 
 /// Staff account (ID = Auth uid); writes governed by rules.
 enum StaffStatus { active, suspended, terminated }
@@ -50,24 +51,9 @@ class StaffAccount {
 
   bool get isActive => status == StaffStatus.active;
 
-  /// False until a phone number is on the record.
-  bool get hasPhone => phone.trim().isNotEmpty;
-
   /// Custom-position member holding [role]; never built-ins.
   bool hasRole(StaffRole role) =>
       this.role == UserRole.staffMember && roles.contains(role);
-
-  bool get isLeadingDirector => role == UserRole.director && leading;
-
-  /// What to call this person's position in the UI.
-  String get positionLabel {
-    if (isLeadingDirector) return 'Leading Director';
-    final custom = position?.trim();
-    if (role == UserRole.staffMember && custom != null && custom.isNotEmpty) {
-      return custom;
-    }
-    return role.label;
-  }
 
   factory StaffAccount.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,

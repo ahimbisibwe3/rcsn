@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
+part 'public_post_public_category_info.dart';
+part 'public_post_is_published.dart';
+
 /// [name] is stored; must match the rules.
 enum PublicCategory {
   announcement,
@@ -10,47 +13,6 @@ enum PublicCategory {
   performance,
   gallery,
   info,
-}
-
-extension PublicCategoryInfo on PublicCategory {
-  /// Singular label, used on cards, the detail screen and the composer.
-  String get label {
-    switch (this) {
-      case PublicCategory.announcement:
-        return 'Announcement';
-      case PublicCategory.event:
-        return 'Calendar event';
-      case PublicCategory.sports:
-        return 'Sports';
-      case PublicCategory.graduation:
-        return 'Graduation';
-      case PublicCategory.performance:
-        return 'Performance';
-      case PublicCategory.gallery:
-        return 'Gallery';
-      case PublicCategory.info:
-        return 'School info';
-    }
-  }
-
-  IconData get icon {
-    switch (this) {
-      case PublicCategory.announcement:
-        return Icons.campaign;
-      case PublicCategory.event:
-        return Icons.event;
-      case PublicCategory.sports:
-        return Icons.sports_soccer;
-      case PublicCategory.graduation:
-        return Icons.school;
-      case PublicCategory.performance:
-        return Icons.theater_comedy;
-      case PublicCategory.gallery:
-        return Icons.photo_library;
-      case PublicCategory.info:
-        return Icons.info;
-    }
-  }
 }
 
 /// published: public. pending: old tutor post. archived: withdrawn. deleted: by
@@ -112,9 +74,6 @@ class PublicPost {
     this.removedReason,
   });
 
-  bool get isPublished => status == PostStatus.published;
-  bool get wasEdited => version > 1;
-
   /// Whether the app can show this file as a picture (it cannot show HEIC).
   static bool isPicture(String fileName) =>
       RegExp(r'\.(jpe?g|png)$', caseSensitive: false).hasMatch(fileName);
@@ -128,23 +87,6 @@ class PublicPost {
 
   List<String> get documents =>
       attachments.where((name) => !isPicture(name)).toList();
-
-  String get authorRoleLabel {
-    switch (authorRole) {
-      case 'principal':
-        return 'Principal';
-      case 'deputyPrincipal':
-        return 'Deputy Principal';
-      case 'registrar':
-        return 'Registrar';
-      case 'bursar':
-        return 'Bursar';
-      case 'tutor':
-        return 'Tutor';
-      default:
-        return 'Staff';
-    }
-  }
 
   factory PublicPost.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,

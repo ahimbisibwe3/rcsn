@@ -21,6 +21,7 @@ import 'access_cleanup.dart';
 
 part 'deputy_request_executor_apply.dart';
 part 'deputy_request_executor_me.dart';
+part 'deputy_request_executor_groups.dart';
 
 /// Carries out the Deputy's approved requests, as the Principal.
 class DeputyRequestExecutor {

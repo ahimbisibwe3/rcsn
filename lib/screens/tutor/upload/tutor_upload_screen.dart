@@ -25,6 +25,8 @@ import 'file_preview_card.dart';
 part 'tutor_upload_actions.dart';
 part 'tutor_upload_actions_upload.dart';
 part 'tutor_upload_screen_load_assignment.dart';
+part 'tutor_upload_screen_form_children.dart';
+part 'tutor_upload_screen_submit_children.dart';
 
 /// Upload a file into a subject; the repository checks assignment. Shows
 /// progress.
@@ -110,97 +112,12 @@ class _TutorUploadScreenState extends State<TutorUploadScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // --- Category (the tutor's own label for the file) ---
-            SectionLabel(text: 'Category'),
-            const SizedBox(height: 8),
-            CategoryPicker(
-              controller: _categoryController,
-              enabled: !_isSubmitting,
-              onChanged: () => setState(() {}),
-            ),
-
-            if (subject.topics.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              SectionLabel(
-                text: _topicRequired(subject) ? 'Topic' : 'Topic (optional)',
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: _topic,
-                decoration: const InputDecoration(labelText: 'Topic'),
-                items: [
-                  if (!_topicRequired(subject))
-                    const DropdownMenuItem<String>(
-                      value: null,
-                      child: Text('No specific topic'),
-                    ),
-                  for (final t in _topicChoices(subject))
-                    DropdownMenuItem<String>(value: t, child: Text(t)),
-                ],
-                onChanged: _isSubmitting
-                    ? null
-                    : (t) => setState(() => _topic = t),
-              ),
-            ],
-
-            const SizedBox(height: 24),
-
-            // --- File ---
-            SectionLabel(text: 'File'),
-            const SizedBox(height: 8),
-            if (_selectedFile != null)
-              FilePreviewCard(
-                fileName: _fileName!,
-                fileExtension: _fileExtension!,
-                fileSizeBytes: _fileSizeBytes!,
-                onRemove: _clearFile,
-              )
-            else
-              FilePickerButton(
-                onTap: _pickFile,
-                isDisabled: _isSubmitting,
-              ),
-            if (_localError != null) ...[
-              const SizedBox(height: 8),
-              AppInlineError(failure: _localError!),
-            ],
-
-            const SizedBox(height: 24),
-
-            // --- Description ---
-            SectionLabel(text: 'Description (optional)'),
-            const SizedBox(height: 8),
-            AppTextField(
-              controller: _descriptionController,
-              label: 'E.g. "Week 3 lecture slides"',
-            ),
-
-            const SizedBox(height: 32),
-
-            // --- Upload button and error ---
-            FilledButton.icon(
-              onPressed: _canUpload ? _upload : null,
-              icon: _isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.cloud_upload_outlined),
-              label: const Text('Upload'),
-            ),
-            if (_uploadError != null) ...[
-              const SizedBox(height: 12),
-              AppInlineError(failure: _uploadError!),
-            ],
+            ..._categoryChildren(subject),
+            ..._fileChildren(),
+            ..._submitChildren(),
           ],
         ),
       ),
     );
   }
 }
-
-// --- Sub-widgets ---

@@ -35,6 +35,11 @@ import '../repositories/uhpab_repository.dart';
 
 part 'pending_action_executor_apply.dart';
 part 'pending_action_executor_apply2.dart';
+part 'pending_action_executor_apply_classroom.dart';
+part 'pending_action_executor_apply_uhpab.dart';
+part 'pending_action_executor_apply_intake_student.dart';
+part 'pending_action_executor_apply_tutor_fee.dart';
+part 'pending_action_executor_apply_delegated.dart';
 part 'pending_action_executor_suspend_tutor.dart';
 
 /// Runs an approved proposal via the same repository method.

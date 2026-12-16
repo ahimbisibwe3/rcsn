@@ -18,7 +18,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. It must end with `RESULT: IDENTICAL`. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 46 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 45 files
 
 
 **lib/data/models**
@@ -33,7 +33,6 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 - `data/services/auth_service.dart` 219 lines: over 150: move sibling classes to parts, or cut the longest unit `reauthenticate` (31 lines)
 - `data/services/deputy_request_executor_apply.dart` 122 lines: cut `apply` (117 lines, member of DeputyRequestExecutorApply) into helpers
-- `data/services/pending_action_executor_apply2.dart` 199 lines: cut `_apply` (194 lines, member of PendingActionExecutorApply77) into helpers
 - `data/services/student_account_api.dart` 342 lines: over 150: move sibling classes to parts, or cut the longest unit `_send` (46 lines)
 
 **lib/providers**

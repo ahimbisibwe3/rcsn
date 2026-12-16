@@ -1,0 +1,60 @@
+part of 'pending_action_executor.dart';
+
+extension PendingActionExecutorTutorFee on PendingActionExecutor {
+  Future<void>? _applyTutorFee(
+    PendingType type,
+    Map<String, dynamic> p,
+    String actionId,
+  ) {
+    String text(String key) => p[key] as String;
+    int number(String key) => (p[key] as num).toInt();
+
+    switch (type) {
+      case PendingType.tutorAssign:
+        return TutorRepository().assignTutorToSubject(
+          tutorId: text('tutorId'),
+          subjectId: text('subjectId'),
+          topics: List<String>.from(p['topics'] as List? ?? const []),
+        );
+      case PendingType.tutorSuspend:
+        return _suspendTutor(text('tutorId'), text('status'));
+      case PendingType.tutorAudit:
+        return AccountExitRepository()
+            .markAuditReviewed(text('tutorId'), p['note'] as String? ?? '');
+      case PendingType.heldHandOver:
+        return AccountExitRepository()
+            .handOver(text('contentId'), text('tutorId'));
+      case PendingType.feeCreate:
+        return _createFee(
+          paymentNumber: text('paymentNumber'),
+          studentNumber: text('studentNumber'),
+          name: text('name'),
+          programType: ProgramType.values.byName(text('programType')),
+          year: number('year'),
+          semester: number('semester'),
+          tuition: number('tuition'),
+        );
+      case PendingType.feeTuition:
+        return FeeRepository().setTuition(text('feeId'), number('tuition'));
+      case PendingType.feePayment:
+        return FeeRepository().recordPayment(
+          text('feeId'),
+          FeePayment(
+            amount: number('amount'),
+            method: PaymentMethod.values.byName(text('method')),
+            reference: text('reference'),
+          ),
+          paymentId: actionId,
+        );
+      case PendingType.feeGuardians:
+        return FeeRepository().setGuardians(
+          text('paymentNumber'),
+          List<String>.from(p['names'] as List),
+        );
+      case PendingType.feeAttachStudentNumber:
+        return FeeRepository().attachStudentNumber(text('paymentNumber'), text('studentNumber'));
+      default:
+        return null;
+    }
+  }
+}

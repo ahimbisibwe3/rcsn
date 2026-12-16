@@ -14,6 +14,8 @@ import '../../../widgets/forms/app_text_field.dart';
 import 'position_picker.dart';
 
 part 'staff_register_screen_is_tutor.dart';
+part 'staff_register_screen_form_children.dart';
+part 'staff_register_screen_submit_children.dart';
 
 /// Staff apply for themselves. Nothing is granted: the Principal or Deputy
 /// approves, then assigns any roles.
@@ -113,108 +115,11 @@ class _StaffRegisterScreenState extends State<StaffRegisterScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              _isOther ? 'Register as staff' : 'Register as $_selected',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed:
-                    _submitting ? null : () => setState(() => _selected = null),
-                child: const Text('Change position'),
-              ),
-            ),
-            const SizedBox(height: 4),
-            AppTextField(
-              controller: _name,
-              label: 'Full name',
-              validator: _required,
-            ),
-            const SizedBox(height: 12),
-            if (google)
-              Text('Signed in with Google as $googleEmail.')
-            else
-              AppTextField(
-                controller: _email,
-                label: 'Email',
-                keyboardType: TextInputType.emailAddress,
-                validator: (v) => (v == null || !v.contains('@'))
-                    ? 'Enter a valid email'
-                    : null,
-              ),
-            const SizedBox(height: 12),
-            AppTextField(
-              controller: _phone,
-              label: 'Phone',
-              keyboardType: TextInputType.phone,
-              validator: validatePhone,
-            ),
-            if (_isOther) ...[
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: _title,
-                label: 'Your job title',
-                validator: (v) {
-                  if (_required(v) != null) return 'Required';
-                  if (StaffApplication.isSeniorTitle(v!)) {
-                    return 'The Principal adds that position';
-                  }
-                  return v.trim().length > 60 ? 'At most 60 characters' : null;
-                },
-              ),
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: _description,
-                label: 'Short description of your duties',
-                validator: (v) {
-                  if (_required(v, 5) != null) return 'Required';
-                  return v!.length > 500 ? 'At most 500 characters' : null;
-                },
-              ),
-            ],
-            if (!google) ...[
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: _password,
-                label: 'Password',
-                obscureText: true,
-                validator: (v) => (v == null || v.length < 6)
-                    ? 'At least 6 characters'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: _confirm,
-                label: 'Confirm password',
-                obscureText: true,
-                error: _error,
-                validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
-              ),
-            ] else if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!.message,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ],
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.primary,
-                      ),
-                    )
-                  : const Text('Send application'),
-            ),
-            if (google)
-              TextButton(
-                onPressed: _submitting ? null : _cancelGoogle,
-                child: const Text('Cancel and sign out'),
-              ),
+            ..._headerChildren(),
+            ..._identityChildren(google, googleEmail),
+            ..._otherChildren(),
+            ..._passwordChildren(context, google),
+            ..._submitChildren(google),
           ],
         ),
       ),

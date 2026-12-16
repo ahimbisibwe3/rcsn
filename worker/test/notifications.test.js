@@ -1,61 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
 import { sendNotification, registerNotificationDevice } from '../src/notifications.js';
-import { sendPush } from '../src/fcm.js';
-
-const env = { FIREBASE_PROJECT_ID: 'test-project' };
-const post = (body, token = 'firebase-id-token') => new Request(
-  'https://worker.example/notifications',
-  {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  },
-);
-
-function toolsFor({ sender, recipient, tokens = [], created = true } = {}) {
-  const writes = [];
-  const pushes = [];
-  const deleted = [];
-  return {
-    writes,
-    pushes,
-    deleted,
-    verifyIdToken: async (token, project) => {
-      assert.equal(token, 'firebase-id-token');
-      assert.equal(project, env.FIREBASE_PROJECT_ID);
-      return 'sender-1';
-    },
-    read: async (_env, path) => {
-      if (path === 'staff/sender-1') return sender || null;
-      if (path === 'tutors/sender-1') return null;
-      if (path === 'staff/recipient-1') return recipient?.type === 'staff' ? recipient : null;
-      if (path === 'tutors/recipient-1') return recipient?.type === 'tutor' ? recipient : null;
-      return null;
-    },
-    createDocument: async (_env, collection, id, data) => {
-      writes.push({ collection, id, data });
-      return created;
-    },
-    writeDocument: async (_env, path, data) => writes.push({ path, data }),
-    deleteDocument: async (_env, path) => deleted.push(path),
-    query: async () => tokens,
-    sendPush: async (_env, token, notice) => {
-      pushes.push({ token, notice });
-      return { sent: true, invalid: false };
-    },
-  };
-}
-
-const payload = (overrides = {}) => ({
-  requestId: 'request_12345678901234567890',
-  toUid: 'recipient-1',
-  title: 'Fee review',
-  body: 'Your payment record needs attention.',
-  sensitive: true,
-  ...overrides,
-});
+import {
+  env,
+  post,
+  toolsFor,
+  payload,
+} from './_notifications_helpers.js';
 
 describe('Worker notification endpoint', () => {
   it('creates an in-app notice and passes sensitivity to push delivery', async () => {
@@ -140,47 +91,5 @@ describe('Worker notification endpoint', () => {
       registerNotificationDevice(post({ token: 'a'.repeat(60), platform: 'android' }), env, inactive),
       (error) => error.status === 403,
     );
-  });
-});
-
-describe('FCM sensitivity redaction', () => {
-  it('sends generic visible text and only the notice ID for a sensitive notice', async () => {
-    const originalFetch = globalThis.fetch;
-    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-    let sentMessage;
-    globalThis.fetch = async (input, init = {}) => {
-      const url = String(input);
-      if (url === 'https://oauth2.googleapis.com/token') {
-        return Response.json({ access_token: 'oauth-token', expires_in: 3600 });
-      }
-      if (url.includes('fcm.googleapis.com/v1/projects/')) {
-        sentMessage = JSON.parse(init.body).message;
-        return Response.json({ name: 'projects/test-project/messages/m1' });
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    };
-    try {
-      await sendPush({
-        FIREBASE_PROJECT_ID: 'test-project',
-        FIREBASE_SERVICE_ACCOUNT: JSON.stringify({
-          client_email: 'worker@example.com',
-          private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
-        }),
-      }, 'fcm-token', {
-        id: 'notice-123',
-        title: 'Private fee issue',
-        body: 'The detailed account balance is UGX 420000.',
-        sensitive: true,
-        fromName: 'Bursar',
-      });
-      assert.equal(sentMessage.notification.title, 'New sensitive message');
-      assert.equal(sentMessage.notification.body, 'You have a private message from Bursar. Open RCSN to view it.');
-      assert.deepEqual(sentMessage.data, { noticeId: 'notice-123' });
-      assert.equal(JSON.stringify(sentMessage).includes('420000'), false);
-      assert.equal(sentMessage.android.priority, 'HIGH');
-      assert.equal(sentMessage.android.notification.channel_id, 'rcsn_alerts');
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
   });
 });

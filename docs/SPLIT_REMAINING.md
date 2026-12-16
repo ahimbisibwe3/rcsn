@@ -84,7 +84,8 @@ These are held up only by fields, constructors and lifecycle methods. They are i
 
 - Done: `index.js`, `service_account.js`, `fees.js` and `admissions.js` are split; every new module is about 105 lines or fewer (283 tests pass).
 - Under 120 and fine: `student_account.js`, `admissions_payment.js`, `device_common.js`, `student_recovery.js`, `admissions_form.js`, `admissions_decision.js`.
-- Test files: 17 over 100 lines in `worker/test` and `rules-tests` (`rules-tests/firestore.rules.test.js` is 6,204 lines), and 23 Dart test files. Tests are split last: shared helpers go to a file that does not match `*.test.js` / `*_test.dart`.
+- `worker/test`: the large files are split, with shared setup in `_*_helpers.js` (283 tests pass). `student_bearer`, `uhpab` and `worker` tests assign shared state and need a hand refactor.
+- Test files: the rest of `worker/test` and `rules-tests` (`rules-tests/firestore.rules.test.js` is 6,204 lines), and 23 Dart test files. Tests are split last: shared helpers go to a file that does not match `*.test.js` / `*_test.dart`.
 
 ## Verification log (cuts made by the second agent, commits 82a1f9c, 1327180, 5ade78d)
 

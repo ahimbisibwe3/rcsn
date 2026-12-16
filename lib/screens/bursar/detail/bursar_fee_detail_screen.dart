@@ -25,6 +25,8 @@ import '../../../data/models/staff_account.dart';
 
 part 'bursar_fee_detail_actions.dart';
 part 'bursar_fee_detail_screen_row.dart';
+part 'bursar_fee_detail_screen_info.dart';
+part 'bursar_fee_detail_screen_buttons.dart';
 
 /// One semester's fees and payments.
 class BursarFeeDetailScreen extends StatefulWidget {
@@ -54,29 +56,7 @@ class _BursarFeeDetailScreenState extends State<BursarFeeDetailScreen> {
         title: const Text('Fee record'),
         actions: [
           // The Bursar side sees a student's personal info (view only).
-          StreamBuilder(
-            stream: _fee,
-            builder: (context, snapshot) {
-              final fee = snapshot.data;
-              if (fee == null) return const SizedBox.shrink();
-              final hasStudentNumber = fee.studentNumber.isNotEmpty;
-              return IconButton(
-                icon: const Icon(Icons.badge_outlined),
-                tooltip: 'Personal info',
-                onPressed: () => context.push(
-                  AppRoutes.registrarStudentBio,
-                  extra: (
-                    bioKey: hasStudentNumber
-                        ? StudentNumber.bioKey(fee.studentNumber)
-                        : fee.paymentNumber,
-                    label: hasStudentNumber
-                        ? fee.studentNumber
-                        : 'Payment code ${fee.paymentNumber}',
-                  ),
-                ),
-              );
-            },
-          ),
+          _personalInfoButton(),
         ],
       ),
       body: StreamBuilder<StudentFee?>(
@@ -101,64 +81,10 @@ class _BursarFeeDetailScreenState extends State<BursarFeeDetailScreen> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(fee.name, style: Theme.of(context).textTheme.headlineSmall),
-              Text(fee.studentNumber.isEmpty ? 'No student number yet' : fee.studentNumber),
-              Text('Payment code: ${fee.paymentNumber}'),
-              if (fee.studentNumber.isEmpty && !widget.readOnly)
-                TextButton(
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    barrierDismissible: false,
-                    builder: (_) => StudentNumberDialog(
-                      repository: _repository,
-                      paymentNumber: fee.paymentNumber,
-                    ),
-                  ),
-                  child: const Text('Add student number'),
-                ),
-              Text(kTrackDefinitions[fee.programType]?.label ??
-                  fee.programType.name),
-              Text('Year ${fee.year} · Semester ${fee.semester}'),
-              GuardianNames(
-                repository: _repository,
-                paymentNumber: fee.paymentNumber,
-                readOnly: widget.readOnly,
-              ),
+              ..._identity(context, fee),
               const SizedBox(height: 16),
-              _row('Tuition', formatUgx(fee.tuition)),
-              _row('Paid', formatUgx(fee.paid)),
-              _row(
-                fee.balance < 0 ? 'Credit' : 'Balance',
-                formatUgx(fee.balance.abs()),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: FeeStatusLabel(fee.status),
-              ),
-              if (!widget.readOnly) ...[
-              FilledButton.icon(
-                onPressed: _recordPayment,
-                icon: const Icon(Icons.add),
-                label: const Text('Record payment'),
-              ),
-              OutlinedButton(
-                onPressed: () => _editTuition(fee),
-                child: const Text('Change tuition'),
-              ),
-              OutlinedButton(
-                onPressed: () => context.push(
-                  AppRoutes.bursarAdd,
-                  extra: fee,
-                ),
-                child: const Text('Add another semester'),
-              ),
-              if (fee.status == FeeStatus.cleared)
-                OutlinedButton.icon(
-                  onPressed: _clearanceSlip,
-                  icon: const Icon(Icons.print),
-                  label: const Text('Save clearance slip (PDF)'),
-                ),
-              ],
+              ..._amounts(fee),
+              if (!widget.readOnly) ..._editButtons(context, fee),
               const Divider(height: 32),
               Text('Payments', style: Theme.of(context).textTheme.titleMedium),
               _history(),

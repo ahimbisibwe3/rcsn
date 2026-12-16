@@ -15,10 +15,10 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 1. Move or cut only. No behaviour change, no renames of public API, no new dependencies.
 2. Use `part` / `part of` (same library) and private or public `extension` blocks in a part file, as the existing splits do. Do not move a public method of a public class if a file that calls it does not import the file that declares it: the extension would not be visible. `check.py` finds these.
 3. Cutting a long method means turning blocks of its body into named private functions, methods or private widgets with the same code, called in the same order. Copy the lines unchanged.
-4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. It must end with `RESULT: IDENTICAL`. Then commit with `[skip ci]` to the branch.
+4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. For pure moves it must end with `RESULT: IDENTICAL`. A cut adds signature lines, so it ends `DIFFERENT`; for a cut, check that the analyzer delta is only new mentions of unresolved Flutter types (`VoidCallback`, `BuildContext`, `IconData`) in the new signatures, one per mention, and nothing else. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 45 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 44 files
 
 
 **lib/data/models**
@@ -114,7 +114,6 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 **lib/widgets/staff**
 
-- `widgets/staff/section_drawers_app_drawer.dart` 281 lines: cut `appDrawer` (278 lines, top-level) into helpers
 
 **lib/widgets/tutor**
 

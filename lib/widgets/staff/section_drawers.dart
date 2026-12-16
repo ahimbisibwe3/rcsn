@@ -6,6 +6,10 @@ import '../../screens/questions/all_questions_screen.dart';
 import 'staff_drawer.dart';
 
 part 'section_drawers_app_drawer.dart';
+part 'section_drawers_staff_entries.dart';
+part 'section_drawers_student_entries.dart';
+part 'section_drawers_academic_entries.dart';
+part 'section_drawers_sections.dart';
 
 /// Home: the sections of the app.
 StaffDrawer homeDrawer(BuildContext context) =>

@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/academic_structure.dart';
 
+part 'student_fee_payment.dart';
+
 enum FeeStatus {
   notPaid('Not paid'),
   partlyPaid('Balance due'),
@@ -86,32 +88,4 @@ enum PaymentMethod {
 
   final String label;
   const PaymentMethod(this.label);
-}
-
-/// Payments are immutable; fix with a correction (may be negative).
-class FeePayment {
-  final int amount;
-  final PaymentMethod method;
-  final String reference;
-  final DateTime? recordedAt;
-
-  const FeePayment({
-    required this.amount,
-    required this.method,
-    required this.reference,
-    this.recordedAt,
-  });
-
-  factory FeePayment.fromFirestore(
-    DocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
-    final data = doc.data()!;
-    return FeePayment(
-      amount: data['amount'] as int,
-      method: PaymentMethod.values.byName(data['method'] as String),
-      reference: data['reference'] as String,
-      // Null for a moment while the server timestamp is pending.
-      recordedAt: (data['createdAt'] as Timestamp?)?.toDate(),
-    );
-  }
 }

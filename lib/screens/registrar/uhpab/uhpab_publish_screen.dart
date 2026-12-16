@@ -11,6 +11,8 @@ import 'publish_summary_card.dart';
 
 part 'uhpab_publish_screen_can_publish.dart';
 part 'uhpab_publish_screen_content.dart';
+part 'uhpab_publish_screen_stages.dart';
+part 'uhpab_publish_screen_confirm.dart';
 
 /// The word the Registrar types to confirm publishing.
 const String kPublishWord = 'PUBLISH';

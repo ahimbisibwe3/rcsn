@@ -29,6 +29,8 @@ import 'student_claims_screen.dart';
 part 'student_register_drawer.dart';
 part 'student_admission_fields.dart';
 part 'student_list.dart';
+part 'student_list_empty.dart';
+part 'student_list_tile.dart';
 part 'admin_students_actions.dart';
 part 'admin_students_actions_change_status.dart';
 part 'admin_students_screen_open_bio.dart';

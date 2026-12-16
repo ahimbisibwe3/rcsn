@@ -23,6 +23,8 @@ import '../documents/result_document_screen.dart';
 
 part 'signed_document_actions.dart';
 part 'signed_document_body.dart';
+part 'signed_document_body_sections.dart';
+part 'signed_document_body_actions.dart';
 part 'signed_document_actions_return.dart';
 part 'signed_document_actions_edit.dart';
 

@@ -12,6 +12,7 @@ import 'settings_section_label.dart';
 import 'change_pin_dialog.dart';
 import 'settings_info_row.dart';
 import 'student_photo_card.dart';
+import '../../../data/models/student_record.dart';
 
 part 'student_settings_screen_change_pin.dart';
 

@@ -13,6 +13,7 @@ import '../../widgets/staff/director_drawer.dart';
 import '../../widgets/staff/staff_drawer.dart';
 import '../../widgets/forms/app_text_field.dart';
 import 'image_field.dart';
+import '../../data/models/staff_account.dart';
 
 part 'school_bio_screen_load.dart';
 part 'school_bio_screen_form.dart';

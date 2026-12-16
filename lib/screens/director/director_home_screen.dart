@@ -13,6 +13,7 @@ import '../../widgets/staff/director_drawer.dart';
 import '../../widgets/staff/staff_drawer.dart';
 import 'director_updates.dart';
 import '../../widgets/device/device_access_flow.dart';
+import '../../data/models/staff_account.dart';
 
 part 'director_home_screen_register_notification_device.dart';
 

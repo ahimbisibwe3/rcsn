@@ -21,6 +21,7 @@ import 'payment_dialog.dart';
 import 'tuition_dialog.dart';
 import 'student_number_dialog.dart';
 import 'guardian_names.dart';
+import '../../../data/models/staff_account.dart';
 
 part 'bursar_fee_detail_actions.dart';
 part 'bursar_fee_detail_screen_row.dart';

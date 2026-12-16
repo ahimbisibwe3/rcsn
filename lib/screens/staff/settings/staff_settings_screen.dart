@@ -10,6 +10,7 @@ import '../../../widgets/device/device_access_tiles.dart';
 import '../../../widgets/device/reset_device_tile.dart';
 import '../../verification/auto_verify_tile.dart';
 import '../../../widgets/profile/profile_avatar.dart';
+import '../../../data/models/staff_account.dart';
 
 /// Staff settings and log out.
 class StaffSettingsScreen extends StatelessWidget {

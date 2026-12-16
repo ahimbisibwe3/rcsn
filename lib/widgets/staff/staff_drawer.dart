@@ -10,6 +10,7 @@ import 'drawer_models.dart';
 import 'notice_drawer_widgets.dart';
 import '../profile/profile_avatar.dart';
 import '../../core/constants/user_role.dart';
+import '../../data/models/staff_account.dart';
 
 export 'drawer_accordion.dart';
 export 'drawer_models.dart';

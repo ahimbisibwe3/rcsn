@@ -18,6 +18,7 @@ import '../../../widgets/staff/staff_drawer.dart';
 import '../../public/public_post_widgets.dart';
 import '../../verification/approvals_home_card.dart';
 import '../../../widgets/device/device_access_flow.dart';
+import '../../../data/models/staff_account.dart';
 
 part 'staff_home_actions.dart';
 part 'staff_home_screen_register_notification_device.dart';

@@ -14,139 +14,15 @@ Uint8List resultPdf(
   final size = logo == null ? null : jpegSize(logo);
   final photoSize = photo == null ? null : jpegSize(photo);
   // Where heading text must stop, left of the photo.
-  var right = photoSize == null ? 545 : 545 - _photoSide - 10;
-  final pages = <StringBuffer>[StringBuffer()];
-  var y = _top;
+  final right = photoSize == null ? 545 : 545 - _photoSide - 10;
+  final page = _ResultLayout(right);
+  _drawHeading(page, document, size, photoSize);
+  _drawSections(page, document);
+  _drawSigning(page, document, signatures, marks);
 
-  void newPage() {
-    pages.add(StringBuffer());
-    y = _top;
-  }
-
-  /// Starts a new page unless [height] points are left on this one.
-  void need(int height) {
-    if (y - height < _bottom) newPage();
-  }
-
-  void put(String value, int x, int size, bool bold) {
-    pages.last.writeln('BT /${bold ? 'F2' : 'F1'} $size Tf $x $y Td '
-        '(${_pdfText(value)}) Tj ET');
-  }
-
-  void rule() {
-    pages.last.writeln('0.5 w $_left ${y + 4} m 545 ${y + 4} l S');
-  }
-
-  void text(String value, {int size = 10, bool bold = false, int x = _left}) {
-    // Helvetica averages a little over half its size per character.
-    for (final line in wrapText(value, (right - x) * 20 ~/ (11 * size))) {
-      need(size + 5);
-      put(line, x, size, bold);
-      y -= size + 5;
-    }
-  }
-
-  void row(List<String> cells, {bool bold = false}) {
-    final wrapped = [
-      for (var i = 0; i < _columns.length; i++)
-        wrapText(cells[i], _columns[i].$2),
-    ];
-    final height =
-        wrapped.fold<int>(1, (most, c) => c.length > most ? c.length : most);
-    need(height * 13);
-    final start = y;
-    for (var i = 0; i < _columns.length; i++) {
-      y = start;
-      for (final line in wrapped[i]) {
-        put(line, _columns[i].$1, 10, bold);
-        y -= 13;
-      }
-    }
-    y = start - height * 13;
-  }
-
-  final wording = document.wording;
-  final headingX = size == null ? _left : _besideLogo;
-  if (size != null) {
-    pages.last.writeln('q $_logoSide 0 0 $_logoSide $_left '
-        '${_top + 14 - _logoSide} cm /Logo Do Q');
-  }
-  if (photoSize != null) {
-    pages.last.writeln('q $_photoSide 0 0 $_photoSide ${545 - _photoSide} '
-        '${_top + 14 - _photoSide} cm /Photo Do Q');
-  }
-  text(wording['schoolName'] ?? '', size: 18, bold: true, x: headingX);
-  text(wording['motto'] ?? '', bold: true, x: headingX);
-  for (final key in ['address', 'contact', 'accreditation']) {
-    text(wording[key] ?? '', x: headingX);
-  }
-  // The line under the heading must clear the badge.
-  if (size != null && y > _top - _logoSide) y = _top - _logoSide;
-  if (photoSize != null && y > _top - _photoSide) y = _top - _photoSide;
-  right = 545;
-  y -= 10;
-  rule();
-  y -= 14;
-  text(document.title, size: 14, bold: true);
-  y -= 6;
-  for (final detail in document.details) {
-    if (detail.value.trim().isNotEmpty) {
-      text('${detail.label}: ${detail.value}', size: 11);
-    }
-  }
-
-  for (final section in document.sections) {
-    // Keeps a heading with its first lines.
-    need(80);
-    y -= 12;
-    text(section.heading, size: 12, bold: true);
-    y -= 2;
-    row(_headings, bold: true);
-    rule();
-    y -= 3;
-    for (final r in section.rows) {
-      // A long table repeats its headings on the next page.
-      if (y - 39 < _bottom) {
-        newPage();
-        row(_headings, bold: true);
-        rule();
-        y -= 3;
-      }
-      row([r.unit, r.coursework, r.uhpab, r.grade, r.points]);
-    }
-    if (section.summary.trim().isNotEmpty) text(section.summary, bold: true);
-  }
-
-  need(130);
-  y -= 30;
-  if (signatures == null) {
-    for (final key in ['signatory1', 'signatory2']) {
-      final who = wording[key]?.trim() ?? '';
-      if (who.isEmpty) continue;
-      text('$who: ______________________   Date: ____________', size: 11);
-      y -= 22;
-    }
-  } else {
-    for (final s in signatures) {
-      final date = s.date;
-      text('Signed by: ${s.name}', size: 11, bold: true);
-      text('Position: ${s.position}', size: 11);
-      if (date != null) {
-        text('Date signed: ${date.day} ${_months[date.month - 1]} ${date.year}',
-            size: 11);
-      }
-      y -= 14;
-    }
-    // Who prepared it and, once verified, the boss's mark.
-    for (final mark in marks) {
-      text(mark, size: 10);
-    }
-    if (marks.isNotEmpty) y -= 10;
-  }
-  text(wording['footer'] ?? '', size: 9);
-
+  final pages = page.pages;
   for (var i = 0; i < pages.length; i++) {
-    y = 30;
+    const y = 30;
     pages[i].writeln('BT /F1 8 Tf 500 $y Td '
         '(Page ${i + 1} of ${pages.length}) Tj ET');
   }

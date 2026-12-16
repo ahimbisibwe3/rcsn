@@ -30,4 +30,5 @@ import '../../../screens/registrar/departed/departed_tutors_screen.dart';
 import '../../../screens/admin/students/admin_students_screen.dart';
 
 part 'registrar_routes_registrar_routes.dart';
+part 'registrar_routes_more.dart';
 

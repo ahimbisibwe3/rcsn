@@ -5,6 +5,9 @@ import '../../data/models/result_document.dart';
 part 'application_pdf.dart';
 part 'result_pdf_assemble.dart';
 part 'result_pdf_result_pdf.dart';
+part 'result_pdf_layout.dart';
+part 'result_pdf_heading.dart';
+part 'result_pdf_body.dart';
 
 const _left = 50;
 const _bottom = 60;

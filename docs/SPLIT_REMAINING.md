@@ -5,6 +5,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 ## Already split (nothing to do)
 
 - `firestore/*.rules` fragments; `firestore.rules` rebuilds byte-identical.
+- `lib/core`: the four long units (router guard, registrar routes, app theme, result PDF) are cut.
 - `worker/src`: 16 files split into 66 modules (283 tests pass).
 - `lib/providers`: `auth_provider`, `student_provider`, `structure_provider`, `tutor_provider` and `auth_role_resolution` are split. They are now 94–133 lines each, held up only by fields, constructors and `@override` methods, which must stay in the class.
 - All of `lib/data/models`, `lib/data/repositories`, `lib/data/services`, `lib/screens/**` and `lib/widgets` had every movable member and every large sibling class moved to part files.
@@ -17,21 +18,8 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. It must end with `RESULT: IDENTICAL`. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 58 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 54 files
 
-
-**lib/core/router**
-
-- `core/router/router_guard_router_guard.dart` 313 lines: cut `routerGuard` (310 lines, top-level) into helpers
-- `core/router/routes/registrar_routes_registrar_routes.dart` 134 lines: cut `registrarRoutes` (131 lines, top-level) into helpers
-
-**lib/core/theme**
-
-- `core/theme/app_theme.dart` 108 lines: cut `_buildTheme` (93 lines, member of AppTheme) into helpers
-
-**lib/core/utils**
-
-- `core/utils/result_pdf_result_pdf.dart` 161 lines: cut `resultPdf` (158 lines, top-level) into helpers
 
 **lib/data/models**
 

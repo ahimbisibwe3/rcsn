@@ -67,6 +67,32 @@ export function filesProblem(files, { needsProof = false } = {}) {
   return null;
 }
 
+// Reads the body, stopping as soon as it passes [limit], so a request that
+// hides its size cannot make the Worker hold a huge upload. Null: too large.
+async function readCapped(request, limit) {
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
 /**
  * [kind] is "photo" or "payment" (each replaces the last one) or "document".
  */
@@ -85,9 +111,9 @@ export async function storeFile(request, env, id, kind) {
   const limit = kind === 'photo' ? PHOTO_MAX : kind === 'payment' ? PROOF_MAX : DOCUMENT_MAX;
   const tooLarge = new HttpError(413, `The file is larger than ${limit / MB} MB.`);
   if (Number(request.headers.get('Content-Length')) > limit) throw tooLarge;
-  const bytes = new Uint8Array(await request.arrayBuffer());
+  const bytes = await readCapped(request, limit);
+  if (!bytes) throw tooLarge;
   if (bytes.length === 0) throw new HttpError(411, 'The file is empty.');
-  if (bytes.length > limit) throw tooLarge;
   if (!looksLike(ext, bytes)) throw new HttpError(415, 'This file is not what its name says.');
 
   if (kind === 'document') {

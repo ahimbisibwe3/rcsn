@@ -6,6 +6,9 @@ import '../../core/errors/app_failure.dart';
 import '../models/staff_position.dart';
 import '../services/connectivity_guard.dart';
 
+part 'staff_position_repository_firestore.dart';
+part 'staff_position_repository_map_error.dart';
+
 /// Custom positions; public read, Principal level writes.
 class StaffPositionRepository {
   static const maxTitleLength = 60;
@@ -16,45 +19,6 @@ class StaffPositionRepository {
   StaffPositionRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
       : _injectedFirestore = firestore,
         _injectedAuth = auth;
-
-  // Lazy, so construction doesn't touch Firebase.
-  FirebaseFirestore get _firestore =>
-      _injectedFirestore ?? FirebaseFirestore.instance;
-  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
-
-  CollectionReference<Map<String, dynamic>> get _positions =>
-      _firestore.collection('staff_positions');
-
-  /// Built-ins plus custom. Never throws, so sign-in stays possible.
-  Future<List<StaffPosition>> fetchSelectable() async {
-    var custom = <StaffPosition>[];
-    try {
-      custom = await fetchCustomPositions();
-    } catch (_) {
-      // Fall through with no custom positions.
-    }
-    return [...StaffPosition.defaults, ...custom];
-  }
-
-  /// Custom positions only, A to Z.
-  Future<List<StaffPosition>> fetchCustomPositions() async {
-    final snap = await _positions.get();
-    return _sorted(snap.docs.map(StaffPosition.fromFirestore));
-  }
-
-  Stream<List<StaffPosition>> watchCustomPositions() {
-    return _positions.snapshots().map(
-          (snap) => _sorted(snap.docs.map(StaffPosition.fromFirestore)),
-        );
-  }
-
-  List<StaffPosition> _sorted(Iterable<StaffPosition> positions) {
-    final list = positions.toList();
-    list.sort(
-      (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-    );
-    return list;
-  }
 
   /// Rejects blank, long or duplicate names.
   Future<void> addPosition(String rawTitle) async {
@@ -97,56 +61,5 @@ class StaffPositionRepository {
     } catch (e) {
       throw _mapError(e);
     }
-  }
-
-  /// Refused while anyone holds it.
-  Future<void> removePosition(String id, String title) async {
-    await ConnectivityGuard.requireOnline();
-    await const VerificationGate().holdLazy(
-      PendingType.positionRemove,
-      target: id,
-      summary: () async => 'Remove the position "$title"',
-      payload: () => {'id': id, 'title': title},
-    );
-    try {
-      final inUse = await _staffInPosition(title);
-      if (inUse > 0) {
-        throw StaffManagementFailure(
-          '$inUse staff account${inUse == 1 ? ' still uses' : 's still use'} '
-          '"$title". Change their position first.',
-        );
-      }
-      await _positions.doc(id).delete();
-    } catch (e) {
-      throw _mapError(e);
-    }
-  }
-
-  /// How many custom-position staff accounts hold [title] (ignoring case).
-  Future<int> _staffInPosition(String title) async {
-    final lower = title.trim().toLowerCase();
-    final snap = await _firestore
-        .collection('staff')
-        .where('role', isEqualTo: 'staffMember')
-        .get();
-    return snap.docs
-        .where(
-          (d) =>
-              ((d.data()['position'] as String?) ?? '').trim().toLowerCase() ==
-              lower,
-        )
-        .length;
-  }
-
-  AppFailure _mapError(Object e) {
-    if (e is AppFailure) return e;
-    if (e is FirebaseException && e.code == 'permission-denied') {
-      return const UnauthorizedActionFailure(
-        'Only the Principal or Deputy Principal can manage positions.',
-      );
-    }
-    return const StaffManagementFailure(
-      'Could not complete that action. Please try again.',
-    );
   }
 }

@@ -14,6 +14,7 @@ import '../services/connectivity_guard.dart';
 import 'principal_action_repository.dart';
 
 part 'staff_creation.dart';
+part 'staff_creation_secondary_app.dart';
 
 /// Staff records; rules are the boundary. A second Firebase app creates logins
 /// so the Principal stays signed in. Termination: AccountExitRepository.

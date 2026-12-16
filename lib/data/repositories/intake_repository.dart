@@ -7,6 +7,8 @@ import '../models/pending_action.dart';
 import '../services/connectivity_guard.dart';
 import '../services/verification_gate.dart';
 
+part 'intake_repository_intakes.dart';
+
 /// `intakes/{label}`: admission intakes. The Registrar creates them, closes
 /// and reopens admission, marks them UHPAB-verified (which closes them for
 /// good) and types each series' set. The Registrar and assistants read. An
@@ -21,31 +23,6 @@ class IntakeRepository {
   IntakeRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
       : _firestore = firestore ?? FirebaseFirestore.instance,
         _auth = auth ?? FirebaseAuth.instance;
-
-  CollectionReference<Map<String, dynamic>> get _intakes =>
-      _firestore.collection('intakes');
-
-  /// Newest first.
-  Stream<List<Intake>> watchAll() => _intakes
-      .orderBy('createdAt', descending: true)
-      .snapshots()
-      .map((snap) => [
-            for (final doc in snap.docs) Intake.fromMap(doc.id, doc.data()),
-          ]);
-
-  /// One intake by label; null if there is none.
-  Future<Intake?> get(String id) async {
-    await ConnectivityGuard.requireOnline();
-    try {
-      final doc = await _intakes.doc(id).get();
-      final data = doc.data();
-      return data == null ? null : Intake.fromMap(doc.id, data);
-    } on FirebaseException {
-      throw const UnknownFailure(
-        'Could not load the intake. Check your connection and permissions.',
-      );
-    }
-  }
 
   /// Opens a new intake, with admission open. [label] must be as returned by
   /// [Intake.normalizeLabel]; a label already in use is refused.
@@ -111,35 +88,5 @@ class IntakeRepository {
       payload: () => {'intakeId': intake.id, 'sets': typed},
     );
     await _edit(intake.id, {'sets': typed});
-  }
-
-  Future<void> _edit(String id, Map<String, dynamic> fields) {
-    final uid = _uid();
-    return _write(
-      () => _intakes.doc(id).update({
-        ...fields,
-        'updatedBy': uid,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }),
-    );
-  }
-
-  String _uid() {
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) {
-      throw const UnauthorizedActionFailure('Please sign in again.');
-    }
-    return uid;
-  }
-
-  Future<void> _write(Future<void> Function() action) async {
-    await ConnectivityGuard.requireOnline();
-    try {
-      await action();
-    } on FirebaseException {
-      throw const UnknownFailure(
-        'Could not save. Check your connection and permissions.',
-      );
-    }
   }
 }

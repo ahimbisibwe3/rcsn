@@ -11,6 +11,9 @@ import '../models/uhpab_attempt.dart';
 import '../models/uhpab_registration.dart';
 import '../services/connectivity_guard.dart';
 
+part 'uhpab_publish_repository_record.dart';
+part 'uhpab_publish_repository_publish_student.dart';
+
 /// Publishing a semester's UHPAB results. The Registrar's, or an assistant's with his verification. It
 /// reads every student's registration for the semester, works out what the
 /// rules do ([evaluatePublish]) and writes it a few students at a time, each
@@ -31,32 +34,6 @@ class UhpabPublishRepository {
   /// Students written at once while publishing. Each student is still their
   /// own batch, so a stopped publish leaves every student whole or untouched.
   static const int _writeChunk = 10;
-
-  DocumentReference<Map<String, dynamic>> _record(String semesterKey) =>
-      _firestore.collection('uhpab_publishes').doc(semesterKey);
-
-  CollectionReference<Map<String, dynamic>> _sittings(String personId) =>
-      _firestore
-          .collection('uhpab_attempts')
-          .doc(personId)
-          .collection('sittings');
-
-  DocumentReference<Map<String, dynamic>> _results(String studentNumber) =>
-      _firestore
-          .collection('uhpab_results')
-          .doc(StudentNumber.bioKey(studentNumber));
-
-  /// Whether the publish record for the semester exists.
-  Future<bool> isRecorded(String semesterKey) async {
-    try {
-      return (await _record(semesterKey).get()).exists;
-    } on FirebaseException {
-      throw const CourseworkFailure(
-        'Could not check earlier publishes. Check your connection and '
-        'permissions.',
-      );
-    }
-  }
 
   /// What publishing the semester named by [semesterKey] would do, from what
   /// is stored now. Nothing is written.
@@ -81,37 +58,6 @@ class UhpabPublishRepository {
         'permissions.',
       );
     }
-  }
-
-  /// Null when the student has no registration for the semester.
-  Future<PublishOutcome?> _evaluate(
-    StudentRecord student,
-    String semesterKey,
-  ) async {
-    final registrationDoc = await _firestore
-        .collection('uhpab_registration')
-        .doc(StudentNumber.bioKey(student.studentNumber))
-        .collection('semesters')
-        .doc(semesterKey)
-        .get();
-    final registration = UhpabRegistration.fromRecord(registrationDoc.data());
-    if (registration == null) return null;
-    final sittings = await _sittings(student.personKey).get();
-    final results = await _results(student.studentNumber).get();
-    final ledger = AttemptsLedger.merge(
-      stored: [for (final d in sittings.docs) UhpabAttempt.fromMap(d.data())],
-      units: UhpabResults.fromRecord(results.data()).units,
-    );
-    return evaluatePublish(PublishStudent(
-      id: student.id,
-      personId: student.personKey,
-      studentNumber: student.studentNumber,
-      name: student.name,
-      programType: student.programType,
-      status: student.status,
-      registration: registration,
-      ledger: ledger,
-    ));
   }
 
   /// Publishes [plan], then writes the record that the Registrar confirmed the
@@ -179,82 +125,5 @@ class UhpabPublishRepository {
         'nothing more is needed.',
       );
     }
-  }
-
-  /// One student in one batch: missed papers added, sittings published, marks
-  /// made visible, the status changed and every change logged.
-  Future<void> _publishStudent(
-    PublishOutcome o,
-    String semesterKey,
-    String uid,
-  ) {
-    final s = o.student;
-    final batch = _firestore.batch();
-    final stamp = {'updatedBy': uid, 'updatedAt': FieldValue.serverTimestamp()};
-    for (final m in o.missed) {
-      batch.set(_sittings(s.personId).doc(m.id), {
-        'personId': s.personId,
-        'studentNumber': s.studentNumber,
-        ...m.toMap(),
-        ...stamp,
-      });
-    }
-    for (final a in o.toPublish) {
-      batch.update(_sittings(s.personId).doc(a.id), {
-        'published': true,
-        ...stamp,
-      });
-      if (a.mark != null) _publishMark(batch, s.studentNumber, a, uid);
-    }
-    if (o.change.status != null) {
-      batch.update(_firestore.collection('students').doc(s.id), {
-        'status': o.change.status!.name,
-      });
-    }
-    for (final entry in o.logEntries(semesterKey)) {
-      batch.set(_firestore.collection('lifecycle_log').doc(), {
-        ...entry.toMap(),
-        'createdBy': uid,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    }
-    return batch.commit();
-  }
-
-  /// Makes the paper's mark visible to the student, leaving other marks alone.
-  void _publishMark(
-    WriteBatch batch,
-    String studentNumber,
-    UhpabAttempt a,
-    String uid,
-  ) {
-    final unit = UhpabUnit(
-      subjectId: a.subjectId,
-      subjectName: a.subjectName,
-      year: a.year,
-      semester: a.semester,
-      mark: a.mark!,
-      published: true,
-    );
-    batch.set(
-      _results(studentNumber),
-      {
-        'studentNumber': studentNumber,
-        'units': {a.subjectId: unit.toMap()},
-        // What the student sees: only the Registrar can add to this list.
-        'publishedUnits': FieldValue.arrayUnion([a.subjectId]),
-        'updatedBy': uid,
-        'updatedAt': FieldValue.serverTimestamp(),
-      },
-      SetOptions(
-        mergeFields: [
-          'studentNumber',
-          FieldPath(['units', a.subjectId]),
-          'publishedUnits',
-          'updatedBy',
-          'updatedAt',
-        ],
-      ),
-    );
   }
 }

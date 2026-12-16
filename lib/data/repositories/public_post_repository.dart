@@ -11,6 +11,9 @@ import '../models/public_post.dart';
 import '../services/storage_service.dart';
 import '../services/connectivity_guard.dart';
 
+part 'public_post_repository_posts.dart';
+part 'public_post_repository_moderate.dart';
+
 /// A picture or document chosen for a new post.
 typedef PostFile = ({String name, File file});
 
@@ -30,57 +33,6 @@ class PublicPostRepository {
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
         _auth = auth ?? FirebaseAuth.instance,
         _storage = storage ?? StorageService();
-
-  CollectionReference<Map<String, dynamic>> get _posts =>
-      _firestore.collection('public_posts');
-
-  /// Latest published posts, optionally for one category.
-  Future<List<PublicPost>> fetchPublished({
-    PublicCategory? category,
-    int limit = 20,
-  }) async {
-    Query<Map<String, dynamic>> query =
-        _posts.where('status', isEqualTo: 'published');
-    if (category != null) {
-      query = query.where('category', isEqualTo: category.name);
-    }
-    final snap =
-        await query.orderBy('createdAt', descending: true).limit(limit).get();
-    return snap.docs.map(PublicPost.fromFirestore).toList();
-  }
-
-  /// Published calendar events from today onward, soonest first.
-  Future<List<PublicPost>> fetchUpcomingEvents({int limit = 50}) async {
-    final now = DateTime.now();
-    final startOfToday = DateTime(now.year, now.month, now.day);
-    final snap = await _posts
-        .where('status', isEqualTo: 'published')
-        .where('category', isEqualTo: PublicCategory.event.name)
-        .where(
-          'eventDate',
-          isGreaterThanOrEqualTo: Timestamp.fromDate(startOfToday),
-        )
-        .orderBy('eventDate')
-        .limit(limit)
-        .get();
-    return snap.docs.map(PublicPost.fromFirestore).toList();
-  }
-
-  /// Older tutor posts still waiting for approval. Principal / Deputy only.
-  Future<List<PublicPost>> fetchPending({int limit = 50}) async {
-    final snap = await _posts
-        .where('status', isEqualTo: 'pending')
-        .orderBy('createdAt', descending: true)
-        .limit(limit)
-        .get();
-    return snap.docs.map(PublicPost.fromFirestore).toList();
-  }
-
-  /// Count pending posts with one aggregate read.
-  Future<int> countPending() async {
-    final agg = await _posts.where('status', isEqualTo: 'pending').count().get();
-    return agg.count ?? 0;
-  }
 
   /// A safe, unique stored name that keeps the file's extension.
   static String storedName(int index, String name) {
@@ -173,65 +125,4 @@ class PublicPostRepository {
 
   static String _clip(String text) =>
       text.length > 300 ? text.substring(0, 300) : text;
-
-  /// Publishes a post that is still pending, as it is now: used when the
-  /// Principal approves the Deputy's request.
-  Future<void> publishPending(String postId) async {
-    final Map<String, dynamic>? data;
-    try {
-      data = (await _posts.doc(postId).get()).data();
-    } on FirebaseException {
-      throw const UnknownFailure('Could not load the post. Try again.');
-    }
-    if (data == null || data['status'] != PostStatus.pending.name) {
-      throw const UnknownFailure('This post is no longer waiting.');
-    }
-    await moderate(postId, PostStatus.published);
-  }
-
-  /// Principal / Deputy: publish or archive an older pending post.
-  Future<void> moderate(String postId, PostStatus status) async {
-    await ConnectivityGuard.requireOnline();
-    await const VerificationGate().holdLazy(
-      PendingType.postReview,
-      target: postId,
-      summary: () async => 
-        '${status == PostStatus.published ? 'Publish' : 'Archive'} the post '
-        '"${await recordLabel('public_posts/$postId', field: 'title')}"',
-      payload: () => {'postId': postId, 'status': status.name},
-    );
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) {
-      throw const UnauthorizedActionFailure('Please sign in again.');
-    }
-    try {
-      await _posts.doc(postId).update({
-        'status': status.name,
-        'reviewedBy': uid,
-        'reviewedAt': FieldValue.serverTimestamp(),
-      });
-    } catch (e) {
-      throw _mapError(e);
-    }
-  }
-
-  /// An author withdrawing their own post.
-  Future<void> withdraw(String postId) async {
-    await ConnectivityGuard.requireOnline();
-    try {
-      await _posts.doc(postId).update({'status': PostStatus.archived.name});
-    } catch (e) {
-      throw _mapError(e);
-    }
-  }
-
-  AppFailure _mapError(Object e) {
-    if (e is FirebaseException && e.code == 'permission-denied') {
-      return const UnauthorizedActionFailure(
-        'You do not have permission to do that.',
-      );
-    }
-    if (e is AppFailure) return e;
-    return const UnknownFailure('Something went wrong. Please try again.');
-  }
 }

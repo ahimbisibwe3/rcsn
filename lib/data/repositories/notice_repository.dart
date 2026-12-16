@@ -4,6 +4,8 @@ import '../../core/errors/app_failure.dart';
 import '../models/notice.dart';
 import '../services/connectivity_guard.dart';
 
+part 'notice_repository_notices.dart';
+
 /// Notices: read own only; send limited by kind (rules); Worker sends others.
 class NoticeRepository {
   final FirebaseFirestore _firestore;
@@ -15,11 +17,6 @@ class NoticeRepository {
 
   /// How many of the newest notices are shown.
   static const int maxShown = 50;
-
-  CollectionReference<Map<String, dynamic>> get _notices =>
-      _firestore.collection('notices');
-
-  String? get _uid => _auth.currentUser?.uid;
 
   /// Own newest notices, live.
   Stream<List<Notice>> watchMine() {
@@ -35,31 +32,6 @@ class NoticeRepository {
             for (final d in snap.docs) Notice.fromMap(d.id, d.data()),
           ],
         );
-  }
-
-  Future<void> markRead(String id) async {
-    try {
-      await _notices.doc(id).update({'readAt': FieldValue.serverTimestamp()});
-    } catch (e) {
-      throw UnknownFailure(e.toString());
-    }
-  }
-
-  /// Marks every notice in [unread] read, in one batch.
-  Future<void> markAllRead(Iterable<Notice> unread) async {
-    final pending = unread.where((n) => !n.isRead).toList();
-    if (pending.isEmpty) return;
-    try {
-      final batch = _firestore.batch();
-      for (final n in pending) {
-        batch.update(_notices.doc(n.id), {
-          'readAt': FieldValue.serverTimestamp(),
-        });
-      }
-      await batch.commit();
-    } catch (e) {
-      throw UnknownFailure(e.toString());
-    }
   }
 
   /// New notice document, for batching with the change.

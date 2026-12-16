@@ -14,83 +14,8 @@
 // The log is never edited and never read back by apps.
 
 import { HttpError } from './common.js';
-import { issueCode, signedInAccount } from './devices.js';
-
-// The daily cron (wrangler.toml, third entry) that runs the cleanup; index.js
-// uses it to tell the daily runs apart.
-export const ACCESS_CLEANUP_CRON = '20 3 * * *';
-
-const MAX_BODY_BYTES = 500;
-// Firebase uids are 28 characters; allow some slack but never a path.
-const UID_PATTERN = /^[A-Za-z0-9_-]{6,128}$/;
-const DEVICE_ROWS = 1000;
-const SENIOR_ROLES = new Set(['principal', 'deputyPrincipal']);
-
-async function targetFrom(request) {
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) throw new HttpError(413, 'Request is too large.');
-  let uid;
-  try {
-    uid = JSON.parse(text)?.uid;
-  } catch {
-    throw new HttpError(400, 'Invalid request.');
-  }
-  if (typeof uid !== 'string' || !UID_PATTERN.test(uid)) {
-    throw new HttpError(400, 'Invalid request.');
-  }
-  return uid;
-}
-
-// The person's record, active or not: staff first, then tutors.
-async function findAccount(env, uid, tools) {
-  const staff = await tools.read(env, `staff/${uid}`);
-  if (staff) {
-    return {
-      uid,
-      type: 'staff',
-      role: staff.role,
-      leading: staff.leading === true,
-      status: staff.status,
-    };
-  }
-  const tutor = await tools.read(env, `tutors/${uid}`);
-  if (tutor) return { uid, type: 'tutor', role: 'tutor', leading: false, status: tutor.status };
-  return null;
-}
-
-// Throws unless `caller` may issue or cancel for `target`.
-function assertSeniorOver(caller, target) {
-  const denied = new HttpError(403, 'You cannot manage this person\'s access code.');
-  if (caller.type !== 'staff') throw denied;
-  if (caller.uid === target.uid) throw denied;
-  const callerIsLeading = caller.role === 'director' && caller.leading === true;
-  if (target.type === 'staff' && target.role === 'director') {
-    // The Leading Director is covered by nobody here; other Directors by them.
-    if (target.leading || !callerIsLeading) throw denied;
-    return;
-  }
-  if (target.type === 'staff' && target.role === 'principal') {
-    if (!callerIsLeading) throw denied;
-    return;
-  }
-  if (!SENIOR_ROLES.has(caller.role)) throw denied;
-}
-
-async function senior(request, env, tools) {
-  const caller = await signedInAccount(request, env, tools);
-  // signedInAccount does not carry "leading", so read it for Directors.
-  const record = caller.type === 'staff' ? await tools.read(env, `staff/${caller.uid}`) : null;
-  return { ...caller, leading: record?.leading === true };
-}
-
-const randomId = () => crypto.randomUUID().replace(/-/g, '');
-
-async function record(env, tools, entry) {
-  await tools.writeDocument(env, `access_code_log/${randomId()}`, {
-    ...entry,
-    at: new Date(),
-  });
-}
+import { issueCode } from './devices.js';
+import { assertSeniorOver, findAccount, record, senior, targetFrom } from './recovery_helpers.js';
 
 // Deletes the person's code, lockout counter and every remembered device.
 // Returns how many devices went. Safe to repeat.
@@ -155,40 +80,5 @@ export async function cancelAccess(request, env, tools) {
   return Response.json({ cancelled: true, devices });
 }
 
-// Daily backstop for cancelAccess, in case the app could not reach the Worker
-// when someone was suspended or terminated: clears the codes and devices of
-// every suspended or terminated staff member and tutor. A handful of
-// subrequests however many accounts there are.
-export async function runAccessCleanup(env, tools) {
-  const inactive = new Set();
-  for (const collectionId of ['staff', 'tutors']) {
-    const rows = await tools.query(env, '', {
-      from: [{ collectionId }],
-      where: {
-        fieldFilter: {
-          field: { fieldPath: 'status' },
-          op: 'IN',
-          value: {
-            arrayValue: { values: [{ stringValue: 'suspended' }, { stringValue: 'terminated' }] },
-          },
-        },
-      },
-      limit: 1000,
-    });
-    for (const row of rows) inactive.add(row.id);
-  }
-  if (inactive.size === 0) return { accounts: 0, devices: 0 };
-
-  const devices = await tools.query(env, '', {
-    from: [{ collectionId: 'staff_devices' }],
-    limit: DEVICE_ROWS,
-  });
-  const paths = devices
-    .filter((d) => inactive.has(d.uid))
-    .map((d) => `staff_devices/${d.id}`);
-  for (const uid of inactive) {
-    paths.push(`access_codes/${uid}`, `access_attempts/uid_${uid}`);
-  }
-  await tools.deleteDocuments(env, paths);
-  return { accounts: inactive.size, devices: paths.filter((p) => p.startsWith('staff_devices/')).length };
-}
+export { ACCESS_CLEANUP_CRON } from './recovery_helpers.js';
+export { runAccessCleanup } from './recovery_cleanup_job.js';

@@ -4,21 +4,18 @@
 // `settings/semester`, never live data. Safe to run again at any time: each
 // step is recorded for the end date it was done for.
 
-import {
-  createDocument,
-  deleteDocuments,
-  mergeDocument,
-  query,
-  read,
-} from './service_account.js';
+import { createDocument, deleteDocuments, mergeDocument, query, read } from './service_account.js';
 
-const DEFAULT_TOOLS = { read, query, createDocument, mergeDocument, deleteDocuments };
+export const DEFAULT_TOOLS = { read, query, createDocument, mergeDocument, deleteDocuments };
 
-const REMINDER_DAYS = 3;
+export const REMINDER_DAYS = 3;
+
 // One commit takes at most 500 writes. The free plan allows 50 subrequests a
 // run, so a run clears at most 20 pages; the next run carries on.
 const PAGE = 500;
+
 const MAX_PAGES = 20;
+
 const SCHOOL_UTC_OFFSET_HOURS = 3; // East Africa Time
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -58,7 +55,7 @@ async function activeRegistrars(env, tools) {
 }
 
 // One notice per Registrar and end date; a repeat is a no-op (id already used).
-async function notify(env, tools, kind, endsOn, title, body) {
+export async function notify(env, tools, kind, endsOn, title, body) {
   for (const uid of await activeRegistrars(env, tools)) {
     await tools.createDocument(env, 'notices', `${kind}_${endsOn}_${uid}`, {
       toUid: uid,
@@ -74,7 +71,7 @@ async function notify(env, tools, kind, endsOn, title, body) {
 }
 
 // Deletes trash pages; returns how many were removed and whether it finished.
-async function emptyTrash(env, tools) {
+export async function emptyTrash(env, tools) {
   let removed = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
     const rows = await tools.query(env, '', {
@@ -89,39 +86,4 @@ async function emptyTrash(env, tools) {
   return { removed, done: false };
 }
 
-/**
- * Does today's work and says what it did: 'cleaned', 'partial' (more to
- * delete next run), 'reminded' or 'none'.
- */
-export async function runTrashJob(env, tools = DEFAULT_TOOLS, now = new Date()) {
-  const semester = await tools.read(env, 'settings/semester');
-  const endsOn = semester?.endsOn;
-  if (typeof endsOn !== 'string' || !isRealDate(endsOn)) return { action: 'none' };
-
-  const today = schoolDay(now);
-
-  if (today > endsOn) {
-    if (semester.cleanedFor === endsOn) return { action: 'none' };
-    const { removed, done } = await emptyTrash(env, tools);
-    if (!done) return { action: 'partial', removed };
-    await notify(
-      env, tools, 'trash_cleaned', endsOn, 'Trash was emptied',
-      `The semester ended on ${endsOn}, so ${removed} item${removed === 1 ? '' : 's'} ` +
-        'in Trash were deleted for good.',
-    );
-    await tools.mergeDocument(env, 'settings/semester', { cleanedFor: endsOn });
-    return { action: 'cleaned', removed };
-  }
-
-  if (today >= addDays(endsOn, -REMINDER_DAYS) && semester.reminderFor !== endsOn) {
-    await notify(
-      env, tools, 'trash_reminder', endsOn, 'Trash will be emptied soon',
-      `The semester ends on ${endsOn}. Everything in Trash is deleted for good the ` +
-        'day after. Restore anything you still need before then.',
-    );
-    await tools.mergeDocument(env, 'settings/semester', { reminderFor: endsOn });
-    return { action: 'reminded' };
-  }
-
-  return { action: 'none' };
-}
+export { runTrashJob } from './trash_job.js';

@@ -1,51 +1,5 @@
 import { HttpError } from './common.js';
-
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-const SENIORS = ['principal', 'registrar', 'bursar'];
-
-async function jsonBody(request) {
-  const text = await request.text();
-  if (text.length > 2000) throw new HttpError(413, 'Request is too large.');
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new HttpError(400, 'Invalid request.');
-  }
-}
-
-const stamp = (value) =>
-  value ? `_${new Date(value).toISOString().replace(/[^0-9]/g, '')}` : '';
-
-async function activeStaff(env, tools, roles) {
-  const all = await tools.query(env, '', { from: [{ collectionId: 'staff' }] });
-  return all.filter((a) => a.status === 'active' && roles.includes(a.role));
-}
-
-// Saves the in-app notice first, then pushes. Fixed ids make repeats harmless.
-export async function deliver(env, tools, id, notice) {
-  const created = await tools.createDocument(env, 'notices', id, {
-    ...notice, createdAt: new Date(), readAt: null,
-  });
-  if (!created) return 0;
-  let sent = 0;
-  try {
-    const devices = await tools.query(env, `/notification_devices/${notice.toUid}`, {
-      from: [{ collectionId: 'tokens' }],
-    });
-    for (const device of devices) {
-      if (typeof device.token !== 'string') continue;
-      const result = await tools.sendPush(env, device.token, { ...notice, id });
-      if (result.sent) sent++;
-      if (result.invalid) {
-        await tools.deleteDocument(
-          env, `notification_devices/${notice.toUid}/tokens/${device.id}`);
-      }
-    }
-  } catch (error) {
-    console.error('Approval push failed', error.message);
-  }
-  return sent;
-}
+import { ID_PATTERN, SENIORS, activeStaff, deliver, jsonBody, stamp } from './approval_events_delivery.js';
 
 /**
  * Announces an approval request, its decision, or a staff application.
@@ -121,21 +75,5 @@ export async function approvalEvent(request, env, tools) {
 
 export const activeWith = activeStaff;
 
-/**
- * One notice (kept) and one push for each person in [recipients]; [make]
- * returns { id, kind, title, body, fromUid, fromName, ref } for a person. Uses
- * the same delivery as the approval events, and fixed ids make repeats harmless.
- */
-export async function tell(env, tools, recipients, make) {
-  let notified = 0;
-  let pushSent = 0;
-  for (const person of recipients) {
-    const n = make(person);
-    pushSent += await deliver(env, tools, n.id, {
-      toUid: person.id, kind: n.kind, title: n.title, body: n.body,
-      sensitive: true, fromUid: n.fromUid, fromName: n.fromName, ref: n.ref,
-    });
-    notified++;
-  }
-  return { notified, pushSent };
-}
+export { deliver } from './approval_events_delivery.js';
+export { tell } from './approval_events_tell.js';

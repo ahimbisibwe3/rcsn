@@ -16,6 +16,7 @@ import '../../../widgets/coursework/open_result_document.dart';
 
 part 'uhpab_actions.dart';
 part 'uhpab_screen_student_number.dart';
+part 'uhpab_screen_documents.dart';
 
 /// UHPAB marks and documents; Registrar edits.
 class UhpabScreen extends StatefulWidget {
@@ -91,37 +92,7 @@ class _UhpabScreenState extends State<UhpabScreen> {
                 label: const Text('Open UHPAB sittings'),
               ),
               const SizedBox(height: 24),
-              Text('Documents', style: headings),
-              if (results.documents.isEmpty) const Text('No documents.'),
-              for (final document in results.documents)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.description),
-                    title: Text(document.title),
-                    subtitle: Text(document.published ? 'Published' : 'Draft'),
-                    onTap: () => openResultDocument(context, _studentNumber, document),
-                    trailing: _canEdit
-                        ? PopupMenuButton<String>(
-                            enabled: !_busy,
-                            onSelected: (a) => _documentAction(a, document),
-                            itemBuilder: (_) => _menu(document.published),
-                          )
-                        : null,
-                  ),
-                ),
-              if (_canEdit) ...[
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _upload,
-                  icon: const Icon(Icons.upload_file),
-                  label: const Text('Upload a document'),
-                ),
-                const SizedBox(height: 24),
-                TextButton.icon(
-                  onPressed: _busy ? null : _postPublicly,
-                  icon: const Icon(Icons.campaign),
-                  label: const Text('Post results publicly'),
-                ),
-              ],
+              ..._documentRows(context, results, headings),
             ],
           );
         },

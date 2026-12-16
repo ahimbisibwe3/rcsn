@@ -10,6 +10,7 @@ import '../../../widgets/forms/app_text_field.dart';
 
 part 'edit_staff_actions.dart';
 part 'edit_staff_dialog_has_editable_position.dart';
+part 'edit_staff_position_field.dart';
 
 /// Edit name and custom title; email and role are fixed.
 class EditStaffDialog extends StatefulWidget {
@@ -84,39 +85,7 @@ class _EditStaffDialogState extends State<EditStaffDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              if (!_hasEditablePosition)
-                TextFormField(
-                  initialValue: widget.staff.positionLabel,
-                  enabled: false,
-                  decoration: const InputDecoration(labelText: 'Position'),
-                )
-              else if (_loadingPositions)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(8),
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                )
-              else
-                DropdownButtonFormField<String>(
-                  initialValue: _titles.contains(_selectedTitle) ? _selectedTitle : null,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Position'),
-                  items: [
-                    for (final t in _titles)
-                      DropdownMenuItem<String>(value: t, child: Text(t)),
-                  ],
-                  validator: (v) => (v == null || v.trim().length < 2)
-                      ? 'Choose a position'
-                      : null,
-                  onChanged: _submitting
-                      ? null
-                      : (t) => setState(() => _selectedTitle = t),
-                ),
+              _positionField(),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 AppInlineError(failure: _error!),

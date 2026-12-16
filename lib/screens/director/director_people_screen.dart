@@ -24,6 +24,7 @@ import 'tell_directors.dart';
 
 part 'director_people_screen_invite.dart';
 part 'director_people_screen_menu.dart';
+part 'director_people_screen_rows.dart';
 
 /// The Directors, or (with [principal]) the Principal. The Leading Director
 /// invites, removes and reinstates Directors and hands over; the others can
@@ -99,42 +100,7 @@ class _DirectorPeopleScreenState extends State<DirectorPeopleScreen> {
               : !snapshot.hasData
                   ? const AppLoadingIndicator()
                   : ListView(
-                      children: [
-                        if (shown.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              widget.principal
-                                  ? 'There is no Principal yet.'
-                                  : 'There are no Directors yet.',
-                            ),
-                          ),
-                        for (final s in shown)
-                          ListTile(
-                            title: Text(s.name),
-                            subtitle: Text('${s.positionLabel}\n${s.email}'),
-                            isThreeLine: true,
-                            trailing: canInvite && s.id != me?.id
-                                ? _menu(s)
-                                : null,
-                          ),
-                        if (!widget.principal && canInvite && removed.isNotEmpty) ...[
-                          const ListTile(title: Text('Removed Directors')),
-                          for (final s in removed)
-                            ListTile(
-                              title: Text(s.name),
-                              subtitle: Text(s.email),
-                              trailing: TextButton(
-                                onPressed: () => _reinstate(s),
-                                child: const Text('Reinstate'),
-                              ),
-                            ),
-                        ],
-                        if (me != null && me.role == UserRole.director)
-                          LeaderReplacementCard(me: me, people: people),
-                        // Room for the Invite button.
-                        const SizedBox(height: 88),
-                      ],
+                      children: _peopleRows(me, canInvite, people, shown, removed),
                     ),
         );
       },

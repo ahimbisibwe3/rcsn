@@ -19,6 +19,7 @@ part 'structure_lists.dart';
 part 'admin_structure_actions.dart';
 part 'admin_structure_screen_ask_name.dart';
 part 'structure_lists_heading.dart';
+part 'structure_subject_rows.dart';
 
 /// Registrar builds subjects; the list follows the selected track.
 class AdminStructureScreen extends StatefulWidget {

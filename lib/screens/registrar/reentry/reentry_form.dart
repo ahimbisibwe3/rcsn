@@ -4,6 +4,9 @@ import '../../../core/constants/academic_structure.dart';
 import '../../../data/models/intake.dart';
 import '../../../data/models/student_record.dart';
 
+part 'reentry_form_class.dart';
+part 'reentry_form_submit.dart';
+
 /// The re-entry form: the fields and the submit button. The screen owns the
 /// state and the loading; this only draws it and reports changes.
 class ReentryForm extends StatelessWidget {
@@ -88,64 +91,8 @@ class ReentryForm extends StatelessWidget {
             helperText: 'A pushback is the next junior set as x.5 (15 to 15.5).',
           ),
         ),
-        Row(
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                initialValue: year,
-                decoration: const InputDecoration(labelText: 'Year'),
-                items: [
-                  for (final y in perYear.keys)
-                    DropdownMenuItem(value: y, child: Text('Year $y')),
-                ],
-                onChanged: onYearChanged,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                key: ValueKey(year),
-                initialValue: semester,
-                decoration: const InputDecoration(labelText: 'Semester'),
-                items: [
-                  for (var n = 1; n <= semesters; n++)
-                    DropdownMenuItem(value: n, child: Text('Semester $n')),
-                ],
-                onChanged: onSemesterChanged,
-              ),
-            ),
-          ],
-        ),
-        if (classNote != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              classNote!,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        TextField(
-          controller: number,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'New student number',
-            helperText: 'Suggested from the intake; you can change it.',
-          ),
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: busy ? null : onSubmit,
-          child: const Text('Re-enter student'),
-        ),
-        if (busy) const LinearProgressIndicator(),
+        ..._classFields(context, perYear, semesters),
+        ..._numberAndSubmit(context),
       ],
     );
   }

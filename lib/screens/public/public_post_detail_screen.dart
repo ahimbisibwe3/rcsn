@@ -15,6 +15,7 @@ import 'public_post_widgets.dart';
 import 'remove_post_dialog.dart';
 
 part 'public_post_detail_screen_edit.dart';
+part 'public_post_detail_screen_content.dart';
 
 /// One post; owner edits or deletes, Principal level removes. Pops true on
 /// change.
@@ -95,46 +96,7 @@ class _PublicPostDetailScreenState extends State<PublicPostDetailScreen> {
       body: ListView(
         children: [
           if (postCover(post, height: 240) case final cover?) cover,
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(post.title, style: AppTypography.heading2(context)),
-                const SizedBox(height: 8),
-                Text(
-                  '${post.authorName} · ${post.authorRoleLabel}'
-                  '${post.createdAt == null ? '' : ' · ${formatPostDate(post.createdAt)}'}',
-                  style: AppTypography.caption(context),
-                ),
-                if (post.wasEdited)
-                  Text(
-                    'Edited ${formatPostDate(post.editedAt)}',
-                    style: AppTypography.caption(context),
-                  ),
-                if (!post.isPublished)
-                  PostStatusNote(post: post),
-                if (post.category == PublicCategory.event &&
-                    post.eventDate != null) ...[
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      const Icon(Icons.event,
-                          size: 20, color: AppColors.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        formatPostDate(post.eventDate),
-                        style: AppTypography.heading3(context),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 18),
-                SelectableText(post.body, style: AppTypography.body(context)),
-                PostAttachments(post: post),
-              ],
-            ),
-          ),
+          _postContent(context, post),
         ],
       ),
     );

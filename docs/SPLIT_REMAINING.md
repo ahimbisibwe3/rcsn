@@ -18,7 +18,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. For pure moves it must end with `RESULT: IDENTICAL`. A cut adds signature lines, so it ends `DIFFERENT`; for a cut, check that the analyzer delta is only new mentions of unresolved Flutter types (`VoidCallback`, `BuildContext`, `IconData`, `Widget`) in the new signatures, one per mention, and nothing else. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 22 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 19 files
 
 
 **lib/data/models**
@@ -59,14 +59,11 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 **lib/screens/public**
 
 - `screens/public/admission/apply_screen.dart` 289 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (41 lines)
-- `screens/public/public_post_detail_screen.dart` 143 lines: cut `build` (108 lines, member of _PublicPostDetailScreenState) into helpers
 
 **lib/screens/registrar**
 
 - `screens/registrar/admissions/admit_applicant_screen.dart` 151 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (75 lines)
 - `screens/registrar/bio/student_bio_screen.dart` 153 lines: over 150: move sibling classes to parts, or cut the longest unit `build` (83 lines)
-- `screens/registrar/reentry/reentry_form.dart` 153 lines: cut `build` (105 lines, member of ReentryForm) into helpers
-- `screens/registrar/student_number/student_number_format_screen.dart` 155 lines: cut `build` (106 lines, member of _StudentNumberFormatScreenState) into helpers
 - `screens/registrar/timetables/timetable_details_dialog.dart` 152 lines: cut `build` (101 lines, member of _DetailsDialogState) into helpers
 - `screens/registrar/timetables/timetable_editor_screen.dart` 237 lines: cut `build` (157 lines, member of _TimetableEditorScreenState) into helpers
 - `screens/registrar/uhpab/uhpab_screen.dart` 132 lines: cut `build` (95 lines, member of _UhpabScreenState) into helpers

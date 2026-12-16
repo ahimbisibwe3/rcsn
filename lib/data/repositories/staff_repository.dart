@@ -16,6 +16,8 @@ import 'principal_action_repository.dart';
 part 'staff_creation.dart';
 part 'staff_creation_secondary_app.dart';
 part 'staff_creation_steps.dart';
+part 'staff_repository_edits.dart';
+part 'staff_repository_management.dart';
 
 /// Staff records; rules are the boundary. A second Firebase app creates logins
 /// so the Principal stays signed in. Termination: AccountExitRepository.
@@ -49,63 +51,6 @@ class StaffRepository {
     return _staff.doc(uid).snapshots().map(
           (doc) => doc.exists ? StaffAccount.fromFirestore(doc) : null,
         );
-  }
-
-  /// Saves the signed-in person's own phone number. The rules let anyone on
-  /// the staff change this one field of their own record.
-  Future<void> updateOwnPhone(String phone) async {
-    await ConnectivityGuard.requireOnline();
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) {
-      throw const UnauthorizedActionFailure('Please sign in again.');
-    }
-    final error = validatePhone(phone);
-    if (error != null) throw StaffManagementFailure(error);
-    try {
-      await _staff.doc(uid).update({
-        'phone': phone.trim(),
-        'updatedAt': FieldValue.serverTimestamp(),
-        'updatedBy': uid,
-      });
-    } catch (e) {
-      throw _mapWriteError(e);
-    }
-  }
-
-  /// Sets exactly [roles]; rules limit who and what.
-  Future<void> setRoles({
-    required String staffId,
-    required List<StaffRole> roles,
-  }) async {
-    await ConnectivityGuard.requireOnline();
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) {
-      throw const UnauthorizedActionFailure('Please sign in again.');
-    }
-    final unique = roles.toSet().toList();
-    if (unique.length > StaffRole.maxPerPerson) {
-      throw const StaffManagementFailure(
-        'A person can hold at most ${StaffRole.maxPerPerson} roles.',
-      );
-    }
-    await const VerificationGate().holdLazy(
-      PendingType.staffRoles,
-      target: staffId,
-      summary: () async => 'Roles of ${await recordLabel('staff/$staffId')}',
-      payload: () => {
-      'staffId': staffId,
-      'roles': [for (final r in roles) r.id],
-    },
-    );
-    try {
-      await _staff.doc(staffId).update({
-        'roles': [for (final r in unique) r.id],
-        'updatedAt': FieldValue.serverTimestamp(),
-        'updatedBy': uid,
-      });
-    } catch (e) {
-      throw _mapWriteError(e);
-    }
   }
 
   /// All staff, newest first (Principal level).
@@ -150,108 +95,6 @@ class StaffRepository {
         ])
         .snapshots()
         .map((snap) => snap.docs.map(StaffAccount.fromFirestore).toList());
-  }
-
-  /// A Director corrects their own name.
-  Future<void> updateOwnName(String name) async {
-    await ConnectivityGuard.requireOnline();
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) {
-      throw const UnauthorizedActionFailure('Please sign in again.');
-    }
-    try {
-      await _staff.doc(uid).update({
-        'name': name.trim(),
-        'updatedAt': FieldValue.serverTimestamp(),
-        'updatedBy': uid,
-      });
-    } catch (e) {
-      throw _mapWriteError(e);
-    }
-  }
-
-  /// Sends (or re-sends) the set-your-password email to a staff member.
-  Future<void> resendInvite(String email) async {
-    await ConnectivityGuard.requireOnline();
-    try {
-      await _auth.sendPasswordResetEmail(email: email);
-    } on FirebaseAuthException catch (e) {
-      throw StaffManagementFailure(
-        'The invite email could not be sent (${e.message ?? e.code}).',
-      );
-    }
-  }
-
-  /// Suspend or reactivate others (see rules).
-  Future<void> setStatus({
-    required String staffId,
-    required StaffStatus status,
-  }) async {
-    await ConnectivityGuard.requireOnline();
-    await const VerificationGate().holdLazy(
-      PendingType.staffStatus,
-      target: staffId,
-      summary: () async => 
-        '${status == StaffStatus.suspended ? 'Suspend' : 'Reactivate'} '
-        '${await recordLabel('staff/$staffId')}',
-      payload: () => {'staffId': staffId, 'status': status.name},
-    );
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) {
-      throw const UnauthorizedActionFailure('Please sign in again.');
-    }
-    try {
-      await _staff.doc(staffId).update({
-        'status': status.name,
-        'updatedAt': FieldValue.serverTimestamp(),
-        'updatedBy': uid,
-      });
-    } catch (e) {
-      throw _mapWriteError(e);
-    }
-  }
-
-  /// Edit name and position only (see rules).
-  Future<void> updateDetails({
-    required String staffId,
-    required String name,
-    String? position,
-  }) async {
-    await ConnectivityGuard.requireOnline();
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) {
-      throw const UnauthorizedActionFailure('Please sign in again.');
-    }
-    final cleanName = name.trim();
-    if (cleanName.length < 2 || cleanName.length > 100) {
-      throw const StaffManagementFailure(
-        'Enter the full name (2 to 100 characters).',
-      );
-    }
-    final title = position?.trim();
-    if (title != null && (title.length < 2 || title.length > 60)) {
-      throw const StaffManagementFailure('Choose a position.');
-    }
-    await const VerificationGate().holdLazy(
-      PendingType.staffDetails,
-      target: staffId,
-      summary: () async => 'Edit ${await recordLabel('staff/$staffId')}',
-      payload: () => {
-      'staffId': staffId,
-      'name': name,
-      'position': position,
-    },
-    );
-    try {
-      await _staff.doc(staffId).update({
-        'name': cleanName,
-        if (title != null) 'position': title,
-        'updatedAt': FieldValue.serverTimestamp(),
-        'updatedBy': uid,
-      });
-    } catch (e) {
-      throw _mapWriteError(e);
-    }
   }
 
   AppFailure _mapWriteError(Object e) {

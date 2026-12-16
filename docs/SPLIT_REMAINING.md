@@ -18,7 +18,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 4. After each folder run `DART=<path to dart> python3 tool/split_check/check.py`. It must end with `RESULT: IDENTICAL`. Then commit with `[skip ci]` to the branch.
 5. Dart SDK without Flutter (enough for the check): download `dart-sdk` from conda-forge (`https://conda.anaconda.org/conda-forge/linux-64/`), unpack it, and create a file named `version` containing the version number at the SDK root.
 
-## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 50 files
+## A. Needs a cut (one unit is longer than ~90 lines, or the file is over 150) — 46 files
 
 
 **lib/data/models**
@@ -27,11 +27,7 @@ State of branch `refactor-split-files` after the Dart, worker and rules stages. 
 
 **lib/data/repositories**
 
-- `data/repositories/staff_application_repository.dart` 211 lines: over 150: move sibling classes to parts, or cut the longest unit `approve` (68 lines)
-- `data/repositories/staff_repository.dart` 283 lines: over 150: move sibling classes to parts, or cut the longest unit `updateDetails` (42 lines)
-- `data/repositories/student_repository.dart` 224 lines: over 150: move sibling classes to parts, or cut the longest unit `createStudentRecord` (71 lines)
-- `data/repositories/tutor_repository.dart` 239 lines: over 150: move sibling classes to parts, or cut the longest unit `assignTutorToSubject` (32 lines)
-- `data/repositories/uhpab_attempt_repository.dart` 194 lines: over 150: move sibling classes to parts, or cut the longest unit `part` (47 lines)
+- `data/repositories/tutor_repository.dart` 155 lines: over 150: move sibling classes to parts, or cut the longest unit `assignTutorToSubject` (32 lines)
 
 **lib/data/services**
 

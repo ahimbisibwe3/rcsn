@@ -5,6 +5,8 @@ import '../../../data/models/semester_calendar.dart';
 import '../../../data/models/semester_end.dart';
 import '../../../data/repositories/semester_calendar_repository.dart';
 
+part 'semester_calendar_card_row.dart';
+
 /// The four dates, each with a button to set or change it. The semester end is
 /// also when Trash is emptied (the same date as on the Trash screen).
 class SemesterCalendarCard extends StatelessWidget {
@@ -50,28 +52,6 @@ class SemesterCalendarCard extends StatelessWidget {
     } on AppFailure catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
-  }
-
-  Widget _row(BuildContext context, CalendarDate field) {
-    final value = calendar.valueOf(field);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(field.label),
-      subtitle: Text(value ?? 'Not set'),
-      trailing: OutlinedButton(
-        onPressed: () => _pick(context, field),
-        child: Text(value == null ? 'Set date' : 'Change'),
-      ),
-    );
-  }
-
-  String get _note {
-    if (!calendar.nextIsSet) {
-      return 'Enter the next semester dates from UHPAB. A daily reminder '
-          'is sent while they are missing.';
-    }
-    return 'On ${calendar.nextStartsOn} every Active student moves up one '
-        'semester. Held students stay where they are.';
   }
 
   @override

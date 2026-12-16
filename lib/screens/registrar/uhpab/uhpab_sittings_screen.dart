@@ -19,6 +19,9 @@ import 'registration_card.dart';
 import 'sitting_dialog.dart';
 
 part 'uhpab_sittings_actions.dart';
+part 'uhpab_sittings_actions_correct.dart';
+part 'uhpab_sittings_screen_number.dart';
+part 'uhpab_sittings_screen_body.dart';
 
 /// A student's UHPAB sittings: which papers UHPAB registered, what each
 /// sitting gave (pass, fail or missed), and what is carried as a retake. The
@@ -51,11 +54,6 @@ class _UhpabSittingsScreenState extends State<UhpabSittingsScreen> {
   String? _semesterKey;
   bool _failed = false;
   bool _busy = false;
-
-  String get _number => widget.student.studentNumber;
-  String get _person => widget.student.personKey;
-  int get _year => widget.student.year;
-  int get _semester => widget.student.semester;
 
   @override
   void initState() {
@@ -101,25 +99,6 @@ class _UhpabSittingsScreenState extends State<UhpabSittingsScreen> {
     super.dispose();
   }
 
-  void _say(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _run(Future<void> Function() action, String done) async {
-    setState(() => _busy = true);
-    try {
-      await action();
-      _say(done);
-    } on AppFailure catch (e) {
-      _say(e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final stored = _stored;
@@ -142,92 +121,6 @@ class _UhpabSittingsScreenState extends State<UhpabSittingsScreen> {
               ? const AppLoadingIndicator()
               : _body(AttemptsLedger.merge(stored: stored, units: units),
                   subjects),
-    );
-  }
-
-  Widget _body(AttemptsLedger ledger, List<Subject> subjects) {
-    final headings = Theme.of(context).textTheme.titleMedium;
-    final key = _semesterKey;
-    UhpabRegistration? registration;
-    for (final r in _registrations) {
-      if (r.semesterKey == key && r.isFor(_year, _semester)) registration = r;
-    }
-    final candidates = UhpabRegistration.candidates(
-      current: [
-        for (final s in subjects)
-          if (s.year == _year && s.semester == _semester)
-            PaperRef(
-              id: s.id,
-              name: s.name,
-              year: s.year,
-              semester: s.semester,
-            ),
-      ],
-      ledger: ledger,
-    );
-    final names = <String, String>{
-      for (final a in ledger.attempts) a.subjectId: a.subjectName,
-    };
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          '${widget.student.name} · $_number',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const Text(
-          'Only UHPAB final exams count. A missed paper uses no attempt '
-          'and is carried as a retake.',
-        ),
-        if (key == null)
-          const Text(
-            "This semester's dates are not set. Set them in the semester "
-            'calendar first.',
-          ),
-        if (_busy) const LinearProgressIndicator(),
-        const SizedBox(height: 16),
-        RegistrationCard(
-          classLabel: 'Year $_year, Semester $_semester',
-          candidates: candidates,
-          saved: registration,
-          canEdit: _canEdit && key != null,
-          busy: _busy,
-          onSave: _saveRegistration,
-        ),
-        if (registration != null && registration.papers.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text('Record the sitting', style: headings),
-          for (final p in registration.papers)
-            Card(
-              child: ListTile(
-                title: Text(p.subjectName),
-                subtitle: Text(
-                  ledger.recordedFor(p.subjectId, _year, _semester)
-                      ? 'Recorded for this sitting'
-                      : 'Registered · no result yet',
-                ),
-                trailing: _canType &&
-                        !ledger.recordedFor(p.subjectId, _year, _semester)
-                    ? TextButton(
-                        onPressed: _busy ? null : () => _record(p, ledger),
-                        child: const Text('Record'),
-                      )
-                    : null,
-              ),
-            ),
-        ],
-        const SizedBox(height: 24),
-        Text('History by paper', style: headings),
-        if (ledger.attempts.isEmpty) const Text('No sittings recorded.'),
-        for (final id in names.keys)
-          PaperHistoryCard(
-            paperName: names[id]!,
-            subjectId: id,
-            sittings: ledger.forPaper(id),
-            ledger: ledger,
-            onCorrect: _canType && !_busy ? (a) => _correct(a, ledger) : null,
-          ),
-      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/common/app_loading_indicator.dart';
 
 part 'student_number_format_actions.dart';
+part 'student_number_format_screen_typed.dart';
 
 /// The Academic Registrar sets, edits or deletes the student number formats.
 class StudentNumberFormatScreen extends StatefulWidget {
@@ -42,31 +43,6 @@ class _StudentNumberFormatScreenState extends State<StudentNumberFormatScreen> {
     }
     _sample.dispose();
     super.dispose();
-  }
-
-  List<String> get _typed => [
-        for (final c in _fields)
-          if (c.text.trim().isNotEmpty) StudentNumber.normalize(c.text),
-      ];
-
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-      _note = null;
-    });
-    try {
-      await action();
-    } on SentForApproval catch (e) {
-      // Queued, not an error.
-      _note = e.message;
-    } on AppFailure catch (e) {
-      _error = e;
-    } catch (_) {
-      _error = const UnknownFailure('Something went wrong. Try again.');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   @override

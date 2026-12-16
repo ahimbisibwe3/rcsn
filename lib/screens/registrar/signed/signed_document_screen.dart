@@ -23,6 +23,8 @@ import '../documents/result_document_screen.dart';
 
 part 'signed_document_actions.dart';
 part 'signed_document_body.dart';
+part 'signed_document_actions_return.dart';
+part 'signed_document_actions_edit.dart';
 
 /// One kept document: its signatures, and what the person may do with it.
 /// The Registrar signs, picks the second signer and releases; the chosen

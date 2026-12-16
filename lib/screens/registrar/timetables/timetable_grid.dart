@@ -3,28 +3,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/models/timetable.dart';
 
 part 'timetable_grid_views.dart';
-
-/// Inclusive selection, normalised top-left first.
-class CellRange {
-  final int r1;
-  final int c1;
-  final int r2;
-  final int c2;
-
-  const CellRange(this.r1, this.c1, this.r2, this.c2);
-
-  factory CellRange.between(int ar, int ac, int fr, int fc) => CellRange(
-        ar < fr ? ar : fr,
-        ac < fc ? ac : fc,
-        ar < fr ? fr : ar,
-        ac < fc ? fc : ac,
-      );
-
-  bool contains(int r, int c) => r >= r1 && r <= r2 && c >= c1 && c <= c2;
-  int get rowCount => r2 - r1 + 1;
-  int get colCount => c2 - c1 + 1;
-  bool get isSingle => r1 == r2 && c1 == c2;
-}
+part 'timetable_grid_cell_range.dart';
+part 'timetable_grid_header_box.dart';
 
 /// "A", "B", ... "T": spreadsheet-style column letter.
 String columnLabel(int col) => String.fromCharCode(65 + col);
@@ -82,35 +62,6 @@ class TimetableGrid extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _headerBox({
-    required String text,
-    required double width,
-    required double height,
-    required bool highlighted,
-    required VoidCallback? onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: width,
-        height: height,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: highlighted ? const Color(0xFFCFE0E6) : const Color(0xFFEDEDED),
-          border: Border.all(color: Colors.black26, width: 0.5),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: Colors.black54,
           ),
         ),
       ),

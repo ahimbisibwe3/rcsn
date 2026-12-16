@@ -9,6 +9,8 @@ import '../../../widgets/common/app_loading_indicator.dart';
 import 'admission_detail_screen.dart';
 import 'admission_report_screen.dart';
 
+part 'admissions_screen_reload.dart';
+
 /// The Registrar and assistants: applications from the Public Space, newest
 /// first, filtered by intake and searched by name or reference.
 class AdmissionsScreen extends StatefulWidget {
@@ -30,94 +32,6 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
   void dispose() {
     _api.close();
     super.dispose();
-  }
-
-  Future<void> _reload() async {
-    final next = _api.applications();
-    setState(() => _records = next);
-    // The builder shows any error.
-    await next.then((_) {}, onError: (_) {});
-  }
-
-  Widget _list(List<AdmissionRecord> all) {
-    final intakes = {for (final r in all) r.intake}.toList()..sort();
-    final shown = [
-      for (final r in all)
-        if ((_intake == null || r.intake == _intake) &&
-            (_stage == null || r.stage == _stage) &&
-            r.matches(_query))
-          r,
-    ];
-    return RefreshIndicator(
-      onRefresh: _reload,
-      child: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              labelText: 'Name or reference',
-            ),
-            onChanged: (value) => setState(() => _query = value),
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final intake in <String?>[null, ...intakes])
-                ChoiceChip(
-                  label: Text(intake == null ? 'All' : intakeTitle(intake)),
-                  selected: _intake == intake,
-                  onSelected: (_) => setState(() => _intake = intake),
-                ),
-            ],
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final stage in <String?>[
-                null,
-                'new',
-                'contacted',
-                'admitted',
-                'rejected',
-              ])
-                ChoiceChip(
-                  label: Text(stage == null ? 'Any stage' : stageLabel(stage)),
-                  selected: _stage == stage,
-                  onSelected: (_) => setState(() => _stage = stage),
-                ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text('${shown.length} of ${all.length}'),
-          ),
-          for (final record in shown)
-            Card(
-              child: ListTile(
-                title: Text(record.fullName),
-                subtitle: Text(
-                  '${record.reference}\n'
-                  '${record.admittedNumber.isNotEmpty ? 'Admitted: ${record.admittedNumber}' : record.stage == 'new' ? (record.programmes.isEmpty ? '' : programmeLabel(record.programmes.first)) : stageLabel(record.stage)}',
-                ),
-                isThreeLine: true,
-                trailing: record.paymentStatus == 'confirmed'
-                    ? const Icon(Icons.verified, semanticLabel: 'Fee paid')
-                    : const Icon(Icons.hourglass_empty,
-                        semanticLabel: 'Fee not confirmed'),
-                onTap: () async {
-                  final admitted = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute<bool>(
-                      builder: (_) => AdmissionDetailScreen(record: record),
-                    ),
-                  );
-                  if (admitted == true && mounted) await _reload();
-                },
-              ),
-            ),
-        ],
-      ),
-    );
   }
 
   @override

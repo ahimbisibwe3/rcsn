@@ -21,29 +21,9 @@ export 'timetable_list_mode.dart' show TimetableListMode, trackText;
 
 part 'timetable_list_tile.dart';
 part 'timetable_list_actions.dart';
-
-class TimetableListScreen extends StatelessWidget {
-  final TimetableListMode mode;
-
-  const TimetableListScreen({super.key, required this.mode});
-
-  @override
-  Widget build(BuildContext context) {
-    // Staff get the academic drawer.
-    final isStaffView = mode == TimetableListMode.registrar ||
-        mode == TimetableListMode.principal;
-    return Scaffold(
-      appBar: AppBar(
-        leading: isStaffView ? const DrawerMenuButton() : null,
-        title: Text(modeTitle(mode)),
-      ),
-      drawer: isStaffView
-          ? academicDrawer(context, current: 'timetables')
-          : null,
-      body: TimetableListBody(mode: mode),
-    );
-  }
-}
+part 'timetable_list_actions_toggle_publish.dart';
+part 'timetable_list_screen_timetable_list_screen.dart';
+part 'timetable_list_screen_can_edit.dart';
 
 /// The list without a Scaffold, so the Public Space can embed it as a tab.
 class TimetableListBody extends StatefulWidget {
@@ -64,38 +44,10 @@ class _TimetableListBodyState extends State<TimetableListBody>
   @override
   bool get wantKeepAlive => true;
 
-  bool get _canEdit => widget.mode == TimetableListMode.registrar;
-
   @override
   void initState() {
     super.initState();
     _future = _load();
-  }
-
-  Future<void> _refresh() async {
-    final next = _load();
-    setState(() => _future = next);
-    try {
-      await next;
-    } catch (_) {
-      // The FutureBuilder shows the error.
-    }
-  }
-
-  void _snack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _open(Timetable t) async {
-    if (_canEdit) {
-      await context.push(AppRoutes.registrarTimetableEdit(t.id));
-      if (mounted) _refresh();
-    } else {
-      await context.push(AppRoutes.timetableView(t.id));
-    }
   }
 
   @override

@@ -15,6 +15,7 @@ import '../../../widgets/common/app_loading_indicator.dart';
 import '../../../widgets/coursework/open_result_document.dart';
 
 part 'uhpab_actions.dart';
+part 'uhpab_screen_student_number.dart';
 
 /// UHPAB marks and documents; Registrar edits.
 class UhpabScreen extends StatefulWidget {
@@ -31,54 +32,6 @@ class _UhpabScreenState extends State<UhpabScreen> {
   late final bool _canEdit =
       context.read<AuthProvider>().hasRegistrarDuty;
   bool _busy = false;
-
-  String get _studentNumber => widget.student.studentNumber;
-
-  void _say(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _run(Future<void> Function() action, String done) async {
-    setState(() => _busy = true);
-    try {
-      await action();
-      _say(done);
-    } on AppFailure catch (e) {
-      _say(e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<bool> _confirm(String title, String message, String action) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-
-  List<PopupMenuEntry<String>> _menu(bool published) => [
-        published
-            ? const PopupMenuItem(value: 'recall', child: Text('Recall'))
-            : const PopupMenuItem(value: 'publish', child: Text('Publish')),
-        const PopupMenuItem(value: 'delete', child: Text('Delete')),
-      ];
 
   @override
   Widget build(BuildContext context) {

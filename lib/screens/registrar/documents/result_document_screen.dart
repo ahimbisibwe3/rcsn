@@ -29,6 +29,10 @@ import '../../../widgets/common/app_loading_indicator.dart';
 
 part 'result_document_form.dart';
 part 'result_document_actions.dart';
+part 'result_document_form_build_form.dart';
+part 'result_document_form_build_section.dart';
+part 'result_document_screen_fill.dart';
+part 'result_document_screen_keep_for_signing.dart';
 
 /// Prepare, edit and save a result PDF, or keep it for signing. With
 /// [existing] it edits a document already kept for signing instead.
@@ -75,128 +79,6 @@ class _ResultDocumentScreenState extends State<ResultDocumentScreen> {
   void initState() {
     super.initState();
     _load();
-  }
-
-  void _fill() {
-    _document = ResultDocument.build(
-      student: widget.student!,
-      template: _template!,
-      coursework: _coursework,
-      uhpab: _uhpab,
-      issued: DateFormat('d MMMM yyyy').format(DateTime.now()),
-      only: _only,
-      school: _school,
-      history: _history,
-    );
-    _edited = false;
-    _version++;
-  }
-
-  Future<void> _choose((int, int)? only) async {
-    if (!await _confirmDiscard() || !mounted) {
-      // Puts the picker back on the document that is still shown.
-      if (mounted) setState(() => _version++);
-      return;
-    }
-    setState(() {
-      _only = only;
-      _fill();
-    });
-  }
-
-  Future<void> _savePdf() async {
-    final existing = widget.existing;
-    final kind = existing != null
-        ? existing.kind
-        : _only == null
-            ? 'transcript'
-            : 'results_Y${_only!.$1}S${_only!.$2}';
-    final number = existing?.studentNumber ?? widget.student!.studentNumber;
-    final logo = await rootBundle.load('assets/images/school_logo.jpg');
-    final photo = await StudentBioRepository()
-        .officialPhoto(StudentNumber.bioKey(number));
-    if (!mounted) return;
-    await saveToPhone(
-      context,
-      '${kind}_${StudentNumber.bioKey(number)}.pdf',
-      resultPdf(
-        _document!,
-        logo: logo.buffer.asUint8List(logo.offsetInBytes, logo.lengthInBytes),
-        photo: photo,
-      ),
-    );
-  }
-
-  /// Keeps the document for signing (or saves the edit of a kept one), which
-  /// clears every signature on it.
-  Future<void> _keepForSigning() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
-    final document = _document!;
-    final existing = widget.existing;
-    final repository = SignedDocumentRepository();
-    final account = context.read<AuthProvider>().staffAccount;
-    if (account == null) return;
-    setState(() => _busy = true);
-    try {
-      if (existing != null) {
-        await repository.edit(
-          existing,
-          title: document.title,
-          content: document.toJsonText(),
-          editorName: account.name,
-          editorPosition: account.positionLabel,
-        );
-        _edited = false;
-        if (mounted) router.pop();
-      } else {
-        final student = widget.student!;
-        final id = await repository.create(
-          kind: _only == null ? 'transcript' : 'result_slip',
-          studentNumber: student.studentNumber,
-          studentName: student.name,
-          title: document.title,
-          content: document.toJsonText(),
-          createdByName: account.name,
-          createdByPosition: account.positionLabel,
-        );
-        _edited = false;
-        if (mounted) router.pushReplacement(AppRoutes.signedDocument, extra: id);
-      }
-    } on AppFailure catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _saveTemplate() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final document = _document!;
-    final values = {
-      ...document.wording,
-      // Comes from the school's codes each time.
-      'accreditation': '',
-      _only == null ? 'transcriptTitle' : 'slipTitle': document.title,
-    };
-    setState(() => _busy = true);
-    try {
-      await _templates.save(values);
-      _template = DocumentTemplate.fromMap(values);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Saved as the school template.')),
-      );
-    } on AppFailure catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  /// A change to the document's text.
-  void _change(VoidCallback apply) {
-    apply();
-    if (!_edited) setState(() => _edited = true);
   }
 
   @override

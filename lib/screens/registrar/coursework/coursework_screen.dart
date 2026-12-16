@@ -17,6 +17,10 @@ import 'coursework_row.dart';
 part 'coursework_form.dart';
 part 'coursework_actions.dart';
 part 'coursework_loading.dart';
+part 'coursework_actions_publish.dart';
+part 'coursework_form_build_subject_picker.dart';
+part 'coursework_form_build_row.dart';
+part 'coursework_screen_dirty.dart';
 
 /// Enter, draft, publish and recall coursework.
 class CourseworkScreen extends StatefulWidget {
@@ -44,62 +48,11 @@ class _CourseworkScreenState extends State<CourseworkScreen> {
   /// Counts class list loads, so that a slow one cannot replace a newer one.
   int _load = 0;
 
-  bool get _dirty => _rows?.any((r) => r.isChanged) ?? false;
-
   @override
   void dispose() {
     _disposeRows(_rows);
     super.dispose();
   }
-
-  /// After the frame, once no text field is still using the controllers.
-  void _disposeRows(List<CourseworkRow>? rows) {
-    if (rows == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final row in rows) {
-        row.dispose();
-      }
-    });
-  }
-
-  void _clearRows() {
-    _load++;
-    _disposeRows(_rows);
-    _rows = null;
-    _error = null;
-  }
-
-  Future<bool> _confirm(String title, String message, String action) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-
-  Future<bool> _confirmDiscard() async =>
-      !_dirty ||
-      await _confirm(
-        'Discard unsaved marks?',
-        'Marks you typed have not been saved.',
-        'Discard',
-      );
-
-  void _say(String message) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
 
   @override
   Widget build(BuildContext context) {

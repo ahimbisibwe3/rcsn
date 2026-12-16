@@ -6,6 +6,8 @@ import '../../../data/repositories/discipline_repository.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/date_field.dart';
 
+part 'case_dialog_save.dart';
+
 class CaseDialog extends StatefulWidget {
   final DisciplineRepository repository;
   final String studentNumber;
@@ -42,35 +44,6 @@ class _CaseDialogState extends State<CaseDialog> {
     _offence.dispose();
     _action.dispose();
     super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.repository.save(
-        DisciplineCase(
-          id: _id,
-          studentNumber: widget.studentNumber,
-          date: _date.text,
-          offence: _offence.text.trim(),
-          action: _action.text.trim(),
-          status: _status,
-          visible: _visible,
-        ),
-      );
-      if (mounted) Navigator.pop(context, true);
-    } on AppFailure catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = e;
-        });
-      }
-    }
   }
 
   @override

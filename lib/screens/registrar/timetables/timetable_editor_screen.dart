@@ -20,6 +20,10 @@ part 'editor_file_actions.dart';
 part 'editor_keyboard.dart';
 part 'editor_toolbar.dart';
 part 'editor_history.dart';
+part 'editor_file_actions_delete.dart';
+part 'editor_structure_bar_footnote_panel.dart';
+part 'editor_structure_bar_footnote_dialog.dart';
+part 'timetable_editor_screen_range.dart';
 
 /// Registrar's grid editor (touch, mouse, keyboard; Ctrl+Z/Y/S).
 class TimetableEditorScreen extends StatefulWidget {
@@ -59,9 +63,6 @@ class _TimetableEditorScreenState extends State<TimetableEditorScreen> {
   int _anchorC = 0;
   int _focusR = 0;
   int _focusC = 0;
-
-  CellRange get _range =>
-      CellRange.between(_anchorR, _anchorC, _focusR, _focusC);
 
   @override
   void initState() {

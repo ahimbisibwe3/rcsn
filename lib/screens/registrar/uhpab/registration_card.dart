@@ -1,35 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../data/models/uhpab_registration.dart';
 
-/// Ticks the papers UHPAB registered the student for, from a pre-filled list:
-/// the papers of the student's class that can still be sat, then the carried
-/// retakes. A paper left unticked is missed.
-class RegistrationCard extends StatefulWidget {
-  /// For example `Year 2, Semester 1`.
-  final String classLabel;
-
-  /// The pre-filled list.
-  final List<RegisteredPaper> candidates;
-
-  /// What is saved for this class, or null.
-  final UhpabRegistration? saved;
-  final bool canEdit;
-  final bool busy;
-  final Future<void> Function(List<RegisteredPaper> papers) onSave;
-
-  const RegistrationCard({
-    super.key,
-    required this.classLabel,
-    required this.candidates,
-    required this.saved,
-    required this.canEdit,
-    required this.busy,
-    required this.onSave,
-  });
-
-  @override
-  State<RegistrationCard> createState() => _RegistrationCardState();
-}
+part 'registration_card_registration_card.dart';
+part 'registration_card_papers.dart';
 
 class _RegistrationCardState extends State<RegistrationCard> {
   late Set<String> _ticked = _savedIds();
@@ -38,29 +11,11 @@ class _RegistrationCardState extends State<RegistrationCard> {
   Set<String> _savedIds() =>
       {for (final p in widget.saved?.papers ?? <RegisteredPaper>[]) p.subjectId};
 
-  /// The candidates, plus any saved paper that has since dropped off the list.
-  List<RegisteredPaper> get _papers {
-    final listed = {for (final p in widget.candidates) p.subjectId};
-    return [
-      ...widget.candidates,
-      for (final p in widget.saved?.papers ?? <RegisteredPaper>[])
-        if (!listed.contains(p.subjectId)) p,
-    ];
-  }
-
   @override
   void didUpdateWidget(RegistrationCard old) {
     super.didUpdateWidget(old);
     // Follow the saved registration until the Registrar has changed a tick.
     if (!_dirty) _ticked = _savedIds();
-  }
-
-  Future<void> _save() async {
-    await widget.onSave([
-      for (final p in _papers)
-        if (_ticked.contains(p.subjectId)) p,
-    ]);
-    if (mounted) setState(() => _dirty = false);
   }
 
   @override

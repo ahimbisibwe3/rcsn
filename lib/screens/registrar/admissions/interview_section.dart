@@ -5,6 +5,8 @@ import '../../../data/models/admission.dart';
 import '../../../data/services/admission_api.dart';
 import '../../../widgets/common/app_error_display.dart';
 
+part 'interview_section_record.dart';
+
 /// The interview result for one application. Admission opens once it is
 /// "passed"; the applicant is told either way.
 class InterviewSection extends StatefulWidget {
@@ -28,61 +30,6 @@ class _InterviewSectionState extends State<InterviewSection> {
   late String _note = widget.record.interviewNote;
   AppFailure? _error;
   bool _busy = false;
-
-  Future<void> _record(String result) async {
-    var note = '';
-    if (result == 'not_admitted') {
-      final given = await _askReason();
-      if (given == null) return;
-      note = given;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.api.recordInterview(widget.record.id, result, note: note);
-      if (!mounted) return;
-      setState(() {
-        _result = result;
-        _note = note;
-      });
-      widget.onChanged(result);
-    } on AppFailure catch (e) {
-      if (mounted) setState(() => _error = e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<String?> _askReason() async {
-    final controller = TextEditingController();
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Not admitted'),
-        content: TextField(
-          controller: controller,
-          maxLength: 500,
-          decoration: const InputDecoration(
-            labelText: 'Reason (the applicant sees it)',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    return reason == null || reason.length < 2 ? null : reason;
-  }
 
   @override
   Widget build(BuildContext context) => Column(

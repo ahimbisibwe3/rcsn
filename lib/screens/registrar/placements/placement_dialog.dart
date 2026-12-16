@@ -5,6 +5,8 @@ import '../../../data/repositories/placement_repository.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/date_field.dart';
 
+part 'placement_dialog_save.dart';
+
 class PlacementDialog extends StatefulWidget {
   final PlacementRepository repository;
   final String studentNumber;
@@ -42,66 +44,6 @@ class _PlacementDialogState extends State<PlacementDialog> {
       c.dispose();
     }
     super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    final dates = Placement.dateError(_start.text, _end.text);
-    if (dates != null) {
-      setState(() => _error = CourseworkFailure(dates));
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.repository.save(
-        widget.studentNumber,
-        Placement(
-          id: _id,
-          hospital: _hospital.text.trim(),
-          activities: _activities.text.trim(),
-          experience: _experience.text.trim(),
-          startDate: _start.text,
-          endDate: _end.text,
-        ),
-      );
-      if (mounted) Navigator.pop(context, true);
-    } on AppFailure catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = e;
-        });
-      }
-    }
-  }
-
-  Widget _text(
-    TextEditingController controller,
-    String label,
-    String missing,
-  ) =>
-      TextFormField(
-        controller: controller,
-        decoration: InputDecoration(labelText: label),
-        textCapitalization: TextCapitalization.sentences,
-        maxLength: Placement.maxText,
-        minLines: 3,
-        maxLines: 8,
-        validator: (v) => (v ?? '').trim().isEmpty ? missing : null,
-      );
-
-  Widget _dateField(TextEditingController controller, String label) {
-    final now = DateTime.now();
-    return DateField(
-      controller: controller,
-      label: label,
-      initialDate: now,
-      firstDate: DateTime(now.year - 5),
-      lastDate: DateTime(now.year + 5, 12, 31),
-    );
   }
 
   @override

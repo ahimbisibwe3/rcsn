@@ -8,6 +8,8 @@ import '../../../data/models/student_status.dart';
 import '../../../providers/student_provider.dart';
 import '../../../widgets/common/app_error_display.dart';
 
+part 'student_account_inactive_screen_body.dart';
+
 /// Inactive student; can still sign out.
 class StudentAccountInactiveScreen extends StatelessWidget {
   const StudentAccountInactiveScreen({super.key});
@@ -70,47 +72,6 @@ class StudentAccountInactiveScreen extends StatelessWidget {
         ),
     };
 
-    return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.block,
-                size: 56,
-                color: Colors.grey.shade600,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey),
-              ),
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.exit_to_app, size: 18),
-                label: const Text('Sign out'),
-                onPressed: () async {
-                  await context.read<StudentProvider>().clearSession();
-                  if (context.mounted) {
-                    context.go(AppRoutes.studentStart);
-                  }
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return _body(context, title, message);
   }
 }

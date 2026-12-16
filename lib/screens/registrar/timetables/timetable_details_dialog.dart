@@ -3,6 +3,8 @@ import '../../../core/constants/academic_structure.dart';
 import '../../../data/models/timetable.dart';
 
 part 'timetable_details_dialog_submit.dart';
+part 'timetable_details_dialog_text_fields.dart';
+part 'timetable_details_dialog_choices.dart';
 
 /// Title and audience details.
 class DetailsDialog extends StatefulWidget {
@@ -57,79 +59,8 @@ class _DetailsDialogState extends State<DetailsDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(
-                controller: _title,
-                maxLength: 120,
-                decoration: InputDecoration(
-                  labelText: 'Title',
-                  errorText: _titleError,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _subtitle,
-                maxLength: 200,
-                decoration: const InputDecoration(
-                  labelText: 'Subtitle (optional)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _year,
-                maxLength: 20,
-                decoration: const InputDecoration(
-                  labelText: 'Academic year, e.g. 2026/27',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              _dropdown<TimetableType>(
-                label: 'Type',
-                values: TimetableType.values,
-                selected: _type,
-                text: (t) => t.label,
-                onSelected: (t) => _type = t,
-              ),
-              const SizedBox(height: 16),
-              _dropdown<TimetableAudience>(
-                label: 'Who is it for?',
-                values: TimetableAudience.values,
-                selected: _audience,
-                text: (a) => a.label,
-                onSelected: (a) => _audience = a,
-              ),
-              const SizedBox(height: 16),
-              _dropdown<String>(
-                label: 'Program',
-                values: ['', ...ProgramType.values.map((p) => p.name)],
-                selected: _programType,
-                text: _programLabel,
-                onSelected: (name) {
-                  _programType = name;
-                  _fixYearAndSemester();
-                },
-              ),
-              const SizedBox(height: 16),
-              _dropdown<int>(
-                label: 'Year',
-                values: _yearChoices,
-                selected: _yearNo,
-                text: (y) => y == 0 ? 'All years' : 'Year $y',
-                onSelected: (y) {
-                  _yearNo = y;
-                  _fixYearAndSemester();
-                },
-              ),
-              const SizedBox(height: 16),
-              _dropdown<int>(
-                label: 'Semester',
-                values: _semesterChoices,
-                selected: _semester,
-                text: (s) => s == 0 ? 'All semesters' : 'Semester $s',
-                onSelected: (s) => _semester = s,
-              ),
+              ..._textFields(),
+              ..._choices(),
               const SizedBox(height: 12),
               const Text(
                 'Choose a program to pick subjects by year and semester.',

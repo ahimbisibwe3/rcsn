@@ -21,6 +21,8 @@ import '../../../providers/auth_provider.dart';
 import '../../../widgets/common/app_loading_indicator.dart';
 
 part 'release_report_screen_load_figures.dart';
+part 'release_report_screen_figures.dart';
+part 'release_report_screen_release.dart';
 
 /// The Principal or Deputy reviews the figures of a report for a period (the
 /// academic, financial, discipline or student lifecycle report), adds a note
@@ -92,70 +94,11 @@ class _ReleaseReportScreenState extends State<ReleaseReportScreen> {
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    DropdownButtonFormField<DirectorReportType>(
-                      initialValue: _type,
-                      decoration: const InputDecoration(labelText: 'Report'),
-                      items: [
-                        for (final t in _types)
-                          DropdownMenuItem(value: t, child: Text(t.label)),
-                      ],
-                      onChanged: (t) => _choose(type: t),
-                    ),
+                    ..._selectors(),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      initialValue: _period,
-                      decoration: const InputDecoration(labelText: 'Period'),
-                      items: [
-                        for (final p in _periods)
-                          DropdownMenuItem(value: p, child: Text(p)),
-                      ],
-                      onChanged: (p) => _choose(period: p),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      switch (_type) {
-                        DirectorReportType.discipline ||
-                        DirectorReportType.lifecycle =>
-                          '${_type.label} figures for $_period',
-                        _ => '${_type.label} figures (counted now)',
-                      },
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    for (final e in figures.entries)
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(e.key),
-                        trailing: Text(NumberFormat.decimalPattern('en_US').format(e.value)),
-                      ),
+                    ..._figureRows(context, figures),
                     const SizedBox(height: 8),
-                    TextField(
-                      controller: _note,
-                      maxLength: 2000,
-                      maxLines: 5,
-                      decoration: const InputDecoration(
-                        labelText: 'Note to the Directors',
-                        alignLabelWithHint: true,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed:
-                          _busy ? null : () => _release(figures, existing),
-                      child: Text(
-                        mine.isEmpty
-                            ? 'Release to Directors'
-                            : 'Release version ${mine.first.version + 1}',
-                      ),
-                    ),
-                    if (mine.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        'Already released for $_period: '
-                        'version ${mine.first.version} '
-                        'by ${mine.first.releasedByName}.',
-                      ),
-                    ],
+                    ..._releaseSection(figures, existing, mine),
                   ],
                 );
               },

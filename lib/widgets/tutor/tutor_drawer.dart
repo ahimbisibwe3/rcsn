@@ -7,6 +7,8 @@ import '../../providers/auth_provider.dart';
 import '../staff/notice_drawer_widgets.dart';
 import '../profile/profile_avatar.dart';
 
+part 'tutor_drawer_links.dart';
+
 /// Which tutor screen is open, so the drawer can highlight it.
 enum TutorDrawerPage { subjects, settings }
 
@@ -78,37 +80,7 @@ class TutorDrawer extends StatelessWidget {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                row(
-                  Icons.menu_book_outlined,
-                  'My subjects',
-                  () {
-                    if (current != TutorDrawerPage.subjects) {
-                      context.go(AppRoutes.tutorDashboard);
-                    }
-                  },
-                  selected: current == TutorDrawerPage.subjects,
-                ),
-                row(
-                  Icons.calendar_month_outlined,
-                  'Timetables',
-                  () => context.push(AppRoutes.tutorTimetables),
-                ),
-                row(
-                  Icons.campaign_outlined,
-                  'Public Space',
-                  () => context.push(AppRoutes.publicHome),
-                ),
-                row(
-                  Icons.report_outlined,
-                  'Discipline reports',
-                  () => context.push(AppRoutes.myReports),
-                ),
-                row(
-                  Icons.person_outline,
-                  'Profile',
-                  () => context.push(AppRoutes.tutorProfile),
-                ),
-                NoticesDrawerTile(onAct: run),
+                ..._links(context, run, row),
               ],
             ),
           ),

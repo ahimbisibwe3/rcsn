@@ -9,6 +9,8 @@ import '../../widgets/common/app_error_display.dart';
 import '../../widgets/common/app_loading_indicator.dart';
 import 'public_post_widgets.dart';
 
+part 'public_review_screen_load.dart';
+
 /// Old pending posts (Principal level).
 class PublicReviewScreen extends StatefulWidget {
   const PublicReviewScreen({super.key});
@@ -27,38 +29,6 @@ class _PublicReviewScreenState extends State<PublicReviewScreen> {
   void initState() {
     super.initState();
     _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loadError = null;
-      _posts = null;
-    });
-    try {
-      final posts = await _repository.fetchPending();
-      if (mounted) setState(() => _posts = posts);
-    } catch (e) {
-      if (mounted) setState(() => _loadError = UnknownFailure(e.toString()));
-    }
-  }
-
-  Future<void> _decide(PublicPost post, PostStatus status) async {
-    setState(() => _busyId = post.id);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await _repository.moderate(post.id, status);
-      if (!mounted) return;
-      setState(() => _posts = _posts?.where((p) => p.id != post.id).toList());
-      messenger.showSnackBar(SnackBar(
-        content: Text(status == PostStatus.published
-            ? 'Published.'
-            : 'Rejected.'),
-      ));
-    } on AppFailure catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    } finally {
-      if (mounted) setState(() => _busyId = null);
-    }
   }
 
   @override

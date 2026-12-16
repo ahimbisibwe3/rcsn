@@ -14,6 +14,7 @@ import '../../../widgets/forms/academic_structure_picker.dart';
 import '../../../widgets/forms/app_text_field.dart';
 
 part 'bursar_add_fee_actions.dart';
+part 'bursar_add_fee_actions_save.dart';
 
 /// New tuition record; "Find student" fills by student number. Never writes `students`.
 class BursarAddFeeScreen extends StatefulWidget {

@@ -12,6 +12,7 @@ import '../../widgets/common/app_error_display.dart';
 import 'public_post_widgets.dart';
 
 part 'public_compose_actions.dart';
+part 'public_compose_actions_submit.dart';
 
 /// New post, live at once. Video and audio go as links.
 class PublicComposeScreen extends StatefulWidget {

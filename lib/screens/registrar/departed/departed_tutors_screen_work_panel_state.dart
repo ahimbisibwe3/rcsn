@@ -4,21 +4,6 @@ class _WorkPanelState extends State<_WorkPanel> {
   late Future<DepartedWork> _work =
       widget.exits.loadDepartedWork(widget.tutor.id);
 
-  Future<void> _handOver(DepartedFile file) async {
-    final done = await handOverHeldFile(
-      context,
-      widget.exits,
-      fileId: file.id,
-      subjectId: file.subjectId,
-      topic: file.topic,
-    );
-    if (done && mounted) {
-      setState(() {
-        _work = widget.exits.loadDepartedWork(widget.tutor.id);
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final tutor = widget.tutor;

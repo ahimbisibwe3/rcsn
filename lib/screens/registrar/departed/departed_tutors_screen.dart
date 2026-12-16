@@ -13,6 +13,7 @@ import '../held_files/held_files_list.dart';
 part 'departed_tutors_screen_departed_tile.dart';
 part 'departed_tutors_screen_work_panel_state.dart';
 part 'departed_tutors_screen_sign_off.dart';
+part 'departed_tutors_screen_work_panel_state_hand_over.dart';
 
 /// Registrar: the work of tutors who left. Nothing is deleted when a tutor
 /// leaves; this is where it is reviewed, handed on to a replacement tutor and

@@ -7,6 +7,8 @@ import '../../../data/repositories/staff_repository.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 
+part 'add_staff_dialog_submit.dart';
+
 class AddStaffDialog extends StatefulWidget {
   final StaffRepository repository;
 
@@ -38,31 +40,6 @@ class _AddStaffDialogState extends State<AddStaffDialog> {
     _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    final position = _selected;
-
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-
-    try {
-      final name = _nameController.text.trim();
-      final uid = await widget.repository.createStaff(
-        name: name,
-        email: _emailController.text.trim(),
-        phone: _phoneController.text.trim(),
-        role: position.role,
-      );
-      if (mounted) Navigator.of(context).pop((uid, name));
-    } on AppFailure catch (e) {
-      if (mounted) setState(() => _error = e);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
   }
 
   @override

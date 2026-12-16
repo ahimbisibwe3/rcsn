@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+part 'subject_topics_dialog_add.dart';
+
 /// Edits subject topics; returns the list, or null.
 class SubjectTopicsDialog extends StatefulWidget {
   final String subjectName;
@@ -30,25 +32,6 @@ class _SubjectTopicsDialogState extends State<SubjectTopicsDialog> {
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  void _add() {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-    if (_topics.contains(text)) {
-      setState(() => _error = 'That topic is already in the list.');
-      return;
-    }
-    if (_topics.length >= SubjectTopicsDialog.maxTopics) {
-      setState(() => _error =
-          'A subject can have at most ${SubjectTopicsDialog.maxTopics} topics.');
-      return;
-    }
-    setState(() {
-      _topics.add(text);
-      _controller.clear();
-      _error = null;
-    });
   }
 
   @override

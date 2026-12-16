@@ -7,6 +7,7 @@ import '../../../data/repositories/staff_position_repository.dart';
 import '../../../widgets/common/app_error_display.dart';
 
 part 'positions_actions.dart';
+part 'positions_dialog_add_suggestion.dart';
 
 /// The custom positions shown on the Staff screen before sign-in.
 class PositionsDialog extends StatefulWidget {
@@ -26,20 +27,6 @@ class _PositionsDialogState extends State<PositionsDialog> {
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  Future<void> _addSuggestion(String title) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.repository.addPosition(title);
-    } on AppFailure catch (e) {
-      if (mounted) setState(() => _error = e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   @override

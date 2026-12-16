@@ -6,6 +6,8 @@ import '../../../data/services/admission_api.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 
+part 'pay_to_screen_load.dart';
+
 const _networks = ['mtn', 'airtel'];
 
 /// The Bursar sets where applicants send the fee. A network left blank is not
@@ -39,47 +41,6 @@ class _PayToScreenState extends State<PayToScreen> {
       c.dispose();
     }
     super.dispose();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final details = await _api.paymentDetails();
-      for (final to in details.methods) {
-        _numbers[to.method]?.text = to.number;
-        _names[to.method]?.text = to.name;
-      }
-      _loaded = true;
-    } on AdmissionFailure catch (e) {
-      _error = e;
-    }
-    if (mounted) setState(() => _busy = false);
-  }
-
-  Future<void> _save() async {
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await _api.savePaymentMethods([
-        for (final n in _networks)
-          if (_numbers[n]!.text.trim().isNotEmpty)
-            (
-              method: n,
-              number: _numbers[n]!.text.trim(),
-              name: _names[n]!.text.trim(),
-            ),
-      ]);
-      messenger.showSnackBar(const SnackBar(content: Text('Saved.')));
-    } on AdmissionFailure catch (e) {
-      _error = e;
-    }
-    if (mounted) setState(() => _busy = false);
   }
 
   @override

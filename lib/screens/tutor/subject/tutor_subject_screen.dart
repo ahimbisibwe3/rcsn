@@ -25,6 +25,7 @@ import '../upload/category_picker.dart';
 import 'content_item_tile.dart';
 
 part 'tutor_subject_actions.dart';
+part 'tutor_subject_actions_change_category.dart';
 
 /// Tutor's live file list for a subject, with filters, open and manual archive.
 class TutorSubjectScreen extends StatefulWidget {

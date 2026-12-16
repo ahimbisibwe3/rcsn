@@ -20,6 +20,8 @@ import '../../../widgets/tutor/tutor_drawer.dart';
 import 'assigned_subject_list.dart';
 import '../../../widgets/device/device_access_flow.dart';
 
+part 'tutor_dashboard_screen_register_notification_device.dart';
+
 /// Tutor home. "Not assigned" shows inline from the live stream; the
 /// tutorNotAssigned route is unused.
 class TutorDashboardScreen extends StatefulWidget {
@@ -47,32 +49,6 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
       (_) => _openNotices(),
     );
     unawaited(_openInitialNotification());
-  }
-
-  Future<void> _registerNotificationDevice() async {
-    try {
-      await _notificationService.registerDevice();
-    } catch (_) {
-      // Push is optional; the in-app notice list remains available.
-    }
-  }
-
-  void _showPushAlert(RemoteMessage message) {
-    if (!mounted) return;
-    final title = message.notification?.title ?? 'New notification';
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(title)));
-  }
-
-  void _openNotices() {
-    if (mounted) context.push(AppRoutes.notices);
-  }
-
-  Future<void> _openInitialNotification() async {
-    final message = await _notificationService.getInitialMessage();
-    if (message == null || !mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openNotices());
   }
 
   @override

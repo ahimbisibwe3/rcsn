@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../data/services/student_account_api.dart';
 
+part 'student_claims_screen_decide.dart';
+
 /// Student accounts waiting to be verified.
 class StudentClaimsScreen extends StatefulWidget {
   const StudentClaimsScreen({super.key});
@@ -20,50 +22,6 @@ class _StudentClaimsScreenState extends State<StudentClaimsScreen> {
   void dispose() {
     _api.close();
     super.dispose();
-  }
-
-  Future<void> _decide(PendingClaim claim, bool approve) async {
-    var reason = '';
-    if (!approve) {
-      final given = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Why is it rejected?'),
-          content: TextField(
-            autofocus: true,
-            maxLength: 200,
-            onChanged: (value) => reason = value,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(reason),
-              child: const Text('Reject'),
-            ),
-          ],
-        ),
-      );
-      if (given == null) return;
-      reason = given;
-    }
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    var message = approve ? 'Account verified.' : 'Account rejected.';
-    try {
-      await _api.decideClaim(claim.uid, approve: approve, reason: reason);
-    } on AppFailure catch (e) {
-      message = e.message;
-    }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _claims = _api.pendingClaims();
-    });
   }
 
   @override

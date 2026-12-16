@@ -7,6 +7,8 @@ import '../../../providers/student_provider.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../start/student_pin_views.dart';
 
+part 'change_pin_dialog_submit.dart';
+
 /// Change PIN: sign in again (password, or the Google picker), then a new PIN
 /// twice. The server refuses a change without a sign-in in the last 5 minutes.
 class ChangePinDialog extends StatefulWidget {
@@ -31,40 +33,6 @@ class _ChangePinDialogState extends State<ChangePinDialog> {
     _pin.dispose();
     _again.dispose();
     super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    final student = context.read<StudentProvider>();
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final signedIn = await _auth.reauthenticate(password: _password.text);
-      if (!signedIn) {
-        // The Google picker was closed.
-        if (mounted) setState(() => _busy = false);
-        return;
-      }
-      final changed = await student.changePin(_pin.text);
-      if (!mounted) return;
-      if (changed) {
-        Navigator.of(context).pop(true);
-        return;
-      }
-      setState(() {
-        _busy = false;
-        _error = student.lastError;
-      });
-    } on AppFailure catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = e;
-        });
-      }
-    }
   }
 
   @override

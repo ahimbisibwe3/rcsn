@@ -9,6 +9,8 @@ import '../../../widgets/common/auth_scaffold.dart';
 import '../../../widgets/common/google_sign_in_button.dart';
 import '../../../widgets/forms/app_text_field.dart';
 
+part 'staff_login_screen_submit.dart';
+
 /// The one staff entry: email and password, Google, or create an account. The
 /// account decides the screen, so no position is picked and no role shows.
 /// Watches AuthProvider, since errors arrive after signIn() returns.
@@ -31,61 +33,6 @@ class _StaffLoginScreenState extends State<StaffLoginScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isSubmitting = true);
-
-    try {
-      await context.read<AuthProvider>().signIn(
-            email: _emailController.text.trim(),
-            password: _passwordController.text,
-            door: LoginDoor.staff,
-          );
-      // The router navigates; errors show via lastError.
-    } on AppFailure catch (_) {
-      // Already in lastError; catch only to avoid an unhandled error.
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
-
-  Future<void> _submitGoogle() async {
-    setState(() => _isSubmitting = true);
-    try {
-      await context.read<AuthProvider>().signInWithGoogle(
-            door: LoginDoor.staff,
-          );
-    } on AppFailure catch (_) {
-      // Already in lastError.
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
-
-  Future<void> _forgotPassword() async {
-    final email = _emailController.text.trim();
-    final messenger = ScaffoldMessenger.of(context);
-    if (!email.contains('@')) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Enter your email above first.')),
-      );
-      return;
-    }
-    try {
-      await context.read<AuthProvider>().sendPasswordReset(email);
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'If an account exists for that email, a reset link is on its way.',
-          ),
-        ),
-      );
-    } on AppFailure catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    }
   }
 
   @override

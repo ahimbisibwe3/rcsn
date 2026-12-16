@@ -9,6 +9,8 @@ import '../../../widgets/forms/app_text_field.dart';
 import '../../../widgets/forms/date_field.dart';
 import 'fee_card.dart';
 
+part 'student_fees_screen_show.dart';
+
 /// Fees. With [lookup], guardians answer two questions. Nothing saved (shared
 /// phones).
 class StudentFeesScreen extends StatefulWidget {
@@ -40,27 +42,6 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
       answer.dispose();
     }
     super.dispose();
-  }
-
-  Future<void> _show() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() {
-      _busy = true;
-      _fees = null;
-      _error = null;
-    });
-    try {
-      final found = widget.lookup
-          ? await _service.withAnswers(_code.text, _guardian.text, {
-              for (var i = 0; i < 2; i++) _questions[i]!: _answers[i].text,
-            })
-          : await _service.forStudent(_code.text);
-      if (mounted) setState(() => _fees = found);
-    } on AppFailure catch (e) {
-      if (mounted) setState(() => _error = e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   static String? _required(String? v) =>

@@ -10,6 +10,8 @@ import '../../widgets/common/app_loading_indicator.dart';
 import 'public_post_widgets.dart';
 import 'public_gallery_tile.dart';
 
+part 'public_feed_load.dart';
+
 class Feed extends StatefulWidget {
   final PublicCategory? category;
   final int refreshToken;
@@ -38,44 +40,6 @@ class _FeedState extends State<Feed> with AutomaticKeepAliveClientMixin {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshToken != widget.refreshToken) {
       setState(() => _future = _load());
-    }
-  }
-
-  Future<List<PublicPost>> _load() {
-    if (widget.category == PublicCategory.event) {
-      return _repository.fetchUpcomingEvents();
-    }
-    return _repository.fetchPublished(
-      category: widget.category,
-      limit: widget.category == PublicCategory.gallery ? 40 : 20,
-    );
-  }
-
-  Future<void> _refresh() async {
-    final next = _load();
-    setState(() => _future = next);
-    try {
-      await next;
-    } catch (_) {
-      // The FutureBuilder shows the error; do not throw into the indicator.
-    }
-  }
-
-  Future<void> _open(PublicPost post) async {
-    final changed =
-        await context.push<bool>(AppRoutes.publicPost, extra: post);
-    // Edited, deleted or removed: show the feed as it is now.
-    if (changed == true && mounted) await _refresh();
-  }
-
-  String get _emptyMessage {
-    switch (widget.category) {
-      case PublicCategory.event:
-        return 'No upcoming events have been added yet.';
-      case PublicCategory.gallery:
-        return 'No gallery photos yet.';
-      default:
-        return 'Nothing has been posted here yet. Check back soon.';
     }
   }
 

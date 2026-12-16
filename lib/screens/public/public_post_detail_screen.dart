@@ -14,6 +14,8 @@ import 'post_status_note.dart';
 import 'public_post_widgets.dart';
 import 'remove_post_dialog.dart';
 
+part 'public_post_detail_screen_edit.dart';
+
 /// One post; owner edits or deletes, Principal level removes. Pops true on
 /// change.
 class PublicPostDetailScreen extends StatefulWidget {
@@ -28,69 +30,6 @@ class PublicPostDetailScreen extends StatefulWidget {
 class _PublicPostDetailScreenState extends State<PublicPostDetailScreen> {
   final _repository = PublicPostHistoryRepository();
   bool _busy = false;
-
-  Future<void> _edit() async {
-    final saved = await context.push<bool>(
-      AppRoutes.publicEdit,
-      extra: widget.post,
-    );
-    // The post shown here is the old one, so go back to a fresh list.
-    if (saved == true && mounted) context.pop(true);
-  }
-
-  Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this post?'),
-        content: const Text(
-          'It will no longer be visible in the public space. The school '
-          'keeps a record of it.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    await _change(() => _repository.hide(widget.post.id), 'Post deleted.');
-  }
-
-  Future<void> _remove(String adminName) async {
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (_) => const RemovePostDialog(),
-    );
-    if (!mounted || reason == null) return;
-    await _change(
-      () => _repository.remove(
-        widget.post,
-        adminName: adminName,
-        reason: reason,
-      ),
-      'Post removed.',
-    );
-  }
-
-  Future<void> _change(Future<void> Function() action, String done) async {
-    setState(() => _busy = true);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await action();
-      messenger.showSnackBar(SnackBar(content: Text(done)));
-      if (mounted) context.pop(true);
-    } on AppFailure catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-      if (mounted) setState(() => _busy = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -24,6 +24,10 @@ import 'admission_form_data.dart';
 part 'apply_later_steps.dart';
 part 'apply_send.dart';
 part 'apply_steps.dart';
+part 'apply_later_steps_pick_proof.dart';
+part 'apply_later_steps_payment_step.dart';
+part 'apply_send_done.dart';
+part 'apply_steps_pick_birth_date.dart';
 
 /// Where the last reference number is kept on this device.
 const admissionReferenceKey = 'admission_reference';

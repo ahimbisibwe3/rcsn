@@ -10,6 +10,8 @@ import '../../data/repositories/student_repository.dart';
 import '../../widgets/common/app_error_display.dart';
 import '../../widgets/forms/date_field.dart';
 
+part 'report_dialog_run.dart';
+
 /// Finds a student by number and logs a case against them. Pops true once
 /// sent.
 class ReportDialog extends StatefulWidget {
@@ -47,47 +49,6 @@ class _ReportDialogState extends State<ReportDialog> {
     _offence.dispose();
     _action.dispose();
     super.dispose();
-  }
-
-  Future<void> _run(Future<void> Function() task) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await task();
-    } on AppFailure catch (e) {
-      _error = e;
-    } catch (_) {
-      _error = const UnknownFailure('Something went wrong. Try again.');
-    }
-    if (mounted) setState(() => _busy = false);
-  }
-
-  Future<void> _find() => _run(() async {
-        final problem = StudentNumber.basicError(_number.text);
-        if (problem != null) throw UnknownFailure(problem);
-        _student = await StudentRepository().findByStudentNumber(_number.text);
-        if (_student == null) {
-          throw const UnknownFailure('No student has this number.');
-        }
-      });
-
-  Future<void> _send() async {
-    final student = _student;
-    if (student == null || !_form.currentState!.validate()) return;
-    await _run(() async {
-      await widget.repository.submit(
-        studentNumber: student.studentNumber,
-        studentName: student.name,
-        date: _date.text,
-        offence: _offence.text.trim(),
-        action: _action.text.trim(),
-        name: widget.name,
-        role: widget.role,
-      );
-      if (mounted) Navigator.pop(context, true);
-    });
   }
 
   @override

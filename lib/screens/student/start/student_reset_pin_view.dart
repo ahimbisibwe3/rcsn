@@ -6,6 +6,8 @@ import '../../../widgets/common/auth_scaffold.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import 'student_start_widgets.dart';
 
+part 'student_reset_pin_view_pick_date.dart';
+
 /// Forgotten PIN: five details, checked together by the Worker. A match
 /// clears the PIN, and a new one is set next.
 class StudentResetPinView extends StatefulWidget {
@@ -30,36 +32,6 @@ class _StudentResetPinViewState extends State<StudentResetPinView> {
     }
     super.dispose();
   }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(now.year - 20),
-      firstDate: DateTime(1940),
-      lastDate: now,
-      helpText: 'Your date of birth',
-    );
-    if (picked != null) {
-      _dob.text = '${picked.year.toString().padLeft(4, '0')}-'
-          '${picked.month.toString().padLeft(2, '0')}-'
-          '${picked.day.toString().padLeft(2, '0')}';
-    }
-  }
-
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    await context.read<StudentProvider>().resetPin(
-          studentNumber: _number.text,
-          fullNames: _names.text,
-          dateOfBirth: _dob.text,
-          setNumber: int.parse(_set.text.trim()),
-          guardian: _guardian.text,
-        );
-  }
-
-  String? _required(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Required' : null;
 
   @override
   Widget build(BuildContext context) {

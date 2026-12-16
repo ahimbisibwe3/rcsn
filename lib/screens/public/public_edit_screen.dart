@@ -6,6 +6,8 @@ import '../../data/repositories/public_post_history.dart';
 import '../../widgets/common/app_error_display.dart';
 import 'public_post_widgets.dart';
 
+part 'public_edit_screen_pick_date.dart';
+
 /// Edit own post text; pops true when saved.
 class PublicEditScreen extends StatefulWidget {
   final PublicPost post;
@@ -32,52 +34,6 @@ class _PublicEditScreenState extends State<PublicEditScreen> {
     _body.dispose();
     _media.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final first = DateTime(now.year - 5);
-    final last = DateTime(now.year + 5);
-    final current = _eventDate ?? now;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate:
-          current.isBefore(first) || current.isAfter(last) ? now : current,
-      firstDate: first,
-      lastDate: last,
-    );
-    if (picked != null && mounted) setState(() => _eventDate = picked);
-  }
-
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    if (_category == PublicCategory.event && _eventDate == null) {
-      setState(() => _error =
-          const UnknownFailure('Pick the date of the event.'));
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await PublicPostHistoryRepository().edit(
-        widget.post,
-        title: _title.text.trim(),
-        body: _body.text.trim(),
-        category: _category,
-        eventDate: _category == PublicCategory.event ? _eventDate : null,
-        mediaUrl: _media.text.trim(),
-      );
-      if (mounted) context.pop(true);
-    } on AppFailure catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e;
-          _busy = false;
-        });
-      }
-    }
   }
 
   @override

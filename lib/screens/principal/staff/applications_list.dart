@@ -7,6 +7,8 @@ import '../../../widgets/common/app_loading_indicator.dart';
 import '../../../widgets/staff/registration_switch_tile.dart';
 import 'application_dialogs.dart';
 
+part 'applications_list_snack.dart';
+
 /// Staff who applied for themselves and wait for the Principal or Deputy.
 /// Rules re-check every write. Shown as the "New staff" tab of Approvals.
 class ApplicationsList extends StatefulWidget {
@@ -18,36 +20,6 @@ class ApplicationsList extends StatefulWidget {
 
 class _ApplicationsListState extends State<ApplicationsList> {
   final _repository = StaffApplicationRepository();
-
-  void _snack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _approve(StaffApplication a) async {
-    final done = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => ApproveApplicationDialog(
-        application: a,
-        repository: _repository,
-      ),
-    );
-    if (done == true) _snack('${a.name} approved as ${a.position}.');
-  }
-
-  Future<void> _reject(StaffApplication a) async {
-    final done = await showDialog<bool>(
-      context: context,
-      builder: (_) => RejectApplicationDialog(
-        application: a,
-        repository: _repository,
-      ),
-    );
-    if (done == true) _snack('${a.name} was not approved.');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,53 +50,6 @@ class _ApplicationsListState extends State<ApplicationsList> {
           ],
         );
       },
-    );
-  }
-
-  Widget _tile(StaffApplication a) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(a.name,
-              style:
-                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 2),
-          Text('${a.position}${a.isOther ? ' (typed by applicant)' : ''}'),
-          Text('${a.email}  |  ${a.phone}'),
-          if (a.description.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(a.description),
-          ],
-          const SizedBox(height: 6),
-          if (!a.verified)
-            const Text('Email not confirmed yet.',
-                style: TextStyle(color: Colors.orange)),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  onPressed: a.verified ? () => _approve(a) : null,
-                  child: const Text('Approve'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red,
-                    side: const BorderSide(color: Colors.red),
-                  ),
-                  onPressed: () => _reject(a),
-                  child: const Text('Reject'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

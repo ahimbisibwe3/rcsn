@@ -9,6 +9,7 @@ import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 
 part 'edit_staff_actions.dart';
+part 'edit_staff_dialog_has_editable_position.dart';
 
 /// Edit name and custom title; email and role are fixed.
 class EditStaffDialog extends StatefulWidget {
@@ -36,9 +37,6 @@ class _EditStaffDialogState extends State<EditStaffDialog> {
   bool _submitting = false;
   AppFailure? _error;
 
-  /// Only custom staff have an editable title.
-  bool get _hasEditablePosition => widget.staff.role == UserRole.staffMember;
-
   @override
   void initState() {
     super.initState();
@@ -54,24 +52,6 @@ class _EditStaffDialogState extends State<EditStaffDialog> {
   void dispose() {
     _nameController.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadPositions() async {
-    var custom = <StaffPosition>[];
-    try {
-      custom = await widget.positionRepository.fetchCustomPositions();
-    } catch (_) {
-      // Still usable: the current title stays selectable.
-    }
-    if (!mounted) return;
-    final titles = <String>{
-      if (_selectedTitle != null && _selectedTitle!.isNotEmpty) _selectedTitle!,
-      for (final p in custom) p.title,
-    };
-    setState(() {
-      _titles = titles.toList();
-      _loadingPositions = false;
-    });
   }
 
   @override

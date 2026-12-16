@@ -8,6 +8,8 @@ import '../../providers/auth_provider.dart';
 import '../registrar/timetables/timetable_list_screen.dart';
 import 'public_feed.dart';
 
+part 'public_home_screen_new_post.dart';
+
 /// Public Space, open without sign-in. Staff and tutors can post; log and
 /// review by role.
 class PublicHomeScreen extends StatefulWidget {
@@ -32,21 +34,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
 
   // Bumped after a new post so every feed reloads.
   int _refreshToken = 0;
-
-  Future<void> _newPost() async {
-    final posted = await context.push<bool>(AppRoutes.publicNew);
-    if (posted == true && mounted) setState(() => _refreshToken++);
-  }
-
-  Future<void> _review() async {
-    await context.push(AppRoutes.publicReview);
-    if (mounted) setState(() => _refreshToken++);
-  }
-
-  Future<void> _openLog() async {
-    await context.push(AppRoutes.publicLog);
-    if (mounted) setState(() => _refreshToken++);
-  }
 
   @override
   Widget build(BuildContext context) {

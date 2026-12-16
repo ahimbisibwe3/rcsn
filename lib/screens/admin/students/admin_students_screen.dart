@@ -30,6 +30,9 @@ part 'student_register_drawer.dart';
 part 'student_admission_fields.dart';
 part 'student_list.dart';
 part 'admin_students_actions.dart';
+part 'admin_students_actions_change_status.dart';
+part 'admin_students_screen_open_bio.dart';
+part 'student_admission_fields_suggest_number.dart';
 
 /// Registrar admits students; the only way records are created.
 class AdminStudentsScreen extends StatefulWidget {
@@ -71,11 +74,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     _searchController.dispose();
     super.dispose();
   }
-
-  void _openBio(String bioKey, String label) => context.push(
-        AppRoutes.registrarStudentBio,
-        extra: (bioKey: bioKey, label: label),
-      );
 
   @override
   void initState() {
@@ -162,6 +160,4 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
       ),
     );
   }
-
-  String _statusLabel(StudentStatus status) => status.label;
 }

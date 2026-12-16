@@ -23,6 +23,8 @@ import 'file_picker_button.dart';
 import 'file_preview_card.dart';
 
 part 'tutor_upload_actions.dart';
+part 'tutor_upload_actions_upload.dart';
+part 'tutor_upload_screen_load_assignment.dart';
 
 /// Upload a file into a subject; the repository checks assignment. Shows
 /// progress.
@@ -57,39 +59,6 @@ class _TutorUploadScreenState extends State<TutorUploadScreen> {
     super.didChangeDependencies();
     _loadAssignment();
   }
-
-  Future<void> _loadAssignment() async {
-    if (_assignmentRequested) return;
-    final subject = _resolveSubject();
-    final uid = context.read<AuthProvider>().firebaseUser?.uid;
-    if (subject == null || uid == null) return;
-    _assignmentRequested = true;
-    try {
-      final all = await TutorRepository().watchAssignmentsForTutor(uid).first;
-      final mine = all.where((a) => a.subjectId == subject.id);
-      if (mounted) setState(() => _assignment = mine.isEmpty ? null : mine.first);
-    } catch (_) {
-      // The upload still runs; the rules refuse a topic the tutor lacks.
-    }
-  }
-
-  /// Topics this tutor may use.
-  List<String> _topicChoices(Subject subject) {
-    final assignment = _assignment;
-    if (assignment == null || assignment.coversWholeSubject) {
-      return subject.topics;
-    }
-    return [
-      for (final t in subject.topics)
-        if (assignment.topics.contains(t)) t,
-    ];
-  }
-
-  /// Topic-limited tutors must pick one.
-  bool _topicRequired(Subject subject) =>
-      subject.topics.isNotEmpty &&
-      _assignment != null &&
-      !_assignment!.coversWholeSubject;
 
   @override
   void dispose() {

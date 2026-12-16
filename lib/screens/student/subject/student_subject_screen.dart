@@ -24,6 +24,7 @@ import '../../../widgets/content/topic_filter_chips.dart';
 import '../../../widgets/content/subject_progress_card.dart';
 
 part 'student_subject_actions.dart';
+part 'student_subject_screen_open_questions.dart';
 
 /// Read-only subject files for students.
 class StudentSubjectScreen extends StatefulWidget {
@@ -37,24 +38,6 @@ class _StudentSubjectScreenState extends State<StudentSubjectScreen> {
   final _storageService = StorageService();
   String? _activeCategory; // null = "All"
   String? _topicFilter; // null = all topics, '' = no topic
-
-  void _openQuestions(String subjectId) {
-    final number =
-        context.read<StudentProvider>().currentStudent?.studentNumber;
-    if (number == null) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => MyQuestionsScreen(
-        studentKey: StudentNumber.bioKey(number),
-        subjectId: subjectId,
-      ),
-    ));
-  }
-
-  Subject? _resolveSubject() {
-    final extra = GoRouterState.of(context).extra;
-    if (extra is Subject) return extra;
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {

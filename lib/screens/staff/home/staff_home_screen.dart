@@ -20,6 +20,7 @@ import '../../verification/approvals_home_card.dart';
 import '../../../widgets/device/device_access_flow.dart';
 
 part 'staff_home_actions.dart';
+part 'staff_home_screen_register_notification_device.dart';
 
 /// Staff home: logo, welcome, unfinished work.
 class StaffHomeScreen extends StatefulWidget {
@@ -56,32 +57,6 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
       (_) => _openNotices(),
     );
     unawaited(_openInitialNotification());
-  }
-
-  Future<void> _registerNotificationDevice() async {
-    try {
-      await _notificationService.registerDevice();
-    } catch (_) {
-      // Push is optional; the in-app notice list remains available.
-    }
-  }
-
-  void _showPushAlert(RemoteMessage message) {
-    if (!mounted) return;
-    final title = message.notification?.title ?? 'New notification';
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(title)));
-  }
-
-  void _openNotices() {
-    if (mounted) context.push(AppRoutes.notices);
-  }
-
-  Future<void> _openInitialNotification() async {
-    final message = await _notificationService.getInitialMessage();
-    if (message == null || !mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openNotices());
   }
 
   @override

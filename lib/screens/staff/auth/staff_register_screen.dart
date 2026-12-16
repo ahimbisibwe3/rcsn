@@ -13,6 +13,8 @@ import '../../../widgets/common/auth_scaffold.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import 'position_picker.dart';
 
+part 'staff_register_screen_is_tutor.dart';
+
 /// Staff apply for themselves. Nothing is granted: the Principal or Deputy
 /// approves, then assigns any roles.
 class StaffRegisterScreen extends StatefulWidget {
@@ -86,70 +88,6 @@ class _StaffRegisterScreenState extends State<StaffRegisterScreen> {
   }
 
   bool get _isOther => _selected == _other;
-
-  /// Tutor picked from the list, or "tutor" typed under Other.
-  bool get _isTutor =>
-      _selected == tutorPosition || (_isOther && isTutorTitle(_title.text));
-
-  /// Signed in with Google already: no email or password to type.
-  bool get _google => context.read<AuthProvider>().needsRegistration;
-
-  Future<void> _cancelGoogle() async {
-    await context.read<AuthProvider>().signOut();
-    if (mounted) context.go(AppRoutes.welcome);
-  }
-
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (!_google && _password.text != _confirm.text) {
-      setState(() => _error = const UnknownFailure('Passwords do not match.'));
-      return;
-    }
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-    try {
-      final auth = context.read<AuthProvider>();
-      if (_google) {
-        await auth.completeGoogleRegistration(
-          name: _name.text.trim(),
-          phone: _phone.text.trim(),
-          position: _isOther ? _title.text.trim() : _selected!,
-          description: _isOther ? _description.text.trim() : '',
-          isOther: _isOther,
-          asTutor: _isTutor,
-        );
-      } else if (_isTutor) {
-        // A tutor keeps a record of their own (subjects, files) behind the
-        // same form.
-        await auth.registerTutor(
-          name: _name.text.trim(),
-          email: _email.text.trim(),
-          phone: _phone.text.trim(),
-          password: _password.text,
-        );
-      } else {
-        await auth.registerApplicant(
-          name: _name.text.trim(),
-          email: _email.text.trim(),
-          phone: _phone.text.trim(),
-          password: _password.text,
-          position: _isOther ? _title.text.trim() : _selected!,
-          description: _isOther ? _description.text.trim() : '',
-          isOther: _isOther,
-        );
-      }
-      // The router moves to the waiting screen.
-    } on AppFailure catch (e) {
-      if (mounted) setState(() => _error = e);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  String? _required(String? v, [int min = 2]) =>
-      (v == null || v.trim().length < min) ? 'Required' : null;
 
   @override
   Widget build(BuildContext context) {

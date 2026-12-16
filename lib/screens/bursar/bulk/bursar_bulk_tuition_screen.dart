@@ -8,6 +8,8 @@ import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/academic_structure_picker.dart';
 
 part 'bursar_bulk_tuition_actions.dart';
+part 'bursar_bulk_tuition_actions_confirm.dart';
+part 'bursar_bulk_tuition_screen_has_class.dart';
 
 /// Save class tuition, then apply to existing records after confirming.
 class BursarBulkTuitionScreen extends StatefulWidget {
@@ -41,56 +43,11 @@ class _BursarBulkTuitionScreenState extends State<BursarBulkTuitionScreen> {
   /// Counts class changes, so that a slow load cannot replace a newer one.
   int _load = 0;
 
-  bool get _hasClass => _track != null && _year != null && _semester != null;
-
   @override
   void dispose() {
     _tuition.dispose();
     super.dispose();
   }
-
-  /// Runs [action], showing that it is working and why it failed.
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-      _note = null;
-    });
-    try {
-      await action();
-    } on AppFailure catch (e) {
-      if (mounted) setState(() => _error = e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (!_hasClass) {
-      setState(() => _error =
-          const UnknownFailure('Select the program, year and semester.'));
-      return;
-    }
-    final tuition = parseUgx(_tuition.text)!;
-    final load = _load;
-    await _run(() async {
-      await _repository.saveClassTuition(_track!, _year!, _semester!, tuition);
-      if (!mounted || load != _load) return;
-      setState(() {
-        _saved = tuition;
-        _editing = false;
-        _note = 'Saved. Student records have not changed yet: tap Review '
-            'change to apply it to them.';
-      });
-    });
-  }
-
-  void _cancelEdit() => setState(() {
-        _tuition.text = _saved.toString();
-        _editing = false;
-        _error = null;
-      });
 
   @override
   Widget build(BuildContext context) {

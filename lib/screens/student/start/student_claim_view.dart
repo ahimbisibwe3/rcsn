@@ -8,6 +8,8 @@ import '../../../widgets/common/auth_scaffold.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import 'student_start_widgets.dart';
 
+part 'student_claim_view_pick_date.dart';
+
 /// Student number, full names and date of birth. If all three match, the
 /// record is shown to confirm. A mismatch gives one message that never says
 /// which part was wrong.
@@ -30,40 +32,6 @@ class _StudentClaimViewState extends State<StudentClaimView> {
     _names.dispose();
     _dob.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(now.year - 20),
-      firstDate: DateTime(1940),
-      lastDate: now,
-      helpText: 'Your date of birth',
-    );
-    if (picked != null) {
-      _dob.text = '${picked.year.toString().padLeft(4, '0')}-'
-          '${picked.month.toString().padLeft(2, '0')}-'
-          '${picked.day.toString().padLeft(2, '0')}';
-    }
-  }
-
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    await context.read<StudentProvider>().submitClaim(
-          studentNumber: _number.text,
-          fullNames: _names.text,
-          dateOfBirth: _dob.text,
-        );
-  }
-
-  Future<void> _askRegistrar() async {
-    if (!_formKey.currentState!.validate()) return;
-    await context.read<StudentProvider>().askRegistrar(
-          studentNumber: _number.text,
-          fullNames: _names.text,
-          dateOfBirth: _dob.text,
-        );
   }
 
   @override

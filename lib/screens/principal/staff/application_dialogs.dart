@@ -7,6 +7,9 @@ import '../../../data/repositories/staff_position_repository.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 
+part 'application_dialogs_reject_application_dialog_state.dart';
+part 'application_dialogs_approve.dart';
+
 /// The roles that suggested titles usually need. Only a suggestion: the
 /// approver decides.
 Set<StaffRole> suggestedRolesFor(String title) {
@@ -48,36 +51,6 @@ class _ApproveApplicationDialogState extends State<ApproveApplicationDialog> {
   void dispose() {
     _title.dispose();
     super.dispose();
-  }
-
-  Future<void> _approve() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.repository.approve(
-        application: widget.application,
-        position: _title.text,
-        roles: _roles.toList(),
-        addToList: _addToList,
-      );
-      if (_addToList) {
-        try {
-          await StaffPositionRepository().addPosition(_title.text);
-        } catch (_) {
-          // Already listed, or not allowed: the approval stands.
-        }
-      }
-      if (mounted) Navigator.of(context).pop(true);
-    } on AppFailure catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e;
-          _busy = false;
-        });
-      }
-    }
   }
 
   @override
@@ -147,60 +120,3 @@ class RejectApplicationDialog extends StatefulWidget {
       _RejectApplicationDialogState();
 }
 
-class _RejectApplicationDialogState extends State<RejectApplicationDialog> {
-  final _reason = TextEditingController();
-  bool _busy = false;
-  AppFailure? _error;
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  Future<void> _reject() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.repository.reject(widget.application.id, _reason.text);
-      if (mounted) Navigator.of(context).pop(true);
-    } on AppFailure catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e;
-          _busy = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('Reject ${widget.application.name}?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('They will see your reason and can correct and apply '
-              'again.'),
-          const SizedBox(height: 12),
-          AppTextField(controller: _reason, label: 'Reason', error: _error),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Colors.red),
-          onPressed: _busy ? null : _reject,
-          child: const Text('Reject'),
-        ),
-      ],
-    );
-  }
-}

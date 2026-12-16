@@ -13,6 +13,8 @@ import 'change_pin_dialog.dart';
 import 'settings_info_row.dart';
 import 'student_photo_card.dart';
 
+part 'student_settings_screen_change_pin.dart';
+
 /// The student's details, PIN change, and sign out (confirmed first), for
 /// borrowed phones.
 class StudentSettingsScreen extends StatelessWidget {
@@ -143,44 +145,5 @@ class StudentSettingsScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _changePin(BuildContext context) async {
-    final changed = await showDialog<bool>(
-      context: context,
-      builder: (_) => const ChangePinDialog(),
-    );
-    if (changed == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Your PIN was changed.')));
-    }
-  }
-
-  Future<void> _confirmSignOut(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'You will need to sign in and enter your PIN again to see your '
-          'academic information.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || !context.mounted) return;
-
-    await context.read<StudentProvider>().clearSession();
-    // The router redirects.
   }
 }

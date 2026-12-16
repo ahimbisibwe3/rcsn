@@ -9,6 +9,8 @@ import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_error_display.dart';
 import '../../widgets/common/app_loading_indicator.dart';
 
+part 'notification_compose_screen_request_id.dart';
+
 /// Sends an in-app notice and push alert to one active staff member or tutor.
 class NotificationComposeScreen extends StatefulWidget {
   const NotificationComposeScreen({super.key});
@@ -35,44 +37,6 @@ class _NotificationComposeScreenState extends State<NotificationComposeScreen> {
     _body.dispose();
     _api.close();
     super.dispose();
-  }
-
-  String _requestId() {
-    final random = Random.secure();
-    final suffix =
-      List.generate(24, (_) => random.nextInt(16).toRadixString(16)).join();
-    return '${DateTime.now().microsecondsSinceEpoch}_$suffix';
-  }
-
-  Future<void> _send() async {
-    if (!_formKey.currentState!.validate()) return;
-    final recipient = _recipient;
-    if (recipient == null) {
-      setState(() => _error = const UnknownFailure('Choose a recipient.'));
-      return;
-    }
-    setState(() {
-      _sending = true;
-      _error = null;
-    });
-    try {
-      await _api.send(
-        requestId: _requestId(),
-        toUid: recipient.uid,
-        title: _title.text.trim(),
-        body: _body.text.trim(),
-        sensitive: _sensitive,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Notification sent.')),
-      );
-      context.pop(true);
-    } on AppFailure catch (error) {
-      if (mounted) setState(() => _error = error);
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
   }
 
   @override

@@ -9,6 +9,8 @@ import '../../widgets/staff/director_drawer.dart';
 import '../../widgets/staff/staff_drawer.dart';
 import 'director_report_screen.dart';
 
+part 'director_reports_screen_section.dart';
+
 /// Reports the Principal has released, one list per kind. A period with no
 /// release between the first and the latest shows as missing.
 class DirectorReportsScreen extends StatefulWidget {
@@ -57,36 +59,6 @@ class _DirectorReportsScreenState extends State<DirectorReportsScreen> {
         ),
       ),
     );
-  }
-
-  List<Widget> _section(
-    BuildContext context,
-    DirectorReportType type,
-    List<DirectorReport> all,
-  ) {
-    final ofType = [
-      for (final r in all)
-        if (r.type == type) r,
-    ];
-    if (ofType.isEmpty) return const [];
-    final latest = DirectorReport.latestPerPeriod(ofType);
-    final missing =
-        DirectorReport.missingPeriods(latest.map((r) => r.period));
-    return [
-      Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 4),
-        child: Text(
-          type.label,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ),
-      for (final period in {
-        ...latest.map((r) => r.period),
-        ...missing,
-      }.toList()
-        ..sort((a, b) => b.compareTo(a)))
-        _row(context, period, ofType, missing.contains(period)),
-    ];
   }
 
   Widget _row(

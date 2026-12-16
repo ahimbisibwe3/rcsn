@@ -22,6 +22,9 @@ import 'invite_dialog.dart';
 import 'leader_replacement_card.dart';
 import 'tell_directors.dart';
 
+part 'director_people_screen_invite.dart';
+part 'director_people_screen_menu.dart';
+
 /// The Directors, or (with [principal]) the Principal. The Leading Director
 /// invites, removes and reinstates Directors and hands over; the others can
 /// replace a lost leader.
@@ -39,116 +42,6 @@ class _DirectorPeopleScreenState extends State<DirectorPeopleScreen> {
   final _leadership = LeadershipRepository();
   late final Stream<List<StaffAccount>> _people =
       _repository.watchDirectorsAndPrincipal();
-
-  Future<void> _invite(bool hasPrincipal, bool hasDeputy) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final email = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => InviteDialog(
-        repository: _repository,
-        hasPrincipal: hasPrincipal,
-        hasDeputy: hasDeputy,
-      ),
-    );
-    if (email != null) {
-      messenger.showSnackBar(SnackBar(content: Text('Invite sent to $email.')));
-    }
-  }
-
-  Future<void> _resend(String email) async {
-    final messenger = ScaffoldMessenger.of(context);
-    var message = 'Invite sent to $email.';
-    try {
-      await _repository.resendInvite(email);
-    } on AppFailure catch (e) {
-      message = e.message;
-    }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _change(Future<void> Function() action, String done) async {
-    final messenger = ScaffoldMessenger.of(context);
-    var message = done;
-    try {
-      await action();
-    } on AppFailure catch (e) {
-      message = e.message;
-    }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _handOver(StaffAccount to) async {
-    final yes = await confirmAction(
-      context,
-      'Make ${to.name} the Leading Director? You will no longer lead.',
-    );
-    if (!yes || !mounted) return;
-    await _change(
-      () async {
-        await _leadership.handOver(to.id);
-        await tellDirectors('leader_handed_over', to.id);
-      },
-      '${to.name} is now the Leading Director.',
-    );
-  }
-
-  Future<void> _remove(StaffAccount director) async {
-    final termination = await showDialog<Termination>(
-      context: context,
-      builder: (_) => TerminateDialog(
-        name: director.name,
-        consequence: 'They will lose all Director access.',
-      ),
-    );
-    if (termination == null || !mounted) return;
-    await _change(
-      () async {
-        await _leadership.removeDirector(director.id, termination);
-        unawaited(AccessCleanup.cancel(director.id));
-        await tellDirectors('director_removed', director.id);
-      },
-      '${director.name} was removed.',
-    );
-  }
-
-  Future<void> _reinstate(StaffAccount director) async {
-    final yes = await confirmAction(
-      context,
-      'Reinstate ${director.name} as a Director?',
-    );
-    if (!yes || !mounted) return;
-    await _change(
-      () async {
-        await _leadership.reinstateDirector(director.id);
-        await tellDirectors('director_reinstated', director.id);
-      },
-      '${director.name} is a Director again.',
-    );
-  }
-
-  Widget _menu(StaffAccount s) => PopupMenuButton<String>(
-        onSelected: (choice) => switch (choice) {
-          'resend' => _resend(s.email),
-          'handOver' => _handOver(s),
-          'code' => issueAccessCodeFor(context, uid: s.id, name: s.name),
-          _ => _remove(s),
-        },
-        itemBuilder: (_) => [
-          const PopupMenuItem(value: 'resend', child: Text('Resend invite')),
-          if (s.role == UserRole.director && s.isActive) ...const [
-            PopupMenuItem(value: 'handOver', child: Text('Hand over leading')),
-            PopupMenuItem(value: 'remove', child: Text('Remove Director')),
-          ],
-          // The Leading Director issues codes for the other Directors.
-          if (s.role == UserRole.director &&
-              s.isActive &&
-              !s.isLeadingDirector &&
-              (context.read<AuthProvider>().staffAccount?.isLeadingDirector ??
-                  false))
-            const PopupMenuItem(value: 'code', child: Text('New access code')),
-        ],
-      );
 
   @override
   Widget build(BuildContext context) {

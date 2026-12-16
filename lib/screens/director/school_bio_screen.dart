@@ -14,6 +14,9 @@ import '../../widgets/staff/staff_drawer.dart';
 import '../../widgets/forms/app_text_field.dart';
 import 'image_field.dart';
 
+part 'school_bio_screen_load.dart';
+part 'school_bio_screen_form.dart';
+
 /// School name, contacts and accreditation codes. The Leading Director edits;
 /// other Directors read.
 class SchoolBioScreen extends StatefulWidget {
@@ -64,81 +67,6 @@ class _SchoolBioScreenState extends State<SchoolBioScreen> {
     }
     super.dispose();
   }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final bio = await _repository.fetchBio();
-      _name.text = bio.name;
-      _motto.text = bio.motto;
-      _address.text = bio.address;
-      _phone.text = bio.phone;
-      _email.text = bio.email;
-      _year.text = bio.yearFounded?.toString() ?? '';
-      for (final key in schoolCodeLabels.keys) {
-        _codes[key]!.text = bio.code(key).value;
-        _verified[key] = bio.code(key).verified;
-      }
-      _logo = bio.logo;
-      _loaded = true;
-    } on AppFailure catch (e) {
-      _error = e;
-    }
-    if (mounted) setState(() => _loading = false);
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await _repository.saveBio(SchoolBio(
-        name: _name.text,
-        motto: _motto.text,
-        address: _address.text,
-        phone: _phone.text,
-        email: _email.text,
-        yearFounded: int.parse(_year.text.trim()),
-        codes: {
-          for (final key in schoolCodeLabels.keys)
-            key: SchoolCode(
-              value: _codes[key]!.text,
-              verified: _verified[key] ?? false,
-            ),
-        },
-        logo: _logo,
-      ));
-      messenger.showSnackBar(const SnackBar(content: Text('Saved.')));
-      if (mounted) Navigator.of(context).maybePop();
-    } on AppFailure catch (e) {
-      _error = e;
-    }
-    if (mounted) setState(() => _saving = false);
-  }
-
-  Widget _field(
-    TextEditingController controller,
-    String label,
-    int max, {
-    TextInputType keyboardType = TextInputType.text,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: AppTextField(
-          controller: controller,
-          label: label,
-          keyboardType: keyboardType,
-          validator: (v) => (v ?? '').trim().length > max
-              ? 'At most $max characters'
-              : null,
-        ),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -195,51 +123,4 @@ class _SchoolBioScreenState extends State<SchoolBioScreen> {
                 ),
     );
   }
-
-  Widget _form() => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: AppTextField(
-              controller: _name,
-              label: 'School name',
-              validator: (v) {
-                final length = (v ?? '').trim().length;
-                return length < 2 || length > 150
-                    ? 'Enter the school name'
-                    : null;
-              },
-            ),
-          ),
-          _field(_motto, 'Motto', 200),
-          _field(_address, 'Address', 300),
-          _field(_phone, 'Phone', 60, keyboardType: TextInputType.phone),
-          _field(_email, 'Email', 120,
-              keyboardType: TextInputType.emailAddress),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: AppTextField(
-              controller: _year,
-              label: 'Year founded',
-              keyboardType: TextInputType.number,
-              validator: (v) {
-                final year = int.tryParse((v ?? '').trim());
-                return year == null || year < 1800 || year > DateTime.now().year
-                    ? 'Enter the year, for example 2005'
-                    : null;
-              },
-            ),
-          ),
-          for (final entry in schoolCodeLabels.entries) ...[
-            _field(_codes[entry.key]!, entry.value, 60),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('${entry.value} verified'),
-              value: _verified[entry.key] ?? false,
-              onChanged: (v) => setState(() => _verified[entry.key] = v),
-            ),
-          ],
-        ],
-      );
 }

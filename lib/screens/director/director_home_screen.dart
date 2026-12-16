@@ -14,6 +14,8 @@ import '../../widgets/staff/staff_drawer.dart';
 import 'director_updates.dart';
 import '../../widgets/device/device_access_flow.dart';
 
+part 'director_home_screen_register_notification_device.dart';
+
 /// Director home: welcome, then the latest reports and notices. Everything
 /// else is in the side drawer.
 class DirectorHomeScreen extends StatefulWidget {
@@ -39,32 +41,6 @@ class _DirectorHomeScreenState extends State<DirectorHomeScreen> {
       (_) => _openNotices(),
     );
     unawaited(_openInitialNotification());
-  }
-
-  Future<void> _registerNotificationDevice() async {
-    try {
-      await _notificationService.registerDevice();
-    } catch (_) {
-      // Push is optional; the in-app notice list remains available.
-    }
-  }
-
-  void _showPushAlert(RemoteMessage message) {
-    if (!mounted) return;
-    final title = message.notification?.title ?? 'New notification';
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(title)));
-  }
-
-  void _openNotices() {
-    if (mounted) context.push(AppRoutes.notices);
-  }
-
-  Future<void> _openInitialNotification() async {
-    final message = await _notificationService.getInitialMessage();
-    if (message == null || !mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openNotices());
   }
 
   @override

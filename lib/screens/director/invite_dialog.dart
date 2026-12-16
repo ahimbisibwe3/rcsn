@@ -7,6 +7,8 @@ import '../../data/repositories/staff_repository.dart';
 import '../../widgets/common/app_error_display.dart';
 import '../../widgets/forms/app_text_field.dart';
 
+part 'invite_dialog_send.dart';
+
 /// Invite a Director, the Principal or the Deputy by email. Pops with the
 /// email when sent.
 class InviteDialog extends StatefulWidget {
@@ -41,32 +43,6 @@ class _InviteDialogState extends State<InviteDialog> {
     _email.dispose();
     _phone.dispose();
     super.dispose();
-  }
-
-  Future<void> _send() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() {
-      _sending = true;
-      _error = null;
-    });
-    final email = _email.text.trim().toLowerCase();
-    try {
-      await widget.repository.createStaff(
-        name: _name.text.trim(),
-        email: email,
-        phone: _phone.text.trim(),
-        role: _role,
-        asLeadingDirector: true,
-      );
-      if (mounted) Navigator.pop(context, email);
-    } on AppFailure catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e;
-          _sending = false;
-        });
-      }
-    }
   }
 
   @override

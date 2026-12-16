@@ -10,6 +10,9 @@ import 'confirm_dialog.dart';
 import 'propose_leader_dialog.dart';
 import 'tell_directors.dart';
 
+part 'leader_replacement_card_run.dart';
+part 'leader_replacement_card_proposal.dart';
+
 /// Replacing a lost Leading Director: propose, approve, complete, cancel.
 class LeaderReplacementCard extends StatefulWidget {
   final StaffAccount me;
@@ -32,47 +35,6 @@ class _LeaderReplacementCardState extends State<LeaderReplacementCard> {
   late final _open = _repository.watchOpenReplacements();
   late final _roster = PrincipalActionRepository().watchRoster();
   bool _busy = false;
-
-  Future<void> _run(Future<void> Function() action, String done) async {
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    var message = done;
-    try {
-      await action();
-    } on AppFailure catch (e) {
-      message = e.message;
-    }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-    if (mounted) setState(() => _busy = false);
-  }
-
-  Future<void> _confirmThen(
-    String question,
-    Future<void> Function() action,
-    String done,
-  ) async {
-    if (!await confirmAction(context, question) || !mounted) return;
-    await _run(action, done);
-  }
-
-  Future<void> _propose(String leaderUid, List<StaffAccount> candidates) async {
-    final choice = await showDialog<(String, String)>(
-      context: context,
-      builder: (_) => ProposeLeaderDialog(candidates: candidates),
-    );
-    if (choice == null || !mounted) return;
-    await _run(
-      () async {
-        final id = await _repository.proposeReplacement(
-          leaderUid: leaderUid,
-          candidateUid: choice.$1,
-          note: choice.$2,
-        );
-        await tellDirectors('replacement_proposed', id);
-      },
-      'Sent to the other Directors for approval.',
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,72 +89,6 @@ class _LeaderReplacementCardState extends State<LeaderReplacementCard> {
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _proposal(LeaderReplacement p, List<String> roster, String name) {
-    final me = widget.me.id;
-    final isOldLeader = me == p.leaderUid;
-    return Card(
-      margin: const EdgeInsets.all(16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Proposal: $name becomes the Leading Director'),
-            if (p.note.isNotEmpty) Text('Note: ${p.note}'),
-            Text('Approved: ${p.approvedBy(roster)} of '
-                '${p.approversIn(roster).length} Directors'),
-            Wrap(
-              spacing: 8,
-              children: [
-                if (!isOldLeader && !p.approvals.contains(me))
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _confirmThen(
-                              'Approve $name as the Leading Director?',
-                              () async {
-                                await _repository.approve(p.id);
-                                await tellDirectors('replacement_approved', p.id);
-                              },
-                              'Your approval is recorded.',
-                            ),
-                    child: const Text('Approve'),
-                  ),
-                if (!isOldLeader && p.isApproved(roster))
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _confirmThen(
-                              'Make $name the Leading Director now?',
-                              () async {
-                                await _repository.execute(p);
-                                await tellDirectors('replacement_executed', p.id);
-                              },
-                              '$name is now the Leading Director.',
-                            ),
-                    child: const Text('Complete'),
-                  ),
-                if (isOldLeader || me == p.createdBy)
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _run(
-                              () async {
-                                await _repository.cancel(p.id);
-                                await tellDirectors('replacement_cancelled', p.id);
-                              },
-                              'Cancelled.',
-                            ),
-                    child: const Text('Cancel proposal'),
-                  ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

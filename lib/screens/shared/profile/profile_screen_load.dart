@@ -28,7 +28,11 @@ extension _ProfileScreenStateLoad on _ProfileScreenState {
     });
     try {
       await _repository.saveOwn(
-        UserProfile(phone: _phone.text, photo: _photo),
+        UserProfile(
+          phone: _phone.text,
+          photo: _photo,
+          removePhoto: _removed,
+        ),
       );
       messenger.showSnackBar(const SnackBar(content: Text('Saved.')));
       if (mounted) Navigator.of(context).maybePop();

@@ -32,6 +32,7 @@ extension _DirectorProfileScreenStateLoad on _DirectorProfileScreenState {
         phone: _phone.text,
         address: _address.text,
         photo: _photo,
+        removePhoto: _removed,
       ));
       ProfileRepository.refresh();
       messenger.showSnackBar(const SnackBar(content: Text('Saved.')));

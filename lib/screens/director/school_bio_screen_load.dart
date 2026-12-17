@@ -50,7 +50,7 @@ extension _SchoolBioScreenStateLoad on _SchoolBioScreenState {
             ),
         },
         logo: _logo,
-      ));
+      ), removeLogo: _removed);
       messenger.showSnackBar(const SnackBar(content: Text('Saved.')));
       if (mounted) Navigator.of(context).maybePop();
     } on AppFailure catch (e) {

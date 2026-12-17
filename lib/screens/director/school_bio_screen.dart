@@ -42,6 +42,7 @@ class _SchoolBioScreenState extends State<SchoolBioScreen> {
   final _verified = <String, bool>{};
 
   Uint8List? _logo;
+  bool _removed = false;
   bool _loading = true;
   bool _loaded = false;
   bool _saving = false;
@@ -104,7 +105,10 @@ class _SchoolBioScreenState extends State<SchoolBioScreen> {
                           label: 'logo',
                           bytes: _logo,
                           onPicked: canEdit
-                              ? (b) => setState(() => _logo = b)
+                              ? (b) => setState(() {
+                          _logo = b;
+                          _removed = b == null;
+                        })
                               : null,
                         ),
                         const SizedBox(height: 16),

@@ -35,6 +35,7 @@ class _DirectorProfileScreenState extends State<DirectorProfileScreen> {
   final _staff = StaffRepository();
 
   Uint8List? _photo;
+  bool _removed = false;
   bool _loading = true;
   bool _loaded = false;
   bool _saving = false;
@@ -81,7 +82,10 @@ class _DirectorProfileScreenState extends State<DirectorProfileScreen> {
                       PhotoField(
                         name: _name.text,
                         bytes: _photo,
-                        onChanged: (b) => setState(() => _photo = b),
+                        onChanged: (b) => setState(() {
+                          _photo = b;
+                          _removed = b == null;
+                        }),
                       ),
                       const SizedBox(height: 16),
                       AppTextField(

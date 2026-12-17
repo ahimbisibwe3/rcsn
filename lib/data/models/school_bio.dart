@@ -87,5 +87,13 @@ class DirectorProfile {
   final String address;
   final Uint8List? photo;
 
-  const DirectorProfile({this.phone = '', this.address = '', this.photo});
+  /// True only when the Director chose Remove.
+  final bool removePhoto;
+
+  const DirectorProfile({
+    this.phone = '',
+    this.address = '',
+    this.photo,
+    this.removePhoto = false,
+  });
 }

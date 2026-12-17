@@ -40,7 +40,7 @@ class SchoolRepository {
         return data != null && SchoolBio.fromMap(data).isUhpabAccredited;
       });
 
-  Future<void> saveBio(SchoolBio bio) async {
+  Future<void> saveBio(SchoolBio bio, {bool removeLogo = false}) async {
     await ConnectivityGuard.requireOnline();
     final uid = _uid;
     await _guard(() => _bio.set({
@@ -48,7 +48,7 @@ class SchoolRepository {
           if (bio.logo != null) 'logo': Blob(bio.logo!),
           'updatedAt': FieldValue.serverTimestamp(),
           'updatedBy': uid,
-        }));
+        }, bio.logo == null && !removeLogo ? SetOptions(merge: true) : null));
   }
 
   Future<DirectorProfile> fetchOwnProfile() => _guard(() async {
@@ -69,7 +69,10 @@ class SchoolRepository {
           'address': profile.address.trim(),
           if (profile.photo != null) 'photo': Blob(profile.photo!),
           'updatedAt': FieldValue.serverTimestamp(),
-        }));
+        },
+            profile.photo == null && !profile.removePhoto
+                ? SetOptions(merge: true)
+                : null));
   }
 
   Future<T> _guard<T>(Future<T> Function() action) async {

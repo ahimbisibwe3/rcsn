@@ -10,7 +10,10 @@ class UserProfile {
   final String phone;
   final Uint8List? photo;
 
-  const UserProfile({this.phone = '', this.photo});
+  /// True only when the person chose Remove.
+  final bool removePhoto;
+
+  const UserProfile({this.phone = '', this.photo, this.removePhoto = false});
 }
 
 /// Reads and saves profile photos. Rules decide who may see whose.
@@ -78,9 +81,13 @@ class ProfileRepository {
           'phone': profile.phone.trim(),
           if (profile.photo != null) 'photo': Blob(profile.photo!),
           'updatedAt': FieldValue.serverTimestamp(),
-        });
+        }, _keepPhoto(profile));
         _changed();
       });
+
+  /// Without a new photo or Remove, the saved photo stays as it is.
+  SetOptions? _keepPhoto(UserProfile p) =>
+      p.photo == null && !p.removePhoto ? SetOptions(merge: true) : null;
 
   /// Call after a photo was saved somewhere else (the Director profile).
   static void refresh() => _changed();

@@ -27,6 +27,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _repository = ProfileRepository();
 
   Uint8List? _photo;
+  bool _removed = false;
   bool _loading = true;
   bool _loaded = false;
   bool _saving = false;
@@ -69,7 +70,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       PhotoField(
                         name: name,
                         bytes: _photo,
-                        onChanged: (b) => setState(() => _photo = b),
+                        onChanged: (b) => setState(() {
+                          _photo = b;
+                          _removed = b == null;
+                        }),
                       ),
                       const SizedBox(height: 16),
                       Text(

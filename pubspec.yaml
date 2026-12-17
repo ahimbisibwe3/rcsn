@@ -11,11 +11,11 @@ dependencies:
     sdk: flutter
 
   # --- Firebase (per Section 6.1 of the project document) ---
-  firebase_core: ^3.6.0
-  firebase_auth: ^5.3.1       # Admin + Tutor login
+  firebase_core: ^4.12.0
+  firebase_auth: ^6.5.5       # Admin + Tutor login
   google_sign_in: ^6.2.2      # Continue with Google (staff + tutors)
-  cloud_firestore: ^5.4.4     # real-time structure, assignments, content sync
-  firebase_messaging: ^15.1.3 # push notification on new tutor upload
+  cloud_firestore: ^6.7.0     # real-time structure, assignments, content sync
+  firebase_messaging: ^16.4.2 # push notification on new tutor upload
 
   # --- File storage (Cloudflare R2 behind the Worker in worker/) ---
   http: ^1.2.0

@@ -103,6 +103,11 @@ class FeeFailure extends AppFailure {
   const FeeFailure(super.message);
 }
 
+/// A circular could not be saved, copied or published.
+class CircularFailure extends AppFailure {
+  const CircularFailure(super.message);
+}
+
 /// The student already has a fee record for that semester.
 class FeeRecordExists extends FeeFailure {
   const FeeRecordExists()

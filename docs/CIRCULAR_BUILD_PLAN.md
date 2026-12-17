@@ -279,9 +279,11 @@ served by the Worker, not read directly:
 
 ## 8. Phases (do them in order, one branch and one merge per phase)
 
-**Status:** phase 1 is written on branch `circular-phase1-rules`. The Firestore
-emulator could not run in the sandbox (it needs Java 25 and a download that is
-blocked there), so its tests still have to run in CI before it is merged.
+**Status:** phase 1 is written on branch `circular-phase1-rules`; its emulator
+tests still have to run in CI. Phase 2 is written on `circular-phase2-models`
+(branched from phase 1): models, repository and 25 plain Dart tests. The Dart
+tests ran here with a stand-in for `flutter_test`; `flutter analyze` and
+`flutter test` still have to run in CI.
 
 1. **Rules and tests.** Fragment, `build_rules.sh`, rules tests. Done when
    `npm test` in `rules-tests/` passes and `build_rules.sh --check` is clean.

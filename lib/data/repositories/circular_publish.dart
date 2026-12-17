@@ -5,7 +5,14 @@ extension CircularPublish on CircularRepository {
   /// every student in it), then mark the circular published. If a class fails
   /// part way the circular stays a draft; publishing again repeats the same
   /// totals, so it is safe to retry. `paid` is never touched.
-  Future<void> _publish(String semester) => _run(() async {
+  Future<void> _publish(String semester) async {
+    await CircularRepository._gate.hold(
+      PendingType.circularPublish,
+      target: semester,
+      summary: 'Publish the $semester circular',
+      payload: () => {'semester': semester},
+    );
+    await _run(() async {
         final parent = await _circular(semester).get();
         if (!parent.exists) {
           throw const CircularFailure('There is no circular to publish.');
@@ -42,4 +49,5 @@ extension CircularPublish on CircularRepository {
           ..._stamp(),
         });
       });
+  }
 }

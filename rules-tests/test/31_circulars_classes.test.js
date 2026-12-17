@@ -3,7 +3,7 @@
 const { assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
 const { doc, getDoc, setDoc, deleteDoc } = require('firebase/firestore');
 const { as } = require('./_helpers');
-const { classPath, classBlock, seed } = require('./_circular_fixtures');
+const { classPath, classBlock, seed, autoVerifyOff } = require('./_circular_fixtures');
 
 const lines = (n) => Array.from({ length: n }, (_, i) => ({ name: `Line ${i}`, amount: 1000 }));
 
@@ -24,9 +24,24 @@ describe('circulars: a class block', () => {
     await assertFails(deleteDoc(doc(db, classPath)));
   });
 
-  it('is refused for assistants, the Registrar, tutors and principal level', async () => {
+  it('a Bursar assistant edits a draft block while Auto-verify is on', async () => {
     await seed();
-    for (const uid of ['bursarasst1', 'registrar1', 'principal1', 'deputy1', 'tutor1']) {
+    const db = as('bursarasst1');
+    await assertSucceeds(setDoc(doc(db, classPath), classBlock('bursarasst1')));
+    await assertSucceeds(deleteDoc(doc(db, classPath)));
+  });
+
+  it('an assistant is refused while Auto-verify is off', async () => {
+    await seed();
+    await autoVerifyOff('bursar');
+    await assertFails(setDoc(doc(as('bursarasst1'), classPath), classBlock('bursarasst1')));
+    await assertFails(deleteDoc(doc(as('bursarasst1'), classPath)));
+    await assertSucceeds(setDoc(doc(as('bursar1'), classPath), classBlock('bursar1')));
+  });
+
+  it('is refused for the Registrar, tutors and principal level', async () => {
+    await seed();
+    for (const uid of ['registrar1', 'principal1', 'deputy1', 'tutor1']) {
       await assertFails(setDoc(doc(as(uid), classPath), classBlock(uid)));
     }
   });

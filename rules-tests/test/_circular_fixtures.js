@@ -58,6 +58,13 @@ const dates = (uid, extra = {}) => ({
   ...extra,
 });
 
+// Turns a senior's Auto-verify switch off, so their assistant must be approved.
+async function autoVerifyOff(senior) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'settings/autoVerify'), { [senior]: false });
+  });
+}
+
 // Seeds a circular with the rules off, as `draft` or `published`.
 async function seed(status = 'draft') {
   await env.withSecurityRulesDisabled(async (ctx) => {
@@ -72,5 +79,5 @@ async function seed(status = 'draft') {
 
 module.exports = {
   ID, KEY, parentPath, classPath, datesPath,
-  stamp, parent, classBlock, dates, seed,
+  stamp, parent, classBlock, dates, seed, autoVerifyOff,
 };

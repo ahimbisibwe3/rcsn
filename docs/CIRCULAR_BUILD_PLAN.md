@@ -37,6 +37,22 @@ The circular has six parts. The app already covers some of them:
 5. Money is whole UGX integers. No decimals anywhere.
 6. Published circulars are kept forever, so old semesters still show what the
    school charged and asked for.
+7. **One class, one fee.** Tuition and requirements are identical for every
+   student of a class in a semester. What a student still owes from before is
+   a separate **balance from before** (`circular_balances`), shown on the *next*
+   semester's circular. It is never added to the class table or to
+   `student_fees.tuition`.
+8. **Balances from before** are set by the Bursar with two ticks per student
+   (or for everyone at once): "no tuition behind" and "no requirements
+   behind". If something is still behind the box stays unticked and the Bursar
+   enters the tuition amount and a list of items with a number each
+   (typed list, not free text). Editable while the circular is a draft.
+9. **Assistants have their senior's powers on the circular** (Bursar's
+   assistants: everything the Bursar does; Registrar's assistants: the dates).
+   While the senior's Auto-verify is on they write directly
+   (`isBursarWriter()` / `isRegistrarWriter()`); while it is off every change
+   is queued as a pending action and the senior approves it
+   (`VerificationGate`, types `circular.*` in `PendingType`).
 
 ## 3. Repo conventions you must follow
 
@@ -120,6 +136,15 @@ circulars/{semester}/dates/{classKey}        Registrar owns
   note           string?             e.g. "two weeks psychiatric experience at Butabika"
   updatedBy, updatedAt
 
+circular_balances/{semester}_{paymentNumber}   Bursar and assistants; semester is
+                                      the circular it appears on
+  semester, paymentNumber
+  tuitionClear         bool           ticked "no tuition behind"
+  tuitionBehind        int            0 when ticked, else whole UGX owed (> 0)
+  requirementsClear    bool           ticked "no requirements behind"
+  requirementsBehind   list           [] when ticked, else 1 to 40 of {name, quantity >= 1}
+  updatedBy, updatedAt
+
 circular_receipts/{semester}_{paymentNumber}   Bursar owns (phase 5, optional)
   items   map of requirementId -> bool    received or not
 ```
@@ -168,7 +193,7 @@ toilet paper 1 carton, outside brooms 2, inside brooms 2, Vim 1 bottle.
 
 ## 5. Firestore rules
 
-Three fragments, sorted right after the other fee fragments (each under 100
+Four fragments (the fourth is `07_fees_7_circular_balances.rules`), sorted right after the other fee fragments (each under 100
 lines): `07_fees_4_circulars.rules` (helpers and the parent document),
 `07_fees_5_circular_classes.rules` and `07_fees_6_circular_dates.rules` (dates
 and receipts). Class blocks and dates are top-level full-path matches
@@ -179,9 +204,10 @@ Access:
 
 | Path | Read | Create / update | Delete |
 |---|---|---|---|
-| `circulars/{s}` | `isBursarDuty() \|\| isRegistrarDuty() \|\| isPrincipalLevel()` | `isBursar()`, only while `resource.data.status == 'draft'` (or create), stamped with `isFeeStamp()`; `status` may change draft to published once, never back | never |
-| `circulars/{s}/classes/{k}` | same | `isBursar()`, only while the parent is a draft: `get(/databases/$(database)/documents/circulars/$(s)).data.status == 'draft'` | draft only |
+| `circulars/{s}` | `isBursarDuty() \|\| isRegistrarDuty() \|\| isPrincipalLevel()` | `isBursarWriter()`, only while `resource.data.status == 'draft'` (or create), stamped with `isFeeStamp()`; `status` may change draft to published once, never back | never |
+| `circulars/{s}/classes/{k}` | same | `isBursarWriter()`, only while the parent is a draft: `get(/databases/$(database)/documents/circulars/$(s)).data.status == 'draft'` | draft only |
 | `circulars/{s}/dates/{k}` | same | `isRegistrarWriter()`; allowed even after publish (dates move), with `hasOnly(['reportingDate','reportingTime','note','updatedBy','updatedAt'])` and `isFeeStamp()`-style stamp | never |
+| `circular_balances/{s}_{code}` | `isBursarDuty()` | `isBursarWriter()`, only while circular `s` is a draft | draft only |
 | `circular_receipts/{id}` | `isBursarDuty()` | `isBursarWriter()` | never |
 
 Also check in rules: `classKey` equals `programType + '_Y' + year + 'S' + semester`
@@ -193,7 +219,7 @@ Rules tests (`rules-tests/test/31_circulars_parent`, `_classes`, `_dates` and
 `_receipts` `.test.js`, with shared data in `_circular_fixtures.js`): Bursar can create and edit a draft;
 Bursar cannot edit after publish; Bursar cannot unpublish; Registrar can write
 dates, also after publish; Registrar cannot write a class block, a fee line or
-the parent; a Bursar assistant is refused where the table says `isBursar()`;
+the parent; a Bursar assistant may write while Auto-verify is on and is refused while it is off;
 Principal and Registrar can read; a student or signed-out user cannot; a bad
 `classKey`, a negative amount and an unknown field are refused.
 
@@ -252,6 +278,14 @@ Screens (each file under 100 lines, widgets in separate files):
   `lib/core/router/routes/bursar_routes.dart` and the Registrar routes file, and
   add the access rule in `lib/core/router/route_access.dart` (follow
   `bursarSeniorOnly`; the circular editor is **senior Bursar only**).
+- **Balances from before** screen (phase 3): for the draft of semester S, a
+  list of students with the two tick boxes, a "tick all: nothing behind" button
+  (`saveBalances`), and per-student entry of the amount and item list for those
+  left unticked. The previous semester's `balance` can prefill the amount.
+- Every circular write goes through `VerificationGate`; an assistant sees "sent
+  to the Bursar for approval" (`SentForApproval`). `PendingActionExecutor`
+  re-runs the same repository method as the senior
+  (`pending_action_executor_apply_circular.dart`).
 - Add an entry from the Bursar dashboard and the Registrar's menu.
 - Remove cash from the choices in `lib/screens/bursar/detail/payment_dialog.dart`
   when the published circular for the current semester has `noCash: true`; keep
@@ -267,8 +301,9 @@ served by the Worker, not read directly:
   `worker/src/index.js`): input is the payment code and the same guardian check
   as `/fees`; it finds the student's class, reads the **published** circular for
   the upcoming semester, and returns the shared wording, the payment details, that
-  class's fee lines, plan, requirements and dates. It never returns other
-  classes.
+  class's fee lines, plan, requirements and dates, plus **that student's own
+  balance from before** (`circular_balances`). It never returns other
+  classes or other students' balances.
 - Worker tests in `worker/test/circular.test.js`: published circular returned;
   draft never returned; another class never returned; unknown code refused;
   guardian check enforced.
@@ -280,7 +315,8 @@ served by the Worker, not read directly:
 ## 8. Phases (do them in order, one branch and one merge per phase)
 
 **Status:** phase 1 is written on branch `circular-phase1-rules`; its emulator
-tests still have to run in CI. Phase 2 is written on `circular-phase2-models`
+tests still have to run in CI. Phase 2b (`circular-phase2b-balances-assistants`)
+adds balances from before, assistants' powers and the approval gate. Phase 2 is written on `circular-phase2-models`
 (branched from phase 1): models, repository and 25 plain Dart tests. The Dart
 tests ran here with a stand-in for `flutter_test`; `flutter analyze` and
 `flutter test` still have to run in CI.
@@ -294,18 +330,15 @@ tests ran here with a stand-in for `flutter_test`; `flutter analyze` and
 3. **Bursar editor.** Screens, routes, access rule, dashboard entry.
 4. **Registrar dates screen.** Same pattern, dates only.
 5. **Student view.** Worker route and tests, then the Flutter screen.
-6. **Optional:** requirement receipts (`circular_receipts`), a carried-forward
-   balance on the student's fee record (needs a rules change to `student_fees`
-   and an answer on in-kind balances), PDF output.
+6. **Optional:** requirement receipts (`circular_receipts`), PDF output.
 
 ## 9. Open questions to ask the user before the phase that needs them
 
 - Confirm the track mapping in section 4 (DND, DNE/DME).
 - Should publishing set `tuition` to the whole grand total (section 6)?
-- Bursar assistants: read-only, or may they edit drafts through the existing
-  pending-action verification?
-- Carried-forward balance (phase 6): is the "1 surgical, 3 reams" style balance
-  a free-text note or a typed list of items?
+- Answered: Bursar assistants edit, through approval while Auto-verify is off.
+- Answered: a balance from before is a typed list of items with numbers, plus a
+  tuition amount, never added to the class fee.
 - Should a published circular still be editable by the Bursar (a correction
   notice), or locked for good?
 

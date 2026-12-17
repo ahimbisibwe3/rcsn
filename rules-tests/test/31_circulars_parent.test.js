@@ -3,7 +3,7 @@
 const { assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
 const { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } = require('firebase/firestore');
 const { as, anon } = require('./_helpers');
-const { parentPath, stamp, parent, seed } = require('./_circular_fixtures');
+const { parentPath, stamp, parent, seed, autoVerifyOff } = require('./_circular_fixtures');
 
 describe('circulars: the semester circular itself', () => {
   it('the senior Bursar creates and edits a draft', async () => {
@@ -12,8 +12,20 @@ describe('circulars: the semester circular itself', () => {
       parent('bursar1', { title: 'January 2027 (corrected)' })));
   });
 
+  it('a Bursar assistant does the same while Auto-verify is on', async () => {
+    await assertSucceeds(setDoc(doc(as('bursarasst1'), parentPath), parent('bursarasst1')));
+    await assertSucceeds(setDoc(doc(as('bursarasst1'), parentPath),
+      parent('bursarasst1', { status: 'published', publishedAt: serverTimestamp() })));
+  });
+
+  it('an assistant is refused while Auto-verify is off, and the senior still writes', async () => {
+    await autoVerifyOff('bursar');
+    await assertFails(setDoc(doc(as('bursarasst1'), parentPath), parent('bursarasst1')));
+    await assertSucceeds(setDoc(doc(as('bursar1'), parentPath), parent('bursar1')));
+  });
+
   it('nobody else creates or edits it', async () => {
-    for (const uid of ['bursarasst1', 'registrar1', 'principal1', 'tutor1']) {
+    for (const uid of ['registrar1', 'principal1', 'tutor1']) {
       await assertFails(setDoc(doc(as(uid), parentPath), parent(uid)));
     }
     await assertFails(setDoc(doc(anon(), parentPath), parent('bursar1')));

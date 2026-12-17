@@ -1,24 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/errors/app_failure.dart';
+import '../models/carried_balance.dart';
 import '../models/circular.dart';
 import '../models/circular_class.dart';
 import '../models/circular_dates.dart';
 import '../models/circular_publish_check.dart';
+import '../models/pending_action.dart';
 import '../services/connectivity_guard.dart';
+import '../services/verification_gate.dart';
 import 'fee_repository.dart';
 
+part 'circular_balances.dart';
 part 'circular_copy.dart';
 part 'circular_publish.dart';
 part 'circular_support.dart';
+part 'circular_write.dart';
 
 /// The semester circular: wording and payment details and class blocks (the
-/// senior Bursar), reporting dates (the Registrar). Methods a test fake
+/// senior Bursar and assistants), reporting dates (the Registrar and
+/// assistants). An assistant's change waits for the senior while Auto-verify
+/// is off. Methods a test fake
 /// overrides stay in this class; the long ones hand over to the parts.
 class CircularRepository {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
   final FeeRepository _fees;
+  static const _gate = VerificationGate();
 
   CircularRepository({
     FirebaseFirestore? firestore,
@@ -55,44 +63,21 @@ class CircularRepository {
           );
 
   /// Creates or updates a draft. A published circular is never rewritten.
-  Future<void> saveDraft(Circular circular) {
-    _check(circular.problems);
-    if (!circular.isDraft) {
-      throw const CircularFailure('A published circular cannot be changed.');
-    }
-    return _run(
-      () => _circular(circular.semester).set({...circular.toMap(), ..._stamp()}),
-    );
-  }
+  Future<void> saveDraft(Circular circular) => _saveDraft(circular);
 
-  Future<void> saveClass(String semester, CircularClass block) {
-    _check(block.problems);
-    return _run(
-      () => _circular(semester)
-          .collection('classes')
-          .doc(block.classKey)
-          .set({...block.toMap(), ..._stamp()}),
-    );
-  }
+  Future<void> saveClass(String semester, CircularClass block) =>
+      _saveClass(semester, block);
 
-  Future<void> deleteClass(String semester, String classKey) => _run(
-        () => _circular(semester).collection('classes').doc(classKey).delete(),
-      );
+  Future<void> deleteClass(String semester, String classKey) =>
+      _deleteClass(semester, classKey);
 
   /// The Registrar's dates; allowed after publishing, because dates move.
   Future<void> saveDates(
     String semester,
     String classKey,
     CircularDates dates,
-  ) {
-    _check(dates.problems);
-    return _run(
-      () => _circular(semester)
-          .collection('dates')
-          .doc(classKey)
-          .set({...dates.toMap(), ..._stamp()}),
-    );
-  }
+  ) =>
+      _saveDates(semester, classKey, dates);
 
   /// Copies the wording and the chosen class blocks (all when [classKeys] is
   /// null) into a new draft. Dates are not copied: they change every semester.
@@ -110,4 +95,15 @@ class CircularRepository {
 
   /// Applies each class total to the students' tuition, then locks the draft.
   Future<void> publish(String semester) => _publish(semester);
+
+  /// Balances from before, by payment number, for the circular of [semester].
+  Stream<Map<String, CarriedBalance>> watchBalances(String semester) =>
+      _watchBalances(semester);
+
+  /// One student's balance. Only while the circular is a draft.
+  Future<void> saveBalance(CarriedBalance balance) => saveBalances([balance]);
+
+  /// Many at once, such as the whole list ticked "nothing behind".
+  Future<void> saveBalances(List<CarriedBalance> balances) =>
+      _saveBalancesGated(balances);
 }

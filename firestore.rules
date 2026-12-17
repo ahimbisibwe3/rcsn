@@ -1903,10 +1903,14 @@ service cloud.firestore {
     //   circulars/{id}/classes/{classKey} the Bursar: fee lines, plan and
     //                                     requirements of one class
     //   circulars/{id}/dates/{classKey}   the Registrar: reporting date and time
-    // A published circular is locked for the Bursar and kept for good. The
-    // Registrar may still move dates. Rules cannot loop over a list, so each
-    // fee line and requirement is checked by the app; only the senior Bursar
-    // can write these, and the sizes are bounded here.
+    //   circular_balances/{id}            the Bursar: what a student still owes
+    //                                     from before, shown on this circular
+    // The senior Bursar writes, and so does an assistant while Auto-verify is
+    // on (isBursarWriter). With it off the app sends the change to the senior
+    // to approve; the senior then writes it. A published circular is locked for
+    // the Bursar and kept for good. The Registrar may still move dates. Rules
+    // cannot loop over a list, so each fee line and requirement is checked by
+    // the app; the sizes are bounded here.
     // Parents read the published circular through the Worker, never here.
 
     function isCircularAmount(a) { return a is int && a >= 0 && a <= 100000000; }
@@ -1956,12 +1960,12 @@ service cloud.firestore {
 
     match /circulars/{circularId} {
       allow read: if isBursarDuty() || isRegistrarDuty() || isPrincipalLevel();
-      allow create: if isBursar()
+      allow create: if isBursarWriter()
         && isCircularBody(request.resource.data, circularId)
         && request.resource.data.status == 'draft'
         && isFeeStamp();
       // Draft to draft, or draft to published once. Never back.
-      allow update: if isBursar()
+      allow update: if isBursarWriter()
         && resource.data.status == 'draft'
         && isCircularBody(request.resource.data, circularId)
         && isFeeStamp();
@@ -1996,11 +2000,11 @@ service cloud.firestore {
 
     match /circulars/{circularId}/classes/{classKey} {
       allow read: if isBursarDuty() || isRegistrarDuty() || isPrincipalLevel();
-      allow create, update: if isBursar()
+      allow create, update: if isBursarWriter()
         && isCircularDraft(circularId)
         && isCircularClassBody(request.resource.data, classKey)
         && isFeeStamp();
-      allow delete: if isBursar() && isCircularDraft(circularId);
+      allow delete: if isBursarWriter() && isCircularDraft(circularId);
     }
 
     // The Registrar's reporting dates; see 07_fees_4_circulars.rules.
@@ -2033,6 +2037,43 @@ service cloud.firestore {
         && request.resource.data.items.size() <= 40
         && isFeeStamp();
       allow delete: if false;
+    }
+    // What a student still owes from before, shown on the next circular. One
+    // record per student per circular: `YYYY-MM_PAYMENTCODE`, where the month
+    // is the circular it appears on. The Bursar ticks "no tuition behind" and
+    // "no requirements behind"; a student who still owes leaves the tick off
+    // and gives the amount left and the items left with their numbers.
+    // The class fee table and requirements are the same for the whole class;
+    // this is the only thing that differs per student. It is never added to
+    // `student_fees.tuition`. Editable only while the circular is a draft.
+    function isCarriedBalance(d, id) {
+      let parts = id.split('_');
+      return d.keys().hasOnly(['semester', 'paymentNumber', 'tuitionClear',
+                               'tuitionBehind', 'requirementsClear',
+                               'requirementsBehind', 'updatedBy', 'updatedAt'])
+        && d.keys().hasAll(['semester', 'paymentNumber', 'tuitionClear',
+                            'tuitionBehind', 'requirementsClear',
+                            'requirementsBehind', 'updatedBy', 'updatedAt'])
+        && d.semester == parts[0] && d.paymentNumber == parts[1]
+        && d.tuitionClear is bool && isCircularAmount(d.tuitionBehind)
+        && (d.tuitionClear ? d.tuitionBehind == 0 : d.tuitionBehind > 0)
+        && d.requirementsClear is bool
+        && d.requirementsBehind is list && d.requirementsBehind.size() <= 40
+        && (d.requirementsClear
+              ? d.requirementsBehind.size() == 0
+              : d.requirementsBehind.size() >= 1);
+    }
+
+    match /circular_balances/{id} {
+      allow read: if isBursarDuty();
+      allow create, update: if isBursarWriter()
+        && id.matches('[0-9]{4}-(0[1-9]|1[0-2])_[A-Z0-9]{4,10}')
+        && isCircularDraft(id.split('_')[0])
+        && isCarriedBalance(request.resource.data, id)
+        && isFeeStamp();
+      allow delete: if isBursarWriter()
+        && id.matches('[0-9]{4}-(0[1-9]|1[0-2])_[A-Z0-9]{4,10}')
+        && isCircularDraft(id.split('_')[0]);
     }
     // Bio data, private. ID: student number (/ as _) or payment code.
     match /student_bio/{key} {

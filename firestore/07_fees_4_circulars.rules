@@ -7,10 +7,14 @@
     //   circulars/{id}/classes/{classKey} the Bursar: fee lines, plan and
     //                                     requirements of one class
     //   circulars/{id}/dates/{classKey}   the Registrar: reporting date and time
-    // A published circular is locked for the Bursar and kept for good. The
-    // Registrar may still move dates. Rules cannot loop over a list, so each
-    // fee line and requirement is checked by the app; only the senior Bursar
-    // can write these, and the sizes are bounded here.
+    //   circular_balances/{id}            the Bursar: what a student still owes
+    //                                     from before, shown on this circular
+    // The senior Bursar writes, and so does an assistant while Auto-verify is
+    // on (isBursarWriter). With it off the app sends the change to the senior
+    // to approve; the senior then writes it. A published circular is locked for
+    // the Bursar and kept for good. The Registrar may still move dates. Rules
+    // cannot loop over a list, so each fee line and requirement is checked by
+    // the app; the sizes are bounded here.
     // Parents read the published circular through the Worker, never here.
 
     function isCircularAmount(a) { return a is int && a >= 0 && a <= 100000000; }
@@ -60,12 +64,12 @@
 
     match /circulars/{circularId} {
       allow read: if isBursarDuty() || isRegistrarDuty() || isPrincipalLevel();
-      allow create: if isBursar()
+      allow create: if isBursarWriter()
         && isCircularBody(request.resource.data, circularId)
         && request.resource.data.status == 'draft'
         && isFeeStamp();
       // Draft to draft, or draft to published once. Never back.
-      allow update: if isBursar()
+      allow update: if isBursarWriter()
         && resource.data.status == 'draft'
         && isCircularBody(request.resource.data, circularId)
         && isFeeStamp();

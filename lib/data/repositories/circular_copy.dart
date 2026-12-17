@@ -6,8 +6,19 @@ extension CircularCopy on CircularRepository {
     String to, {
     String? title,
     Set<String>? classKeys,
-  }) =>
-      _run(() async {
+  }) async {
+    await CircularRepository._gate.hold(
+      PendingType.circularCopy,
+      target: to,
+      summary: 'Start the $to circular from $from',
+      payload: () => {
+        'from': from,
+        'to': to,
+        'title': title,
+        'classKeys': classKeys?.toList(),
+      },
+    );
+    await _run(() async {
         if (!Circular.isSemesterId(to) || from == to) {
           throw const CircularFailure(
             'Use a different month for the new semester, like 2027-09.',
@@ -36,9 +47,20 @@ extension CircularCopy on CircularRepository {
         }
         await batch.commit();
       });
+  }
 
-  Future<void> _copyClass(String semester, String fromKey, String toKey) =>
-      _run(() async {
+  Future<void> _copyClass(
+    String semester,
+    String fromKey,
+    String toKey,
+  ) async {
+    await CircularRepository._gate.hold(
+      PendingType.circularCopyClass,
+      target: '$semester/$toKey',
+      summary: 'Circular $semester: copy $fromKey to $toKey',
+      payload: () => {'semester': semester, 'from': fromKey, 'to': toKey},
+    );
+    await _run(() async {
         final target = CircularClass.parseKey(toKey);
         if (target == null) throw const CircularFailure('Not a class.');
         final classes = _circular(semester).collection('classes');
@@ -55,4 +77,5 @@ extension CircularCopy on CircularRepository {
             .copiedTo(target.type, target.year, target.semester);
         await saveClass(semester, copy);
       });
+  }
 }

@@ -2,7 +2,7 @@ import java.io.FileInputStream
 import java.util.Properties
 
 val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("local-signing.properties")
+val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
@@ -37,7 +37,7 @@ android {
     }
 
     signingConfigs {
-        // Only defined when android/local-signing.properties exists.
+        // Only defined when android/key.properties exists.
         if (keystorePropertiesFile.exists()) {
             create("release") {
                 keyAlias = keystoreProperties["keyAlias"] as String

@@ -316,7 +316,7 @@ served by the Worker, not read directly:
 
 **Status:** phase 1 is written on branch `circular-phase1-rules`; its emulator
 tests still have to run in CI. Phase 2b (`circular-phase2b-balances-assistants`)
-adds balances from before, assistants' powers and the approval gate. Phase 2 is written on `circular-phase2-models`
+adds balances from before, assistants' powers and the approval gate. Phase 3 is written on `circular-phase3-bursar` (branched from phase 2b): the Bursar's circular list, editor, class editor and balances screen with "tick all" (`lib/screens/bursar/circular/`), routes and a drawer entry for the Bursar and assistants. Not yet done from section 6: removing cash from `payment_dialog.dart`. The screens have not run on a device; `flutter analyze` and `flutter test` still have to run in CI. Phase 2 is written on `circular-phase2-models`
 (branched from phase 1): models, repository and 25 plain Dart tests. The Dart
 tests ran here with a stand-in for `flutter_test`; `flutter analyze` and
 `flutter test` still have to run in CI.

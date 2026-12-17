@@ -67,6 +67,10 @@ List<DrawerEntry> _studentEntries(
             entry(Icons.note_add, 'Add fee record', 'add-fee',
                 AppRoutes.bursarAdd),
           ],
+          // The Bursar and assistants; an assistant's change goes for approval.
+          if (access.isBursarDuty)
+            entry(Icons.description, 'Circulars', 'circulars',
+                AppRoutes.bursarCirculars),
           if (access.isBursar)
             entry(Icons.groups, 'Class tuition', 'class-tuition',
                 AppRoutes.bursarBulk),

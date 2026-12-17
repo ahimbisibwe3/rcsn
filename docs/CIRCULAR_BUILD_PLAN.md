@@ -305,7 +305,7 @@ served by the Worker, not read directly:
 bash tool/build_rules.sh --check
 (cd worker && npm test)
 (cd rules-tests && npm test)        # needs Java for the emulator
-dart run tool/split_check/check.py   # or: DART=<dart> python3 tool/split_check/check.py main
+DART=<path to dart> python3 tool/split_check/check.py main   # analyzer delta vs main
 find lib -name '*.dart' | xargs wc -l | awk '$1>150 && $2!="total"'   # expect no output
 ```
 

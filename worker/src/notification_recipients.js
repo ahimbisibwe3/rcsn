@@ -84,6 +84,7 @@ async function recipients(env, tools) {
 }
 
 export async function notificationRecipients(request, env, tools) {
-  await senderFor(request, env, tools);
-  return Response.json({ recipients: await recipients(env, tools) });
+  const sender = await senderFor(request, env, tools);
+  const all = await recipients(env, tools);
+  return Response.json({ recipients: all.filter((r) => r.uid !== sender.uid) });
 }

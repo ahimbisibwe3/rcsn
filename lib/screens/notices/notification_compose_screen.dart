@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -27,7 +28,17 @@ class _NotificationComposeScreenState extends State<NotificationComposeScreen> {
   final _formKey = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _body = TextEditingController();
-  late final Future<List<NotificationRecipient>> _recipients = _api.recipients();
+  late Future<List<NotificationRecipient>> _recipients = _loadRecipients();
+
+  /// Everyone who can be told, except the sender.
+  Future<List<NotificationRecipient>> _loadRecipients() async {
+    final me = FirebaseAuth.instance.currentUser?.uid;
+    final all = await _api.recipients();
+    return [
+      for (final r in all)
+        if (r.uid != me) r,
+    ];
+  }
   NotificationRecipient? _recipient;
   bool _sensitive = false;
   bool _sending = false;
@@ -51,7 +62,9 @@ class _NotificationComposeScreenState extends State<NotificationComposeScreen> {
           if (snapshot.hasError) {
             return AppErrorDisplay(
               failure: UnknownFailure(snapshot.error.toString()),
-              onRetry: () => setState(() {}),
+              onRetry: () => setState(() {
+                _recipients = _loadRecipients();
+              }),
             );
           }
           final recipients = snapshot.data;

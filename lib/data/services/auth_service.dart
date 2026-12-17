@@ -56,6 +56,14 @@ class AuthService {
       );
       return credential.user!;
     } on FirebaseAuthException catch (e) {
+      // Windows reports a refused password only as an internal error.
+      if (defaultTargetPlatform == TargetPlatform.windows &&
+          const {'internal-error', 'unknown-error', 'unknown'}.contains(e.code)) {
+        throw const AuthFailure(
+          'Incorrect email or password. If both are right, check your '
+          'internet connection.',
+        );
+      }
       throw _mapFirebaseAuthException(e);
     }
   }
@@ -126,6 +134,8 @@ class AuthService {
       case 'wrong-password':
       case 'user-not-found':
       case 'invalid-credential':
+      case 'invalid-login-credentials':
+      case 'INVALID_LOGIN_CREDENTIALS':
         return const InvalidCredentialsFailure();
       case 'account-exists-with-different-credential':
         return const AuthFailure(

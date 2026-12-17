@@ -20,7 +20,7 @@ Future<void> _showCodeDialog(
               afterUse
                   ? 'The code you used no longer works. Save this new one.'
                   : 'You need this code to get into the Staff area on a new '
-                        'phone or computer. It is shown only once.',
+                        'device. It is shown only once.',
             ),
             const SizedBox(height: 16),
             Center(

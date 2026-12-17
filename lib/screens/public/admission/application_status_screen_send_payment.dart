@@ -49,14 +49,14 @@ extension _ApplicationStatusScreenStateSendPayment on _ApplicationStatusScreenSt
           if (!NotificationService.isSupported ||
               !await service.requestPermission()) {
             throw const AdmissionFailure(
-              'Allow notifications for this app in your phone settings.',
+              'Allow notifications for this app in your device settings.',
               0,
             );
           }
           final token = await service.getToken();
           if (token == null) {
             throw const AdmissionFailure(
-              'This phone cannot receive notifications right now.',
+              'This device cannot receive notifications right now.',
               0,
             );
           }

@@ -19,7 +19,7 @@ Future<Uint8List?> pickPhoto(BuildContext context) async {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (value, icon, label) in const [
-              (_Source.gallery, Icons.photo_library, 'Choose from phone'),
+              (_Source.gallery, Icons.photo_library, 'Choose from device'),
               (_Source.camera, Icons.photo_camera, 'Take a photo'),
               (_Source.scan, Icons.document_scanner, 'Scan a passport photo'),
             ])

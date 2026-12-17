@@ -46,7 +46,7 @@ extension AuthRoleResolution on AuthProvider {
           ? e
           : e is FirebaseException && e.code == 'unavailable'
               ? const UnknownFailure(
-                  'You are offline and nothing is saved on this phone yet. '
+                  'You are offline and nothing is saved on this device yet. '
                   'Connect to the internet once to continue.',
                 )
               : UnknownFailure(e.toString());

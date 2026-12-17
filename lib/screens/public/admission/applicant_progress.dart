@@ -69,7 +69,7 @@ class ApplicantProgress extends StatelessWidget {
                   ? Icons.notifications_active
                   : Icons.notifications_none),
               label: Text(notifyOn
-                  ? 'This phone will be told'
+                  ? 'This device will be told'
                   : 'Tell me when it changes'),
             ),
           ),

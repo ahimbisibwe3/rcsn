@@ -53,7 +53,7 @@ extension _SettingsSections on StudentSettingsScreen {
               const SizedBox(height: 4),
               Text(
                 'Signs you out and removes downloaded files from this device. '
-                'Use it on a shared phone.',
+                'Use it on a shared device.',
                 style: AppTypography.caption(context),
               ),
               const SizedBox(height: 12),

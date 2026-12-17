@@ -71,7 +71,7 @@ extension _ApplyFlow on _ApplyScreenState {
       builder: (ctx) => AlertDialog(
         title: const Text('Leave the application?'),
         content: const Text(
-          'What you have typed is kept on this phone for next time. Your '
+          'What you have typed is kept on this device for next time. Your '
           'photo and documents are not, so you will add them again.',
         ),
         actions: [

@@ -56,7 +56,7 @@ Future<void> openToPrint(
     final result = await OpenFilex.open(file.path);
     if (result.type != ResultType.done) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('No app on this phone can open PDFs.')),
+        const SnackBar(content: Text('No app on this device can open PDFs.')),
       );
     }
   } catch (_) {

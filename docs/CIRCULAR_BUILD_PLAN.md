@@ -168,8 +168,12 @@ toilet paper 1 carton, outside brooms 2, inside brooms 2, Vim 1 bottle.
 
 ## 5. Firestore rules
 
-New fragment `firestore/07_fees_4_circulars.rules` (sorts right after the other
-fee fragments). Then `bash tool/build_rules.sh`.
+Three fragments, sorted right after the other fee fragments (each under 100
+lines): `07_fees_4_circulars.rules` (helpers and the parent document),
+`07_fees_5_circular_classes.rules` and `07_fees_6_circular_dates.rules` (dates
+and receipts). Class blocks and dates are top-level full-path matches
+(`match /circulars/{circularId}/classes/{classKey}`), so each fragment stays a
+complete `match` block. Then `bash tool/build_rules.sh`.
 
 Access:
 
@@ -185,8 +189,8 @@ Also check in rules: `classKey` equals `programType + '_Y' + year + 'S' + semest
 dates match `[0-9]{4}-[0-9]{2}-[0-9]{2}`, times match `[0-2][0-9]:[0-5][0-9]`,
 all amounts are ints between 0 and a sane maximum.
 
-Rules tests (new file `rules-tests/test/32_semester_circulars.test.js`, follow the
-helpers already used by the other files): Bursar can create and edit a draft;
+Rules tests (`rules-tests/test/31_circulars_parent`, `_classes`, `_dates` and
+`_receipts` `.test.js`, with shared data in `_circular_fixtures.js`): Bursar can create and edit a draft;
 Bursar cannot edit after publish; Bursar cannot unpublish; Registrar can write
 dates, also after publish; Registrar cannot write a class block, a fee line or
 the parent; a Bursar assistant is refused where the table says `isBursar()`;
@@ -274,6 +278,10 @@ served by the Worker, not read directly:
   (`lib/core/utils/*pdf*`), laid out like the paper circular.
 
 ## 8. Phases (do them in order, one branch and one merge per phase)
+
+**Status:** phase 1 is written on branch `circular-phase1-rules`. The Firestore
+emulator could not run in the sandbox (it needs Java 25 and a download that is
+blocked there), so its tests still have to run in CI before it is merged.
 
 1. **Rules and tests.** Fragment, `build_rules.sh`, rules tests. Done when
    `npm test` in `rules-tests/` passes and `build_rules.sh --check` is clean.

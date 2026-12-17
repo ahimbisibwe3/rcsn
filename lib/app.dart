@@ -9,6 +9,7 @@ import 'providers/student_provider.dart';
 import 'providers/structure_provider.dart';
 import 'providers/tutor_provider.dart';
 import 'providers/content_provider.dart';
+import 'widgets/common/desktop_frame.dart';
 import 'widgets/common/offline_banner.dart';
 import 'widgets/staff/phone_prompt.dart';
 
@@ -50,9 +51,19 @@ class RcsnApp extends StatelessWidget {
             // Follow the system light/dark setting live.
             themeMode: ThemeMode.system,
             routerConfig: router,
-            builder: (context, child) => OfflineBanner(
-              child: PhonePrompt(child: child ?? const SizedBox.shrink()),
-            ),
+            builder: (context, child) {
+              final signedIn = context.select<AuthProvider, bool>(
+                (a) => a.resolvedRole != null || a.isStudentAccount,
+              );
+              return OfflineBanner(
+                child: PhonePrompt(
+                  child: DesktopFrame(
+                    enabled: signedIn,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
+              );
+            },
           );
         },
       ),

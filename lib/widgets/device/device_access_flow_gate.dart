@@ -64,6 +64,7 @@ Future<void> _ensureDevice(
   final prefs = await SharedPreferences.getInstance();
   final answer = prefs.getString(DeviceAccessFlow._rememberKey(uid));
   if (answer == 'no') return;
+  if (!context.mounted) return;
   if (answer == null) {
     final yes = await DeviceAccessFlow.askRemember(context);
     await prefs.setString(

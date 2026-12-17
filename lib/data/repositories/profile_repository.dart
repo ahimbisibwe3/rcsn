@@ -92,6 +92,22 @@ class ProfileRepository {
   /// Call after a photo was saved somewhere else (the Director profile).
   static void refresh() => _changed();
 
+  Future<void> removePhoto(String uid) => _guard(() async {
+        final batch = _db.batch();
+        batch.set(
+          _db.collection('profiles').doc(uid),
+          {'photo': FieldValue.delete(), 'updatedAt': FieldValue.serverTimestamp()},
+          SetOptions(merge: true),
+        );
+        batch.set(
+          _db.collection('director_profiles').doc(uid),
+          {'photo': FieldValue.delete(), 'updatedAt': FieldValue.serverTimestamp()},
+          SetOptions(merge: true),
+        );
+        await batch.commit();
+        _changed();
+      });
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     await ConnectivityGuard.requireOnline();
     try {

@@ -66,17 +66,23 @@ String? routerGuard(
   if (isDirectorRoute) return _directorGuard(auth);
 
   // --- Principal, Registrar, Bursar ---
-  if (isPrincipalRoute || isRegistrarRoute || isBursarRoute) return _officeGuard(path, auth, isPrincipalRoute, isBursarRoute);
+  if (isPrincipalRoute || isRegistrarRoute || isBursarRoute) {
+    return _officeGuard(path, auth, isPrincipalRoute, isBursarRoute);
+  }
 
   // --- Notices ---
   if (path == AppRoutes.notices ||
       path == AppRoutes.notificationCompose ||
-      path == AppRoutes.myReports) return _noticesGuard(auth);
+      path == AppRoutes.myReports) {
+    return _noticesGuard(auth);
+  }
 
   // --- Settings ---
   if (path == AppRoutes.staffSettings ||
       path == AppRoutes.staffProfile ||
-      path == AppRoutes.approvals) return _settingsGuard(auth);
+      path == AppRoutes.approvals) {
+    return _settingsGuard(auth);
+  }
 
   // --- My assistants: the Registrar and the Bursar ---
   if (path == AppRoutes.myAssistants) return _assistantsGuard(auth);

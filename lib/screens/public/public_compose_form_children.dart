@@ -1,3 +1,5 @@
+// ignore_for_file: invalid_use_of_protected_member
+
 part of 'public_compose_screen.dart';
 
 extension _PublicComposeFormChildren on _PublicComposeScreenState {

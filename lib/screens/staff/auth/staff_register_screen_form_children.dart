@@ -1,3 +1,5 @@
+// ignore_for_file: invalid_use_of_protected_member
+
 part of 'staff_register_screen.dart';
 
 extension _StaffRegisterFormChildren on _StaffRegisterScreenState {

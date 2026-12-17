@@ -44,14 +44,16 @@ extension _PendingActionCardStateAction on _PendingActionCardState {
         final body = status == PendingStatus.approved
             ? sent.summary
             : '${sent.summary}\nReason: $reason';
-        if (!announced) await NoticeRepository().send(
-          toUid: sent.requestedBy,
-          kind: NoticeKind.verificationResult,
-          title: 'Request ${status.label.toLowerCase()}',
-          body: body.length > 1000 ? body.substring(0, 1000) : body,
-          fromName: name,
-          ref: (type: 'pending_action', id: sent.id),
-        );
+        if (!announced) {
+          await NoticeRepository().send(
+            toUid: sent.requestedBy,
+            kind: NoticeKind.verificationResult,
+            title: 'Request ${status.label.toLowerCase()}',
+            body: body.length > 1000 ? body.substring(0, 1000) : body,
+            fromName: name,
+            ref: (type: 'pending_action', id: sent.id),
+          );
+        }
       } on AppFailure {
         // The decision stands; the assistant still sees it in My requests.
       }

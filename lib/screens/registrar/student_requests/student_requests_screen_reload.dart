@@ -11,6 +11,7 @@ extension _StudentRequestsScreenStateReload on _StudentRequestsScreenState {
     final reason = approve ? '' : await _askReason();
     if (!approve && reason == null) return;
     if (approve && !await _confirmApprove(request)) return;
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     var message = approve ? 'Account linked.' : 'Request rejected.';

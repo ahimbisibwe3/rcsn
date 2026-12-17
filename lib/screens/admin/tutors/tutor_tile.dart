@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import '../../../core/errors/app_failure.dart';
 import '../../../core/utils/staff_access.dart';
 import '../../../data/models/tutor_account.dart';
 import '../../../providers/tutor_provider.dart';
 import '../../../widgets/device/issue_access_code.dart';
 import 'assign_subject_dialog.dart';
 import 'tutor_assignment_list.dart';
-import '../../../core/constants/user_role.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../../widgets/profile/profile_avatar.dart';
 
 part 'tutor_tile_status_color.dart';

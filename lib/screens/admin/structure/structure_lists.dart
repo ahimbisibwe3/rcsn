@@ -26,8 +26,6 @@ extension _StructureLists on _AdminStructureScreenState {
           );
         }
 
-        final year = _selectedYear;
-        final semester = _selectedSemester;
         final subjects = _visibleSubjects(snapshot.data);
 
         final missing = _missingUnits(track, snapshot.data);

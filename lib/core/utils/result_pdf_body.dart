@@ -20,8 +20,9 @@ void _drawSections(_ResultLayout page, ResultDocument document) {
       }
       page.row([r.unit, r.coursework, r.uhpab, r.grade, r.points]);
     }
-    if (section.summary.trim().isNotEmpty)
+    if (section.summary.trim().isNotEmpty) {
       page.text(section.summary, bold: true);
+    }
   }
 }
 

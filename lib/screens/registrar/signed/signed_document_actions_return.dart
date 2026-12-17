@@ -38,6 +38,7 @@ extension _SignedDocumentActionsReturn on _SignedDocumentScreenState {
     try {
       signers.addAll(await StaffRepository().signers());
     } on AppFailure catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
       return;

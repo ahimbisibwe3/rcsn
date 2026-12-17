@@ -107,7 +107,7 @@ class _SchoolBioScreenState extends State<SchoolBioScreen> {
                           onPicked: canEdit
                               ? (b) => setState(() {
                           _logo = b;
-                          _removed = b == null;
+                          _removed = false;
                         })
                               : null,
                         ),

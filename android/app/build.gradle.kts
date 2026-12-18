@@ -68,3 +68,21 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// A release APK must never be signed with the throwaway debug key: Google
+// sign-in checks the signing key's SHA-1, so such a build cannot log in.
+// Local builds may still fall back to debug; CI builds must have the key.
+gradle.taskGraph.whenReady {
+    val releaseBuild = allTasks.any {
+        it.name.endsWith("Release") &&
+            (it.name.startsWith("assemble") || it.name.startsWith("bundle"))
+    }
+    if (releaseBuild && System.getenv("CI") == "true" &&
+        !keystorePropertiesFile.exists()
+    ) {
+        throw GradleException(
+            "Release build without android/key.properties: it would be " +
+                "signed with the debug key and Google sign-in would fail."
+        )
+    }
+}

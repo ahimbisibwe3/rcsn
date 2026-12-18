@@ -326,7 +326,7 @@ served by the Worker, not read directly:
 
 ## 8. Phases (do them in order, one branch and one merge per phase)
 
-**Status (phase 6a, branch `circular-phase6-issue-upload`):** the issued record is done: rules fragment `07_fees_8_circular_issued.rules`, `CircularIssue` model, `issue`/`correct`/`watchIssued` with the approval gate, executor cases, tests. Still to do (6b): Worker upload and download of the file (`circulars/{semester}/{code}/{name}` in the private bucket, Bursar upload, student download), Worker `POST /circular` serving the issued copy, Bursar screen to issue/upload/correct, student download and print.
+**Status (phase 6, branch `circular-phase6-issue-upload`):** done. 6a: the issued record (rules `07_fees_8_circular_issued.rules`, `CircularIssue`, `issue`/`correct`/`watchIssued`, approval gate). 6b: Worker `PUT/GET /files/circulars/{semester}/{code}/{name}` (Bursar and assistants write, Principal and Deputy read, never overwritten), `POST /circular` returns only the student's own issued copy (404 until given; shows when and why corrected, never the old text), `POST /circular/file` streams his own uploaded file; Flutter: the student's circular screen has Download and Print (built copy as a PDF, or the uploaded file), the Bursar's "Give circulars" screen (per student: give, upload a picture or file, correct with a logged reason, open or print, give to all). Not run here: `flutter analyze`, `flutter test`, the rules emulator (CI).
 
 **Earlier status:** phase 1 is written on branch `circular-phase1-rules`; its emulator
 tests still have to run in CI. Phase 2b (`circular-phase2b-balances-assistants`)

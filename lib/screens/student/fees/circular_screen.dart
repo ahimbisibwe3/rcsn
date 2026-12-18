@@ -1,5 +1,8 @@
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import '../../../data/models/circular_view.dart';
+import 'circular_get_actions.dart';
+import 'circular_issued_note.dart';
 import 'circular_pay_sections.dart';
 import 'circular_sections.dart';
 
@@ -7,8 +10,17 @@ import 'circular_sections.dart';
 /// to bring and when to report. Read only; nothing is saved.
 class CircularScreen extends StatelessWidget {
   final CircularView view;
+  final String code;
 
-  const CircularScreen(this.view, {super.key});
+  /// Gets the uploaded file, when the circular was given as one.
+  final Future<Uint8List> Function()? fetchFile;
+
+  const CircularScreen(
+    this.view, {
+    this.code = '',
+    this.fetchFile,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +35,23 @@ class CircularScreen extends StatelessWidget {
             children: [
               Text(view.title, style: style.headlineSmall),
               const SizedBox(height: 4),
-              Text('${view.studentName} · ${view.classLabel}'),
+              Text(
+                view.issued.isFile
+                    ? view.studentName
+                    : '${view.studentName} · ${view.classLabel}',
+              ),
+              const SizedBox(height: 12),
+              CircularGetActions(view, code: code, fetchFile: fetchFile),
+              CircularIssuedNote(view.issued),
+              if (view.issued.isFile)
+                const Padding(
+                  padding: EdgeInsets.only(top: 16),
+                  child: Text(
+                    'Your circular is a file from the Bursar. Download it, '
+                    'or print it.',
+                  ),
+                )
+              else ...[
               if (view.intro.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(view.intro),
@@ -39,6 +67,7 @@ class CircularScreen extends StatelessWidget {
               if (view.closing.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 Text(view.closing),
+              ],
               ],
             ],
           ),

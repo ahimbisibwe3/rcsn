@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants/storage_config.dart';
@@ -34,19 +35,73 @@ class CircularLookupService {
     return _ask({'code': StudentFee.normalizeNumber(code)}, token: token);
   }
 
+  /// Fetches the uploaded file of this student's circular, asking the same
+  /// way the circular itself was asked for.
+  Future<Uint8List> Function() fileForStudent(String code) => () async {
+        final token = await _idToken();
+        if (token == null) {
+          throw const UnauthorizedActionFailure('Please sign in again.');
+        }
+        return _file({'code': StudentFee.normalizeNumber(code)}, token: token);
+      };
+
+  Future<Uint8List> Function() fileWithAnswers(
+    String code,
+    String guardian,
+    Map<FeeQuestion, String> answers,
+  ) =>
+      () => _file(_answersBody(code, guardian, answers));
+
   Future<CircularView> withAnswers(
     String code,
     String guardian,
     Map<FeeQuestion, String> answers,
   ) =>
-      _ask({
+      _ask(_answersBody(code, guardian, answers));
+
+  Map<String, Object> _answersBody(
+    String code,
+    String guardian,
+    Map<FeeQuestion, String> answers,
+  ) =>
+      {
         'code': StudentFee.normalizeNumber(code),
         'guardian': guardian.trim(),
         'answers': {
           for (final entry in answers.entries)
             entry.key.name: entry.value.trim(),
         },
-      });
+      };
+
+  Future<Uint8List> _file(Map<String, Object> body, {String? token}) async {
+    try {
+      final response = await _client
+          .post(
+            Uri.parse(
+              '${_baseUrl.replaceAll(RegExp(r'/+$'), '')}/circular/file',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(minutes: 2));
+      if (response.statusCode != 200) {
+        final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
+        throw CircularFailure(
+          data['error'] as String? ?? 'Could not get the file. Try again.',
+        );
+      }
+      return response.bodyBytes;
+    } on AppFailure {
+      rethrow;
+    } catch (_) {
+      throw const CircularFailure(
+        'Could not get the file. Check your connection and try again.',
+      );
+    }
+  }
 
   Future<CircularView> _ask(Map<String, Object> body, {String? token}) async {
     if (_baseUrl.isEmpty) {

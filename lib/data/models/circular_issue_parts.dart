@@ -15,6 +15,16 @@ class IssuedFile {
 
   /// What the bucket accepts for a circular (same as the Worker's list).
   static const extensions = ['jpg', 'jpeg', 'png', 'heic', 'pdf', 'doc', 'docx'];
+  static const contentTypes = {
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'heic': 'image/heic',
+    'pdf': 'application/pdf',
+    'doc': 'application/msword',
+    'docx': 'application/vnd.openxmlformats-officedocument.'
+        'wordprocessingml.document',
+  };
   static const maxBytes = 95 * 1024 * 1024;
 
   static String keyFor(String semester, String paymentNumber, String name) =>

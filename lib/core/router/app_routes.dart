@@ -83,6 +83,7 @@ class AppRoutes {
   static const String bursarCircularEdit = '/bursar/circulars/edit';
   static const String bursarCircularClass = '/bursar/circulars/class';
   static const String bursarCircularBalances = '/bursar/circulars/balances';
+  static const String bursarCircularIssue = '/bursar/circulars/give';
   static const String bursarRecord = '/bursar/record';
 
   // Tutor

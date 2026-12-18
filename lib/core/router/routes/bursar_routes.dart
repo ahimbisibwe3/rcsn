@@ -9,6 +9,7 @@ import '../../../data/models/student_fee.dart';
 import '../../../screens/bursar/circular/circular_balances_screen.dart';
 import '../../../screens/bursar/circular/circular_class_screen.dart';
 import '../../../screens/bursar/circular/circular_editor_screen.dart';
+import '../../../screens/bursar/circular/circular_issue_screen.dart';
 import '../../../screens/bursar/circular/circular_list_screen.dart';
 import '../../../screens/bursar/detail/bursar_fee_detail_screen.dart';
 import '../../../screens/bursar/dashboard/bursar_dashboard_screen.dart';
@@ -36,6 +37,12 @@ List<RouteBase> bursarRoutes() => [
     path: AppRoutes.bursarCircularBalances,
     builder: (_, state) => state.extra is String
         ? CircularBalancesScreen(semester: state.extra! as String)
+        : const CircularListScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.bursarCircularIssue,
+    builder: (_, state) => state.extra is String
+        ? CircularIssueScreen(semester: state.extra! as String)
         : const CircularListScreen(),
   ),
   GoRoute(path: AppRoutes.bursarDashboard, builder: (_, __) => const StaffHomeScreen()),

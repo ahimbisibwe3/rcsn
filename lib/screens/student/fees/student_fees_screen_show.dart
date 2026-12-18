@@ -38,8 +38,15 @@ extension _StudentFeesScreenStateShow on _StudentFeesScreenState {
             })
           : await _circulars.forStudent(_code.text);
       if (!mounted) return;
+      final fetchFile = widget.lookup
+          ? _circulars.fileWithAnswers(_code.text, _guardian.text, {
+              for (var i = 0; i < 2; i++) _questions[i]!: _answers[i].text,
+            })
+          : _circulars.fileForStudent(_code.text);
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => CircularScreen(view)),
+        MaterialPageRoute<void>(
+          builder: (_) => CircularScreen(view, fetchFile: fetchFile, code: _code.text),
+        ),
       );
     } on AppFailure catch (e) {
       if (mounted) setState(() => _error = e);

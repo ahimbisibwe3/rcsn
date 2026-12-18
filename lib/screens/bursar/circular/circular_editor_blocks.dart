@@ -59,6 +59,17 @@ extension _CircularEditorBlocks on _CircularEditorScreenState {
           icon: const Icon(Icons.account_balance_wallet),
           label: const Text('Balances from before'),
         ),
+        if (!draft) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => context.push(
+              AppRoutes.bursarCircularIssue,
+              extra: widget.semester,
+            ),
+            icon: const Icon(Icons.send),
+            label: const Text('Give to students'),
+          ),
+        ],
         if (draft) ...[
           const SizedBox(height: 12),
           FilledButton.icon(

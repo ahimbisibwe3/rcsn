@@ -6,7 +6,7 @@ import 'fee_line.dart';
 
 export 'circular_view_extras.dart';
 
-/// One student's circular as the Worker returns it: the wording, the fees,
+/// One student's circular as the Worker returns it, the copy given to him: the wording, the fees,
 /// plan and requirements of their own class, and their own balance.
 class CircularView {
   final String semester;
@@ -23,6 +23,7 @@ class CircularView {
   final List<CircularRequirement> requirements;
   final CircularReporting? reporting;
   final CircularBalanceView? balance;
+  final CircularIssuedInfo issued;
 
   const CircularView({
     required this.semester,
@@ -39,13 +40,15 @@ class CircularView {
     required this.requirements,
     this.reporting,
     this.balance,
+    this.issued = const CircularIssuedInfo(),
   });
 
   factory CircularView.fromJson(Map<String, dynamic> json) {
     Map<String, dynamic> map(String key) =>
         Map<String, dynamic>.from(json[key] as Map);
     final circular = map('circular');
-    final cls = map('class');
+    // An uploaded file has no fee block of its own.
+    final cls = json['class'] == null ? <String, dynamic>{} : map('class');
     return CircularView(
       semester: circular['semester'] as String,
       title: circular['title'] as String? ?? '',
@@ -55,7 +58,7 @@ class CircularView {
         Map<String, dynamic>.from(circular['payment'] as Map? ?? const {}),
       ),
       studentName: map('student')['name'] as String? ?? '',
-      classKey: cls['classKey'] as String,
+      classKey: cls['classKey'] as String? ?? '',
       classLabel: cls['label'] as String? ?? '',
       lines: [
         for (final l in cls['lines'] as List? ?? const [])
@@ -75,6 +78,9 @@ class CircularView {
       balance: json['balance'] == null
           ? null
           : CircularBalanceView.fromJson(map('balance')),
+      issued: json['issued'] == null
+          ? const CircularIssuedInfo()
+          : CircularIssuedInfo.fromJson(map('issued')),
     );
   }
 }

@@ -8,7 +8,8 @@
 4. A set is named by **program and set number**, such as "Set 7, CM" (certificate midwifery). **No graduation year** is used. The record already holds `programType` and `setNumber`, so the app can offer "Set 7, CM" as a ready-made group for everyone in it.
 5. The Registrar-only thread and one-to-one messages are not in the first version.
 6. Groups are **private, like WhatsApp groups**: the creator invites people, and each invited person **accepts or declines**. The creator may instead make a group **open**, which anyone can find and join. A set group ("Set 7, CM") is made by the system and invites everyone in that set; each person accepts or declines.
-7. **No age rule is needed**: no student enters a medical course under 18.
+7. **Staff have no special access to chat.** No staff role (Registrar, Principal, Deputy or any other) can read a group's messages or open a group, with these two exceptions only: a group the creator made **open (public)**, and a group a staff member was **invited to and accepted**, where he is an ordinary member like anyone else. There is no staff moderation screen, no staff reading of reports and no staff power to close a group or remove a member.
+8. **No age rule is needed**: no student enters a medical course under 18.
 
 ## 2. What exists today
 
@@ -19,11 +20,12 @@
 
 ## 3. Rules that follow from the decisions (confirm if any is wrong)
 
-- **Staff do not read groups.** Because groups are private, the Registrar, Principal and Deputy cannot open a group. Moderation is by **reports**: a member reports a message, and staff then see that message and the few before it, who sent them and the reason. Staff can then close the group, remove a member or mute him. *This is my reading of "groups are private"; say so if staff should be able to read every group.*
+- **Staff are ordinary users in chat.** The rules have no staff, Registrar or Principal path to any group, member list, invitation or message. A staff member sees only the groups he created, was invited to and accepted, or that are open.
+- **Moderation belongs to the group's admin** (its creator, who can make other members admins): remove a message, mute or remove a member, close the group. A member can leave a group, block people from inviting him, and **report** a message to the group's admins. Reports never reach staff.
 - **An invitation is not membership.** Nobody sees a group's messages until they accept. A declined invitation cannot be sent again for a while.
-- **Who may use chat:** active, retake and pushed-back students, and graduated or completed alumni. Suspended, terminated and on-leave students are out until reinstated.
+- **Who may use chat:** active, retake and pushed-back students, and graduated or completed alumni (staff also, as ordinary members, once invited to a group or joining an open one). Suspended, terminated and on-leave students are out until reinstated.
 - **Limits:** a person may create a few groups a day, belong to a limited number of groups, and invite a limited number of people a day.
-- **Blocking:** a person can leave a group, and block someone from inviting him.
+- **Honest limit:** messages are stored in the school's database, readable by whoever administers the Firebase project, so this is private from the app's users and staff screens, not encrypted end to end.
 
 ## 4. Access
 
@@ -55,11 +57,11 @@ chat_reports/{id}                           group, message, by, reason (staff on
 ```
 
 - **Names:** a message shows the person's name from the school record, never a typed name, so nobody can pose as someone else.
-- **Reading:** members only (rules check the member list). Staff see only what is reported.
+- **Reading:** members only, or anyone for an open group's messages if the creator allows it (rules check the member list and the group's visibility). No staff exception.
 - **Posting, creating and joining** go through the Worker (`/chat/...`): it checks the person is an alumnus or studying student, is not muted, the text length, a daily limit on groups made, and a rate limit on messages. The app never writes these itself, so rules can refuse every direct write.
 - **Set groups** are created by the system from the records and invite every student and alumnus of that program and set; each accepts or declines.
 - **Invitations:** `chat_invites/{uid}_{groupId}` (who invited, state: waiting/accepted/declined). Accepting creates the membership; the Worker does both.
-- **Removing:** the group's admin marks a message removed (text hidden, kept for the record) and can mute or remove a member. Members can report; staff act on reports (close a group, remove or mute a member).
+- **Removing:** the group's admin marks a message removed (text hidden) and can mute or remove a member. Members can report a message to the admins.
 - **Alerts:** push through the existing device-token code, only for unmuted members.
 - **Text only** at first; pictures and files later.
 - Members see names only, never phone numbers or email.
@@ -67,7 +69,7 @@ chat_reports/{id}                           group, message, by, reason (staff on
 ## 7. Staff side
 
 - Alumni list with search by set and program (Registrar).
-- Review reports, with the reported message and the few before it; close a group, mute or remove a member (Registrar, Principal, Deputy). Staff cannot open a group.
+- **None for chat.** Staff have no chat screens beyond the ones every member has. The Registrar's alumni list (by set and program) stays, for records only.
 
 ## 8. Order of work
 
@@ -80,8 +82,8 @@ chat_reports/{id}                           group, message, by, reason (staff on
 
 ## 9. Risks
 
-- **Anyone can make a group, and staff cannot read them:** a report button and a quick way for staff to act on reports are essential from day one. Tell members plainly that staff see only reported messages.
-- Because the group admin can remove messages, a reported message is copied for staff when it is reported, so it cannot vanish afterwards.
+- **Nobody at the school can step in:** with staff shut out, abuse in a group is handled only by that group's admins. A bully who is the admin can only be left or blocked, not removed by the school. Tell members this plainly on the create screen.
+- If that proves too risky later, an option is a member choosing to *send* a message to the school; staff would see only what a member sends, never the group.
 - Names and class details are shown to group members, so only verified alumni get in.
 - Old graduates may have no Firebase account yet; they must first claim their student number like current students do.
 - Alumni chat can raise the database bill; messages are small and read only by members.

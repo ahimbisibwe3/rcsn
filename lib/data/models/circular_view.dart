@@ -1,0 +1,80 @@
+import 'circular_payment.dart';
+import 'circular_plan.dart';
+import 'circular_requirement.dart';
+import 'circular_view_extras.dart';
+import 'fee_line.dart';
+
+export 'circular_view_extras.dart';
+
+/// One student's circular as the Worker returns it: the wording, the fees,
+/// plan and requirements of their own class, and their own balance.
+class CircularView {
+  final String semester;
+  final String title;
+  final String intro;
+  final String closing;
+  final CircularPayment payment;
+  final String studentName;
+  final String classKey;
+  final String classLabel;
+  final List<FeeLine> lines;
+  final int total;
+  final CircularPlan plan;
+  final List<CircularRequirement> requirements;
+  final CircularReporting? reporting;
+  final CircularBalanceView? balance;
+
+  const CircularView({
+    required this.semester,
+    required this.title,
+    required this.intro,
+    required this.closing,
+    required this.payment,
+    required this.studentName,
+    required this.classKey,
+    required this.classLabel,
+    required this.lines,
+    required this.total,
+    required this.plan,
+    required this.requirements,
+    this.reporting,
+    this.balance,
+  });
+
+  factory CircularView.fromJson(Map<String, dynamic> json) {
+    Map<String, dynamic> map(String key) =>
+        Map<String, dynamic>.from(json[key] as Map);
+    final circular = map('circular');
+    final cls = map('class');
+    return CircularView(
+      semester: circular['semester'] as String,
+      title: circular['title'] as String? ?? '',
+      intro: circular['intro'] as String? ?? '',
+      closing: circular['closing'] as String? ?? '',
+      payment: CircularPayment.fromMap(
+        Map<String, dynamic>.from(circular['payment'] as Map? ?? const {}),
+      ),
+      studentName: map('student')['name'] as String? ?? '',
+      classKey: cls['classKey'] as String,
+      classLabel: cls['label'] as String? ?? '',
+      lines: [
+        for (final l in cls['lines'] as List? ?? const [])
+          FeeLine.fromMap(Map<String, dynamic>.from(l as Map)),
+      ],
+      total: (cls['total'] as num?)?.toInt() ?? 0,
+      plan: CircularPlan.fromMap(
+        Map<String, dynamic>.from(cls['plan'] as Map? ?? const {}),
+      ),
+      requirements: [
+        for (final r in cls['requirements'] as List? ?? const [])
+          CircularRequirement.fromMap(Map<String, dynamic>.from(r as Map)),
+      ],
+      reporting: json['dates'] == null
+          ? null
+          : CircularReporting.fromJson(map('dates')),
+      balance: json['balance'] == null
+          ? null
+          : CircularBalanceView.fromJson(map('balance')),
+    );
+  }
+}

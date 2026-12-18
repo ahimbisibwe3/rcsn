@@ -22,4 +22,29 @@ extension _StudentFeesScreenStateShow on _StudentFeesScreenState {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// The same check as the fees, then the circular of the student's class in
+  /// its own screen. It counts as one of the day's lookups.
+  Future<void> _showCircular() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final view = widget.lookup
+          ? await _circulars.withAnswers(_code.text, _guardian.text, {
+              for (var i = 0; i < 2; i++) _questions[i]!: _answers[i].text,
+            })
+          : await _circulars.forStudent(_code.text);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => CircularScreen(view)),
+      );
+    } on AppFailure catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 }

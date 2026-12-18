@@ -320,6 +320,7 @@ adds balances from before, assistants' powers and the approval gate. Phase 3 is 
 (branched from phase 1): models, repository and 25 plain Dart tests. The Dart
 tests ran here with a stand-in for `flutter_test`; `flutter analyze` and
 `flutter test` still have to run in CI.
+Phase 5 (`circular-phase5-student`, branched from phase 4) adds `POST /circular` to the Worker and a "Semester circular" button on the student and parent fees screen. The Worker route reuses the fee check (`worker/src/fees_identity.js`, now shared with `/fees`), shares its daily lookup quota, shows the newest published circular, and returns only the student's own class block (the class they move up to, else their current class), their reporting date and their own balance from before. Worker tests pass; the Dart tests and screens still have to run in CI.
 
 1. **Rules and tests.** Fragment, `build_rules.sh`, rules tests. Done when
    `npm test` in `rules-tests/` passes and `build_rules.sh --check` is clean.

@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../data/models/fee_view.dart';
 import '../../../data/models/student_fee.dart';
+import '../../../data/services/circular_lookup_service.dart';
 import '../../../data/services/fee_lookup_service.dart';
 import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/common/auth_scaffold.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import '../../../widgets/forms/date_field.dart';
+import 'circular_screen.dart';
 import 'fee_card.dart';
 
 part 'student_fees_screen_show.dart';
@@ -26,6 +28,7 @@ class StudentFeesScreen extends StatefulWidget {
 class _StudentFeesScreenState extends State<StudentFeesScreen> {
   final _formKey = GlobalKey<FormState>();
   final _service = FeeLookupService();
+  final _circulars = CircularLookupService();
   final _code = TextEditingController();
   final _guardian = TextEditingController();
   final _answers = [TextEditingController(), TextEditingController()];
@@ -109,6 +112,11 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
               FilledButton(
                 onPressed: _busy ? null : _show,
                 child: Text(_busy ? 'Checking…' : 'Show fees'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: _busy ? null : _showCircular,
+                child: const Text('Semester circular'),
               ),
               if (_error != null) AppInlineError(failure: _error!),
               for (final view in _fees ?? <FeeView>[]) FeeCard(view),

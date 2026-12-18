@@ -8,6 +8,7 @@ import '../models/circular_dates.dart';
 import '../models/circular_issue.dart';
 import '../models/circular_publish_check.dart';
 import '../models/circular_receipt.dart';
+import '../models/circular_reminder.dart';
 import '../models/pending_action.dart';
 import '../services/connectivity_guard.dart';
 import '../services/verification_gate.dart';
@@ -18,6 +19,7 @@ part 'circular_copy.dart';
 part 'circular_issuing.dart';
 part 'circular_publish.dart';
 part 'circular_receipts.dart';
+part 'circular_reminders.dart';
 part 'circular_support.dart';
 part 'circular_write.dart';
 
@@ -130,4 +132,12 @@ class CircularRepository {
   /// Records what one student has brought. Only after publishing.
   Future<void> saveReceipt(CircularReceipt receipt) =>
       _saveReceiptGated(receipt);
+
+  /// Reminders already sent for [semester], by payment number, oldest first.
+  Stream<Map<String, List<CircularReminder>>> watchReminders(String semester) =>
+      _watchReminders(semester);
+
+  /// Sends reminders. Each is a record of that day and is never changed.
+  Future<void> sendReminders(List<CircularReminder> reminders) =>
+      _sendReminders(reminders);
 }

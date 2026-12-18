@@ -80,6 +80,12 @@ async function outbound(request) {
       return MfResponse.json(store.circulars.filter(([, c]) => c.status === want)
         .map(([id, c]) => ({ document: doc(c, `circulars/${id}`) })));
     }
+    if (from === 'circular_reminders') {
+      const want = q.where.fieldFilter.value.stringValue; // the payment code asked for
+      return MfResponse.json(Object.entries(store.docs)
+        .filter(([path, d]) => path.startsWith('circular_reminders/') && d.paymentNumber === want)
+        .map(([path, d]) => ({ document: doc(d, path) })));
+    }
     const code = q.where.fieldFilter.value.stringValue;
     return MfResponse.json(code === 'PN12345' ? [{ document: doc(RECORD, 'a/PN12345_Y1S1') }] : [{}]);
   }

@@ -53,6 +53,11 @@ extension PendingActionExecutorCircular on PendingActionExecutor {
           CircularIssue.fromMap(map(p['issue'])),
           text('reason'),
         );
+      case PendingType.circularReminder:
+        return repo.sendReminders([
+          for (final r in p['reminders'] as List)
+            CircularReminder.fromMap(map(r)),
+        ]);
       default:
         return null;
     }

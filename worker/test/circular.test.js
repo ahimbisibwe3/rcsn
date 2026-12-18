@@ -85,3 +85,32 @@ describe('student circular: his own issued copy', () => {
     assert.equal((await ask(parent())).status, 404);
   });
 });
+
+describe('student circular: reminders', () => {
+  const reminder = (n, code = 'PN12345', semester = '2027-01', extra = {}) => ({
+    [`circular_reminders/${semester}_${code}_${n}`]: {
+      semester, paymentNumber: code, seq: n, classKey: 'certificateNursing_Y1S2',
+      sentAt: `2027-02-0${n}T08:00:00Z`, tuitionOwed: 780000 - n, tuitionBehind: 0,
+      requirementsMissing: [{ name: 'Brooms', quantity: '2' }], requirementsBehind: [],
+      note: 'Please pay by Friday', updatedBy: 'bursar1', ...extra,
+    },
+  });
+
+  it('shows his own reminders, oldest first, and nobody else\'s', async () => {
+    reset({
+      [ISSUED]: issuedBuilt(), ...reminder(2), ...reminder(1),
+      ...reminder(1, 'PN99999'), ...reminder(1, 'PN12345', '2026-09'),
+    }, [['2027-01', published()]]);
+    const { body } = await ask(parent());
+    assert.deepEqual(body.reminders.map((r) => r.seq), [1, 2]);
+    assert.equal(body.reminders[0].tuitionOwed, 779999);
+    assert.equal(body.reminders[0].requirementsMissing[0].name, 'Brooms');
+    assert.equal(JSON.stringify(body).includes('PN99999'), false);
+    assert.equal(JSON.stringify(body).includes('bursar1'), false);
+  });
+
+  it('has an empty list when none was sent', async () => {
+    reset({ [ISSUED]: issuedBuilt() }, [['2027-01', published()]]);
+    assert.deepEqual((await ask(parent())).body.reminders, []);
+  });
+});

@@ -77,14 +77,14 @@ A button on every group screen opens a small form: **To** (a list of staff to ch
 Data:
 
 ```
-staff_messages/{messageId}   toUid, fromUid, fromName, studentNumber, paymentNumber, programType, setNumber, intake, year, semester, status, groupName (only if ticked), text, createdAt, readAt, repliedAt
+staff_messages/{messageId}   toUid, fromUid, fromName, studentNumber, paymentNumber, programType, setNumber, intake, year, semester, status, groupName (only if ticked), text, createdAt, readAt, reply, repliedAt
 ```
 
 - **Who can be chosen:** active staff accounts shown as "Name, role" (Director, Principal, Deputy, Registrar, Bursar and their assistants). Tutors are left out unless you say otherwise. The Worker returns the list (`GET /chat/staff`) so the app never lists staff from the database.
 - **Sending:** `POST /chat/staff-message {toUid, text, groupId?}`. The Worker checks he is an alumnus or studying student, that `toUid` is a real active staff account, the length, and a daily limit (for example 5 a day). It writes the record and sends the staff member a push alert (the text is not shown in the alert, only "New message from a student").
 - **Reading:** rules let **only the chosen staff member** read his own messages (`toUid == uid`). Nobody else on the staff can, not even the Principal. No app can write one directly.
-- **Staff screen:** "Messages from students" in the staff menu: a list (unread first) showing the student's information at the top and the text below, mark as read, and **Reply**. A reply goes back as a private notice to that student through the school's existing student-notice route, so no new student inbox is needed.
-- **A student sees** only that the message was sent, and any reply as a notice.
+- **Staff screen:** "Messages from students" in the staff menu: a list (unread first) showing the student's information at the top and the text below, mark as read, and **Reply**. The reply is saved on the same message and the student is told by a push alert. The existing student notices cannot be used, because only the Director and Principal may send them.
+- **A student sees** his own sent messages and any reply on a small "My messages to the school" screen, and sees nothing else of the staff side.
 - Not in the first version: attachments, forwarding to another staff member, and a staff member replying to a different student's message.
 
 ## 7. Staff side
@@ -99,7 +99,7 @@ staff_messages/{messageId}   toUid, fromUid, fromName, studentNumber, paymentNum
 3. App: alumni stage and home, records screens, fee history.
 4. Groups: rules, Worker create/join/send routes, set groups made from the records.
 5. App: group list, create and join, chat screen, reports, push alerts.
-6. Message the school: rules for `staff_messages`, Worker routes, the button in a group, the staff "Messages from students" screen and reply.
+6. Message the school: rules for `staff_messages`, Worker routes, the button in a group, the staff "Messages from students" screen with reply, and the student's "My messages to the school" screen.
 7. Document requests (later).
 
 ## 9. Risks

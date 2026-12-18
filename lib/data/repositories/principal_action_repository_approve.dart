@@ -68,7 +68,10 @@ extension PrincipalActionRepositoryApprove on PrincipalActionRepository {
             rethrow;
           }
           try {
-            await auth.sendPasswordResetEmail(email: proposal.replacementEmail);
+            await auth.sendPasswordResetEmail(
+              email: proposal.replacementEmail,
+              actionCodeSettings: authActionSettings(invite: true),
+            );
             return true;
           } on FirebaseAuthException {
             return false;

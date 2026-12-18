@@ -78,7 +78,10 @@ extension StaffCreation on StaffRepository {
       }
 
       try {
-        await secondary.sendPasswordResetEmail(email: email);
+        await secondary.sendPasswordResetEmail(
+          email: email,
+          actionCodeSettings: authActionSettings(invite: true),
+        );
       } on FirebaseAuthException catch (e) {
         throw StaffManagementFailure(
           'The account was created, but the invite email failed '

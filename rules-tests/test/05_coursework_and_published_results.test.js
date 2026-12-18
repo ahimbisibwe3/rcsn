@@ -144,6 +144,14 @@ describe('UHPAB results and the Bursar\'s permission', () => {
   it('only the bursar allows viewing', async () => {
     await assertSucceeds(setDoc(doc(as('bursar1'), 'result_clearance/ABC_1'), clearance('bursar1')));
     await assertSucceeds(setDoc(doc(as('bursar1'), 'result_clearance/ABC_1'), clearance('bursar1', false)));
+    // A Bursar assistant too, while the senior's Auto-verify is on.
+    await assertSucceeds(setDoc(doc(as('bursarasst1'), 'result_clearance/ABC_1'), clearance('bursarasst1')));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'settings/autoVerify'), { bursar: false });
+    });
+    await assertFails(setDoc(doc(as('bursarasst1'), 'result_clearance/ABC_1'), clearance('bursarasst1', false)));
+    await assertFails(setDoc(doc(as('regasst1'), 'result_clearance/ABC_1'), clearance('regasst1')));
+    await assertFails(setDoc(doc(as('askari1'), 'result_clearance/ABC_1'), clearance('askari1')));
     await assertSucceeds(getDocs(collection(as('bursar1'), 'result_clearance')));
     await assertSucceeds(getDoc(doc(as('registrar1'), 'result_clearance/ABC_1')));
     for (const uid of ['registrar1', 'principal1', 'deputy1', 'tutor1']) {

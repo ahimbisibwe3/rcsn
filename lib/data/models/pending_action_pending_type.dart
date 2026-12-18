@@ -72,6 +72,11 @@ enum PendingType {
   feePayment('fee.payment', Senior.bursar, 'Record payment'),
   feeGuardians('fee.guardians', Senior.bursar, 'Guardian names'),
   feeAttachStudentNumber('fee.attachStudentNumber', Senior.bursar, 'Attach student number'),
+  resultClearance(
+    'bursar.resultClearance',
+    Senior.bursar,
+    'Allow or stop viewing results',
+  ),
   circularDraft('circular.draft', Senior.bursar, 'Circular wording'),
   circularClass('circular.class', Senior.bursar, 'Circular class fees'),
   circularClassDelete(

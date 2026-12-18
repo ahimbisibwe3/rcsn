@@ -81,7 +81,7 @@
     // Bursar's override of the UHPAB fee block.
     match /result_clearance/{key} {
       allow read: if isBursarDuty() || isRegistrarDuty() || isPrincipalLevel();
-      allow create, update: if isBursar()
+      allow create, update: if isBursarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'allowed', 'updatedBy', 'updatedAt'])
         && request.resource.data.studentNumber is string

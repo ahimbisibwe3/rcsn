@@ -3,8 +3,7 @@ import '../constants/user_role.dart';
 
 /// Senior Bursar only.
 bool bursarSeniorOnly(String path) =>
-    path.startsWith(AppRoutes.bursarBulk) ||
-    path.startsWith(AppRoutes.bursarResultAccess);
+    path.startsWith(AppRoutes.bursarBulk);
 
 /// Screens a Registrar assistant may open.
 bool registrarAssistantMay(String path) =>

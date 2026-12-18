@@ -93,3 +93,12 @@ service cloud.firestore {
     /// The built-in Bursar (senior) or a Bursar assistant.
     function isBursarDuty()    { return isBursar() || hasAssignedRole('bursarAssistant'); }
 
+    /// Who may read the school's academic records (students, results,
+    /// discipline, placements, attendance, subjects, content): the Registrar
+    /// and assistants, the Principal and Deputy. A custom staff member with no
+    /// assigned role is NOT included, and neither is a Director.
+    function isRecordsStaff() { return isRegistrarDuty() || isPrincipalLevel(); }
+    /// Who may look a student up by number: the above, and the Bursar side,
+    /// who need the student number for fees.
+    function isStudentLookupStaff() { return isRecordsStaff() || isBursarDuty(); }
+

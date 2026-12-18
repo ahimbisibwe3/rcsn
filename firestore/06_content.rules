@@ -2,7 +2,7 @@
 
     match /subjects/{subjectId} {
       // Staff, active tutors, and students with a live PIN session.
-      allow read: if isStaff() || isActiveTutor() || hasStudentSession();
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
 
       // Create: admin only (Section 2.1 — only Admin builds structure).
       allow create: if isRegistrarWriter()

@@ -7,9 +7,10 @@
     // --- tutors ---
 
     match /tutors/{tutorId} {
-      // A tutor reads their own profile; active staff read them all.
+      // A tutor reads their own profile; the Registrar side, Principal level and
+      // Directors read them all. Custom staff do not.
       allow read: if request.auth != null
-        && (request.auth.uid == tutorId || isActiveStaffRecord());
+        && (request.auth.uid == tutorId || isRecordsStaff() || isDirector());
 
       // Self-registration only: own uid, status 'pending'. Only the Principal
       // or Deputy approves or rejects, before the tutor can do anything. The

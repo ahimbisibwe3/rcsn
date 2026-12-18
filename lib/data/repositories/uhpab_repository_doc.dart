@@ -54,7 +54,18 @@ extension UhpabRepositoryDoc on UhpabRepository {
       .snapshots()
       .map((s) => {for (final d in s.docs) d.id});
 
-  Future<void> setAllowed(String studentNumber, bool allowed) => _write((uid) {
+  Future<void> setAllowed(String studentNumber, bool allowed) async {
+    await UhpabRepository._gate.hold(
+      PendingType.resultClearance,
+      target: 'result_clearance',
+      summary: '${allowed ? 'Allow' : 'Stop'} results viewing for $studentNumber',
+      payload: () => {'studentNumber': studentNumber, 'allowed': allowed},
+    );
+    await _setAllowed(studentNumber, allowed);
+  }
+
+  Future<void> _setAllowed(String studentNumber, bool allowed) =>
+      _write((uid) {
         return _firestore
             .collection('result_clearance')
             .doc(StudentNumber.bioKey(studentNumber))

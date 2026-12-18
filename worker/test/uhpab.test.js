@@ -78,6 +78,12 @@ describe('UHPAB results', () => {
     assert.equal(await file('PUT', path, { uid: 'reg', body: 'x' }), 201);
     assert.equal(await file('GET', path, { uid: 'boss' }), 200);
     assert.equal(await file('GET', path, { uid: 'money' }), 403);
+    // A Registrar assistant reads, but does not write; others stay out.
+    assert.equal(await file('GET', path, { uid: 'regasst' }), 200);
+    assert.equal(await file('PUT', path, { uid: 'regasst', body: 'x' }), 403);
+    assert.equal(await file('DELETE', path, { uid: 'regasst' }), 403);
+    assert.equal(await file('GET', path, { uid: 'bursarasst' }), 403);
+    assert.equal(await file('GET', path, { uid: 'askari' }), 403);
     assert.equal(await file('DELETE', path, { uid: 'boss' }), 403);
     assert.equal(await file('DELETE', path, { uid: 'reg' }), 204);
   });

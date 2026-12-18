@@ -22,7 +22,7 @@
 
     // Visible cases; staff and the student's own linked account; not listable.
     match /student_discipline/{key} {
-      allow get: if isStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || studentLinked(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'cases', 'updatedBy', 'updatedAt'])
@@ -34,7 +34,7 @@
 
     // Staff and the student's own linked account; not listable.
     match /student_placements/{key} {
-      allow get: if isStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || studentLinked(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'placements', 'updatedBy', 'updatedAt'])
@@ -46,7 +46,7 @@
 
     // Staff and the student's own linked account; only staff search.
     match /student_attendance/{key} {
-      allow get: if isStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || studentLinked(key);
       allow list: if isRegistrarDuty() || isPrincipalLevel();
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
@@ -81,7 +81,7 @@
 
     // Staff, tutors and students with a live PIN session.
     match /settings/studentNumber {
-      allow get: if isStaff() || isActiveTutor() || hasStudentSession();
+      allow get: if (isRecordsStaff() || isBursarDuty()) || isActiveTutor() || hasStudentSession();
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(['formats', 'updatedBy', 'updatedAt'])
         && request.resource.data.formats is list

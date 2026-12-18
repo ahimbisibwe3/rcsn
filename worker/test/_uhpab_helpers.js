@@ -104,6 +104,9 @@ beforeEach(() => {
     'staff/reg': { role: 'registrar', status: 'active' },
     'staff/boss': { role: 'principal', status: 'active' },
     'staff/money': { role: 'bursar', status: 'active' },
+    'staff/regasst': { role: 'staffMember', status: 'active', roles: ['registrarAssistant'] },
+    'staff/bursarasst': { role: 'staffMember', status: 'active', roles: ['bursarAssistant'] },
+    'staff/askari': { role: 'staffMember', status: 'active', roles: [] },
     [`uhpab_results/${KEY}`]: {
       units: { s1: unit(45, true), s2: unit(80, false) },
       publishedUnits: ['s1'],

@@ -93,6 +93,15 @@ service cloud.firestore {
     /// The built-in Bursar (senior) or a Bursar assistant.
     function isBursarDuty()    { return isBursar() || hasAssignedRole('bursarAssistant'); }
 
+    /// Who may read the school's academic records (students, results,
+    /// discipline, placements, attendance, subjects, content): the Registrar
+    /// and assistants, the Principal and Deputy. A custom staff member with no
+    /// assigned role is NOT included, and neither is a Director.
+    function isRecordsStaff() { return isRegistrarDuty() || isPrincipalLevel(); }
+    /// Who may look a student up by number: the above, and the Bursar side,
+    /// who need the student number for fees.
+    function isStudentLookupStaff() { return isRecordsStaff() || isBursarDuty(); }
+
     /// May publish to the Public Space directly.
     function isPostingStaff() {
       return (isStaff()
@@ -1322,9 +1331,10 @@ service cloud.firestore {
     // --- tutors ---
 
     match /tutors/{tutorId} {
-      // A tutor reads their own profile; active staff read them all.
+      // A tutor reads their own profile; the Registrar side, Principal level and
+      // Directors read them all. Custom staff do not.
       allow read: if request.auth != null
-        && (request.auth.uid == tutorId || isActiveStaffRecord());
+        && (request.auth.uid == tutorId || isRecordsStaff() || isDirector());
 
       // Self-registration only: own uid, status 'pending'. Only the Principal
       // or Deputy approves or rejects, before the tutor can do anything. The
@@ -1409,7 +1419,7 @@ service cloud.firestore {
       allow read: if request.auth != null
         && (assignmentId.matches(request.auth.uid + '_.*')
             || resource.data.tutorId == request.auth.uid
-            || isActiveStaffRecord());
+            || isRecordsStaff() || isDirector());
 
       // Registrar or an assistant; ID must match the fields.
       allow create: if isRegistrarWriter()
@@ -1452,8 +1462,8 @@ service cloud.firestore {
     match /students/{studentId} {
       // Staff, or the student's own linked account with a live PIN session.
       // Only staff may list or search the collection. Holds no fee data.
-      allow get: if isStaff() || studentLinkedToId(studentId);
-      allow list: if isStaff();
+      allow get: if isStudentLookupStaff() || studentLinkedToId(studentId);
+      allow list: if isStudentLookupStaff();
 
       // Admission is the Registrar's (or an assistant's while Auto-verify is
       // on), to an open intake, or a re-entry of a held student into any
@@ -1535,8 +1545,8 @@ service cloud.firestore {
     // that is taken cannot be created again, so a duplicate admission fails.
     // Read by staff and by the student whose account is tied to the number.
     match /student_numbers/{key} {
-      allow get: if isStaff() || studentLinked(key);
-      allow list: if isStaff();
+      allow get: if isStudentLookupStaff() || studentLinked(key);
+      allow list: if isStudentLookupStaff();
 
       allow create: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(['studentNumber', 'studentId'])
@@ -1578,7 +1588,7 @@ service cloud.firestore {
 
     match /subjects/{subjectId} {
       // Staff, active tutors, and students with a live PIN session.
-      allow read: if isStaff() || isActiveTutor() || hasStudentSession();
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
 
       // Create: admin only (Section 2.1 — only Admin builds structure).
       allow create: if isRegistrarWriter()
@@ -1606,7 +1616,7 @@ service cloud.firestore {
     match /content_items/{itemId} {
       // File metadata: staff, active tutors, and students with a live PIN
       // session. The file itself is behind the Worker.
-      allow read: if isStaff() || isActiveTutor() || hasStudentSession();
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
 
       // Registrar, or an active tutor assigned to the subject. This is the real
       // security check.
@@ -1721,7 +1731,7 @@ service cloud.firestore {
     // ID derives from subject and topic, so no duplicates.
     match /topic_progress/{progressId} {
       // Staff, active tutors, and students with a live PIN session; no names.
-      allow read: if isStaff() || isActiveTutor() || hasStudentSession();
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
 
       // Assigned tutor, covered topics only; shared topics share a record.
       allow create, update: if isActiveTutor()
@@ -2217,7 +2227,7 @@ service cloud.firestore {
 
     // Staff and the student's own linked account; not listable.
     match /student_results/{key} {
-      allow get: if isStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || studentLinked(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'subjects', 'updatedBy', 'updatedAt'])
@@ -2262,7 +2272,7 @@ service cloud.firestore {
     // Bursar's override of the UHPAB fee block.
     match /result_clearance/{key} {
       allow read: if isBursarDuty() || isRegistrarDuty() || isPrincipalLevel();
-      allow create, update: if isBursar()
+      allow create, update: if isBursarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'allowed', 'updatedBy', 'updatedAt'])
         && request.resource.data.studentNumber is string
@@ -2295,7 +2305,7 @@ service cloud.firestore {
 
     // Visible cases; staff and the student's own linked account; not listable.
     match /student_discipline/{key} {
-      allow get: if isStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || studentLinked(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'cases', 'updatedBy', 'updatedAt'])
@@ -2307,7 +2317,7 @@ service cloud.firestore {
 
     // Staff and the student's own linked account; not listable.
     match /student_placements/{key} {
-      allow get: if isStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || studentLinked(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'placements', 'updatedBy', 'updatedAt'])
@@ -2319,7 +2329,7 @@ service cloud.firestore {
 
     // Staff and the student's own linked account; only staff search.
     match /student_attendance/{key} {
-      allow get: if isStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || studentLinked(key);
       allow list: if isRegistrarDuty() || isPrincipalLevel();
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
@@ -2354,7 +2364,7 @@ service cloud.firestore {
 
     // Staff, tutors and students with a live PIN session.
     match /settings/studentNumber {
-      allow get: if isStaff() || isActiveTutor() || hasStudentSession();
+      allow get: if (isRecordsStaff() || isBursarDuty()) || isActiveTutor() || hasStudentSession();
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(['formats', 'updatedBy', 'updatedAt'])
         && request.resource.data.formats is list

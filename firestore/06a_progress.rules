@@ -3,7 +3,7 @@
     // ID derives from subject and topic, so no duplicates.
     match /topic_progress/{progressId} {
       // Staff, active tutors, and students with a live PIN session; no names.
-      allow read: if isStaff() || isActiveTutor() || hasStudentSession();
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
 
       // Assigned tutor, covered topics only; shared topics share a record.
       allow create, update: if isActiveTutor()

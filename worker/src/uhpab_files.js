@@ -46,8 +46,11 @@ export async function uhpabFile(request, env, pathname, tools) {
     }
     const fields = (await tools.getDocument(env, `staff/${uid}`, token))?.fields;
     const role = fields?.status?.stringValue === 'active' ? fields.role?.stringValue : null;
+    // A Registrar assistant is a custom staff member holding that role.
+    const assistant = role === 'staffMember' &&
+      (fields.roles?.arrayValue?.values ?? []).some((v) => v.stringValue === 'registrarAssistant');
     if (request.method === 'GET') {
-      if (!READERS.includes(role)) throw denied;
+      if (!READERS.includes(role) && !assistant) throw denied;
       return tools.download(env, file);
     }
     if (role !== 'registrar') throw denied;

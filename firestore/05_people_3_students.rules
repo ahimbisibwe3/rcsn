@@ -1,8 +1,8 @@
     match /students/{studentId} {
       // Staff, or the student's own linked account with a live PIN session.
       // Only staff may list or search the collection. Holds no fee data.
-      allow get: if isStaff() || studentLinkedToId(studentId);
-      allow list: if isStaff();
+      allow get: if isStudentLookupStaff() || studentLinkedToId(studentId);
+      allow list: if isStudentLookupStaff();
 
       // Admission is the Registrar's (or an assistant's while Auto-verify is
       // on), to an open intake, or a re-entry of a held student into any

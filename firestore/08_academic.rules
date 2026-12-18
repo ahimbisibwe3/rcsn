@@ -36,7 +36,7 @@
 
     // Staff and the student's own linked account; not listable.
     match /student_results/{key} {
-      allow get: if isStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || studentLinked(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'subjects', 'updatedBy', 'updatedAt'])
@@ -81,7 +81,7 @@
     // Bursar's override of the UHPAB fee block.
     match /result_clearance/{key} {
       allow read: if isBursarDuty() || isRegistrarDuty() || isPrincipalLevel();
-      allow create, update: if isBursar()
+      allow create, update: if isBursarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'allowed', 'updatedBy', 'updatedAt'])
         && request.resource.data.studentNumber is string

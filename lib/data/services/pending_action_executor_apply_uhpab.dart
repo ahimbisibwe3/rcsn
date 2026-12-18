@@ -11,6 +11,9 @@ extension PendingActionExecutorUhpab on PendingActionExecutor {
         UhpabDocument.fromMap(text('id'), p['document'] as Map);
 
     switch (type) {
+      case PendingType.resultClearance:
+        return UhpabRepository()
+            .setAllowed(text('studentNumber'), p['allowed'] as bool);
       case PendingType.uhpabUnitSave:
         return UhpabRepository().saveUnit(
           text('studentNumber'),

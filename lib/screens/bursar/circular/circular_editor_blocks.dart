@@ -72,6 +72,15 @@ extension _CircularEditorBlocks on _CircularEditorScreenState {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => context.push(
+              AppRoutes.bursarCircularReminders,
+              extra: widget.semester,
+            ),
+            icon: const Icon(Icons.notifications_active),
+            label: const Text('Payment reminders'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => context.push(
               AppRoutes.bursarCircularReceipts,
               extra: widget.semester,
             ),

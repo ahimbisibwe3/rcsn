@@ -10,6 +10,7 @@ import '../../../screens/bursar/circular/circular_balances_screen.dart';
 import '../../../screens/bursar/circular/circular_class_screen.dart';
 import '../../../screens/bursar/circular/circular_editor_screen.dart';
 import '../../../screens/bursar/circular/circular_issue_screen.dart';
+import '../../../screens/bursar/circular/circular_reminders_screen.dart';
 import '../../../screens/bursar/circular/circular_receipts_screen.dart';
 import '../../../screens/bursar/circular/circular_list_screen.dart';
 import '../../../screens/bursar/detail/bursar_fee_detail_screen.dart';
@@ -50,6 +51,12 @@ List<RouteBase> bursarRoutes() => [
     path: AppRoutes.bursarCircularReceipts,
     builder: (_, state) => state.extra is String
         ? CircularReceiptsScreen(semester: state.extra! as String)
+        : const CircularListScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.bursarCircularReminders,
+    builder: (_, state) => state.extra is String
+        ? CircularRemindersScreen(semester: state.extra! as String)
         : const CircularListScreen(),
   ),
   GoRoute(path: AppRoutes.bursarDashboard, builder: (_, __) => const StaffHomeScreen()),

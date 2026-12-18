@@ -54,6 +54,18 @@ The circular has six parts. The app already covers some of them:
    is queued as a pending action and the senior approves it
    (`VerificationGate`, types `circular.*` in `PendingType`).
 
+10. **A circular is per student, never public.** Each student is given his
+    own (`circular_issued/{semester}_{code}`), either a frozen copy of the
+    built circular (his class block, dates and balance) or a picture/file the
+    Bursar uploaded instead of typing (Word, PDF, photo; typing is easier on
+    a desktop than a phone). Giving it needs a published circular.
+    Download and print are offered to the student and to the Bursar.
+11. **Once given, it is the student's.** It is never deleted and never silently
+    changed. Errors are corrected by the Bursar or an assistant (approval when
+    Auto-verify is off); each correction appends who, when, why and what it
+    said before (`corrections`, at most 10), and the student sees
+    "corrected on <date>".
+
 ## 3. Repo conventions you must follow
 
 Read these before writing code. Breaking them fails CI or breaks tests.
@@ -314,7 +326,9 @@ served by the Worker, not read directly:
 
 ## 8. Phases (do them in order, one branch and one merge per phase)
 
-**Status:** phase 1 is written on branch `circular-phase1-rules`; its emulator
+**Status (phase 6a, branch `circular-phase6-issue-upload`):** the issued record is done: rules fragment `07_fees_8_circular_issued.rules`, `CircularIssue` model, `issue`/`correct`/`watchIssued` with the approval gate, executor cases, tests. Still to do (6b): Worker upload and download of the file (`circulars/{semester}/{code}/{name}` in the private bucket, Bursar upload, student download), Worker `POST /circular` serving the issued copy, Bursar screen to issue/upload/correct, student download and print.
+
+**Earlier status:** phase 1 is written on branch `circular-phase1-rules`; its emulator
 tests still have to run in CI. Phase 2b (`circular-phase2b-balances-assistants`)
 adds balances from before, assistants' powers and the approval gate. Phase 3 is written on `circular-phase3-bursar` (branched from phase 2b): the Bursar's circular list, editor, class editor and balances screen with "tick all" (`lib/screens/bursar/circular/`), routes and a drawer entry for the Bursar and assistants. Not yet done from section 6: removing cash from `payment_dialog.dart`. The circular can be downloaded as a PDF (`lib/core/utils/circular_pdf*.dart`, `circularPdf(...)`): per class or all classes from the editor; it can also print one student's balance from before, which phase 5 will use. Phase 4 is written on `circular-phase4-dates` (branched from the PDF branch): the Registrar's "Circular dates" screen (`lib/screens/registrar/circular_dates/`), at `/registrar/circular-dates`, open to the Registrar and assistants, with a menu entry. It works on published circulars too. Not run on a device yet. The screens have not run on a device; `flutter analyze` and `flutter test` still have to run in CI. Phase 2 is written on `circular-phase2-models`
 (branched from phase 1): models, repository and 25 plain Dart tests. The Dart

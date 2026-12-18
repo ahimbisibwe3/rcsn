@@ -10,6 +10,7 @@ import '../models/carried_balance.dart';
 import '../models/circular.dart';
 import '../models/circular_class.dart';
 import '../models/circular_dates.dart';
+import '../models/circular_issue.dart';
 import '../models/coursework.dart';
 import '../models/discipline_case.dart';
 import '../models/intake.dart';

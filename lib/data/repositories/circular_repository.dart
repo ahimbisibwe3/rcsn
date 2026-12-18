@@ -5,6 +5,7 @@ import '../models/carried_balance.dart';
 import '../models/circular.dart';
 import '../models/circular_class.dart';
 import '../models/circular_dates.dart';
+import '../models/circular_issue.dart';
 import '../models/circular_publish_check.dart';
 import '../models/pending_action.dart';
 import '../services/connectivity_guard.dart';
@@ -13,6 +14,7 @@ import 'fee_repository.dart';
 
 part 'circular_balances.dart';
 part 'circular_copy.dart';
+part 'circular_issuing.dart';
 part 'circular_publish.dart';
 part 'circular_support.dart';
 part 'circular_write.dart';
@@ -106,4 +108,16 @@ class CircularRepository {
   /// Many at once, such as the whole list ticked "nothing behind".
   Future<void> saveBalances(List<CarriedBalance> balances) =>
       _saveBalancesGated(balances);
+
+  /// The circulars already given out for [semester], by payment number.
+  Stream<Map<String, CircularIssue>> watchIssued(String semester) =>
+      _watchIssued(semester);
+
+  /// Gives a student his own circular (built copy or uploaded file). Once
+  /// given it is never deleted; use [correct].
+  Future<void> issue(CircularIssue issue) => _issue(issue);
+
+  /// Replaces what a student was given, logging [reason] and the old content.
+  Future<void> correct(CircularIssue next, String reason) =>
+      _correct(next, reason);
 }

@@ -4,8 +4,8 @@
     // that is taken cannot be created again, so a duplicate admission fails.
     // Read by staff and by the student whose account is tied to the number.
     match /student_numbers/{key} {
-      allow get: if isStaff() || studentLinked(key);
-      allow list: if isStaff();
+      allow get: if isStudentLookupStaff() || studentLinked(key);
+      allow list: if isStudentLookupStaff();
 
       allow create: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(['studentNumber', 'studentId'])

@@ -4,7 +4,7 @@
       allow read: if request.auth != null
         && (assignmentId.matches(request.auth.uid + '_.*')
             || resource.data.tutorId == request.auth.uid
-            || isActiveStaffRecord());
+            || isRecordsStaff() || isDirector());
 
       // Registrar or an assistant; ID must match the fields.
       allow create: if isRegistrarWriter()

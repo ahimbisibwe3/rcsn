@@ -194,11 +194,18 @@ describe('subjects and content items need a sign-in', () => {
     await assertFails(getDocs(collection(anon(), 'content_items')));
   });
 
-  it('staff and active tutors can', async () => {
-    for (const uid of ['registrar1', 'principal1', 'bursar1', 'tutor1']) {
+  it('the Registrar side, Principal level and active tutors can', async () => {
+    for (const uid of ['registrar1', 'regasst1', 'principal1', 'deputy1', 'tutor1']) {
       await assertSucceeds(getDoc(doc(as(uid), 'subjects/s1')));
       await assertSucceeds(getDocs(collection(as(uid), 'subjects')));
       await assertSucceeds(getDocs(collection(as(uid), 'content_items')));
+    }
+  });
+
+  it('the Bursar side and custom staff cannot', async () => {
+    for (const uid of ['bursar1', 'bursarasst1', 'askari1', 'publisher1', 'director1']) {
+      await assertFails(getDoc(doc(as(uid), 'subjects/s1')));
+      await assertFails(getDocs(collection(as(uid), 'content_items')));
     }
   });
 

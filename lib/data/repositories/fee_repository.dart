@@ -12,6 +12,7 @@ part 'fee_numbers_guardians.dart';
 part 'fee_class_tuition.dart';
 part 'fee_records_write.dart';
 part 'fee_records_write_set_tuition.dart';
+part 'fee_status_sync.dart';
 
 /// Tuition records. Rules require `paid` to change with a payment.
 class FeeRepository {

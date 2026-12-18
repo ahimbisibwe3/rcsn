@@ -71,5 +71,6 @@ extension FeeNumbersGuardians on FeeRepository {
       }
       await batch.commit();
     });
+    await syncStatus(paymentNumber);
   }
 }

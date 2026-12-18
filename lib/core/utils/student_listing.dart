@@ -63,7 +63,12 @@ class StudentListing {
   }) =>
       status == null
           ? entries
-          : [for (final e in entries) if (pick(e)?.status == status) e];
+          : [for (final e in entries) if (_statusOf(e, pick) == status) e];
+
+  /// The fee record's status, else (for the Registrar, who has no fee
+  /// records) the summary status of the student's current semester.
+  static FeeStatus? _statusOf(StudentEntry e, FeePicker pick) =>
+      pick(e)?.status ?? (identical(pick, currentFeeOf) ? e.currentFeeStatus : null);
 
   /// Sorted copy. Students with nothing to sort on (no fee record for a fee
   /// sort) always come last, whichever way it runs. Ties fall back to name.
@@ -85,12 +90,12 @@ class StudentListing {
           if (type == null) return null;
           return type.index * 1000 + (e.year ?? 0) * 10 + (e.semester ?? 0);
         case StudentSort.status:
-          final fee = pick(e);
-          if (fee == null) return null;
+          final status = _statusOf(e, pick);
+          if (status == null) return null;
           // Those who still owe come first.
-          return fee.status == FeeStatus.notPaid
+          return status == FeeStatus.notPaid
               ? 0
-              : fee.status == FeeStatus.partlyPaid
+              : status == FeeStatus.partlyPaid
                   ? 1
                   : 2;
         case StudentSort.balance:
@@ -210,6 +215,6 @@ class SetGroup {
 
   /// Students who have a fee record and are not cleared.
   int notCleared({FeePicker pick = currentFeeOf}) => entries
-      .where((e) => (pick(e)?.status ?? FeeStatus.cleared) != FeeStatus.cleared)
+      .where((e) => (StudentListing._statusOf(e, pick) ?? FeeStatus.cleared) != FeeStatus.cleared)
       .length;
 }

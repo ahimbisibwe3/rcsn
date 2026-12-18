@@ -52,6 +52,10 @@ class StudentEntry {
   /// Every semester's fee record, any order.
   final List<StudentFee> fees;
 
+  /// Tuition status per semester (`Y1S2` -> status name) from `fee_status`.
+  /// What the Registrar sees instead of [fees]; no amounts.
+  final Map<String, String> statusSummary;
+
   const StudentEntry({
     required this.student,
     required this.name,
@@ -60,6 +64,7 @@ class StudentEntry {
     required this.guardians,
     required this.contact,
     required this.fees,
+    this.statusSummary = const {},
   });
 
   ProgramType? get programType =>
@@ -106,6 +111,25 @@ class StudentEntry {
     return _latestFee;
   }
 
+  /// The tuition status of the current semester: from the fee record when the
+  /// viewer can read fees, else from the amount-free summary.
+  FeeStatus? get currentFeeStatus {
+    final fee = currentFee;
+    if (fee != null) return fee.status;
+    if (statusSummary.isEmpty) return null;
+    final y = student?.year;
+    final sem = student?.semester;
+    String? name = y != null && sem != null ? statusSummary['Y${y}S$sem'] : null;
+    if (name == null) {
+      final newest = statusSummary.keys.toList()..sort();
+      name = statusSummary[newest.last];
+    }
+    for (final status in FeeStatus.values) {
+      if (status.name == name) return status;
+    }
+    return null;
+  }
+
   /// The key of this person's shared bio and contact records: the bio key of
   /// the student number, else the payment code.
   String get sharedKey =>
@@ -120,6 +144,7 @@ class StudentEntry {
     required List<StudentFee> fees,
     required Map<String, List<String>> guardians,
     required Map<String, StudentContact> contacts,
+    Map<String, Map<String, String>> feeStatuses = const {},
   }) {
     final byNumber = <String, List<StudentFee>>{};
     final byPayment = <String, List<StudentFee>>{};
@@ -150,6 +175,8 @@ class StudentEntry {
         guardians: guardians[payment] ?? const [],
         contact: contactFor(student.studentNumber, payment),
         fees: own,
+        statusSummary: feeStatuses[StudentNumber.bioKey(student.studentNumber)] ??
+            const {},
       ));
     }
     // Fee records whose student number matches no student record.

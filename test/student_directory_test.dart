@@ -7,6 +7,7 @@ import 'package:rcsn_mobile_app/data/models/student_entry.dart';
 import 'package:rcsn_mobile_app/data/models/student_fee.dart';
 import 'package:rcsn_mobile_app/data/models/student_record.dart';
 import 'package:rcsn_mobile_app/data/models/student_status.dart';
+import 'package:rcsn_mobile_app/data/repositories/fee_repository.dart';
 
 StudentRecord student(
   String number,
@@ -253,6 +254,39 @@ void main() {
       // Brian owes 600,000; Carol's overpayment does not reduce it.
       expect(cert7.owed(), 600000);
       expect(cert7.notCleared(), 1);
+    });
+  });
+
+  group('the Registrar sees a status badge without amounts', () {
+    test('status comes from the summary when there are no fee records', () {
+      final view = StudentEntry.build(
+        students: [student('ADM/001', 'Anna Okello', cm, set: 7)],
+        fees: const [],
+        guardians: const {},
+        contacts: const {},
+        feeStatuses: {
+          'ADM_001': {'Y1S1': 'partlyPaid', 'Y1S2': 'notPaid'},
+        },
+      ).single;
+      expect(view.fees, isEmpty);
+      expect(view.currentFeeStatus, FeeStatus.partlyPaid);
+      expect(StudentSearch.matches(view, 'balance due'), isTrue);
+      expect(
+        StudentListing.withFeeStatus([view], FeeStatus.partlyPaid),
+        [view],
+      );
+      expect(StudentListing.withFeeStatus([view], FeeStatus.cleared), isEmpty);
+    });
+
+    test('keys of the summary: bio key of the number, else payment code', () {
+      final summary = FeeStatusSync.summaries([
+        fee('PN1', 'ADM/001', 'Anna', cm, paid: 1000000),
+        fee('PN1', 'ADM/001', 'Anna', cm, year: 1, semester: 2),
+        fee('PN9', '', 'Grace', cm, paid: 1),
+      ]);
+      expect(summary['ADM_001'], {'Y1S1': 'cleared', 'Y1S2': 'notPaid'});
+      expect(summary['PN9'], {'Y1S1': 'partlyPaid'});
+      expect(FeeStatusSync.paymentOfFeeId('PN12345_Y1S2'), 'PN12345');
     });
   });
 

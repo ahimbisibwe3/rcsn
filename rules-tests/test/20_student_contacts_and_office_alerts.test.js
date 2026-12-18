@@ -75,4 +75,15 @@ describe('shared student contacts and office alerts', () => {
     await assertFails(setDoc(doc(as('registrar1'), 'fee_guardians/PN12345'), { names: ['X'], ...stamp('registrar1') }));
     await assertFails(getDoc(doc(as('tutor1'), 'fee_guardians/PN12345')));
   });
+  it('fee_status: only the bursar side writes; registrar reads, amounts impossible', async () => {
+    const st = (uid, extra = {}) => ({ statuses: { Y1S1: 'cleared' }, ...stamp(uid), ...extra });
+    await assertSucceeds(setDoc(doc(as('bursar1'), 'fee_status/N_ADM_001'), st('bursar1')));
+    await assertFails(setDoc(doc(as('registrar1'), 'fee_status/N_ADM_001'), st('registrar1')));
+    await assertFails(setDoc(doc(as('bursar1'), 'fee_status/N_ADM_002'), st('bursar1', { balance: 5 })));
+    await assertSucceeds(getDoc(doc(as('registrar1'), 'fee_status/N_ADM_001')));
+    await assertSucceeds(getDoc(doc(as('regasst1'), 'fee_status/N_ADM_001')));
+    await assertSucceeds(getDoc(doc(as('principal1'), 'fee_status/N_ADM_001')));
+    await assertFails(getDoc(doc(as('tutor1'), 'fee_status/N_ADM_001')));
+    await assertFails(getDoc(doc(anon(), 'fee_status/N_ADM_001')));
+  });
 });

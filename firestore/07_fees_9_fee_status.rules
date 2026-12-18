@@ -1,0 +1,13 @@
+    // Tuition status only, no amounts, so the Registrar can show a badge
+    // without seeing balances. ID: the bio key of the student number, else the
+    // payment code. Kept in step by the Bursar's app after each fee change.
+    match /fee_status/{key} {
+      allow read: if isRegistrarDuty() || isBursarDuty() || isPrincipalLevel();
+      allow create, update: if isBursarWriter()
+        && request.resource.data.keys().hasOnly(['statuses', 'updatedBy', 'updatedAt'])
+        && request.resource.data.statuses is map
+        && request.resource.data.statuses.size() <= 12
+        && isFeeStamp();
+      allow delete: if false;
+    }
+

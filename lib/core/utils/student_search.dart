@@ -42,7 +42,6 @@ class StudentSearch {
   /// Everything a person might type to find this student, lower case.
   static List<String> _texts(StudentEntry e) {
     final type = e.programType;
-    final fee = e.currentFee;
     return [
       _plain(e.name),
       _plain(e.studentNumber),
@@ -57,7 +56,7 @@ class StudentSearch {
       if (e.year != null) 'year ${e.year} y${e.year}',
       if (e.semester != null) 'semester ${e.semester} sem ${e.semester} s${e.semester}',
       if (e.status != null) _plain(e.status!.label),
-      if (fee != null) _plain(fee.status.label),
+      if (e.currentFeeStatus != null) _plain(e.currentFeeStatus!.label),
     ];
   }
 }

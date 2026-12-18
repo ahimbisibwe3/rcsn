@@ -1,8 +1,16 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import '../../data/models/carried_balance.dart';
+import '../../data/models/circular.dart';
+import '../../data/models/circular_class.dart';
+import '../../data/models/circular_dates.dart';
 import '../../data/models/result_document.dart';
 
 part 'application_pdf.dart';
+part 'circular_pdf.dart';
+part 'circular_pdf_end.dart';
+part 'circular_pdf_parts.dart';
+part 'circular_pdf_text.dart';
 part 'result_pdf_assemble.dart';
 part 'result_pdf_result_pdf.dart';
 part 'result_pdf_layout.dart';

@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/result_pdf.dart';
+import '../../../core/utils/save_file.dart';
 import '../../../data/models/circular.dart';
 import '../../../data/models/circular_class.dart';
 import '../../../data/repositories/circular_repository.dart';
@@ -13,6 +16,7 @@ import 'wording_form.dart';
 
 part 'circular_editor_actions.dart';
 part 'circular_editor_blocks.dart';
+part 'circular_editor_download.dart';
 
 /// One circular: wording and payment details, its class blocks, balances from
 /// before, and publishing. A published circular opens read-only.

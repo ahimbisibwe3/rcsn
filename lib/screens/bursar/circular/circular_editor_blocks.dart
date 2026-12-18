@@ -29,7 +29,11 @@ extension _CircularEditorBlocks on _CircularEditorScreenState {
             contentPadding: EdgeInsets.zero,
             title: Text(b.label),
             subtitle: Text('Total ${formatUgx(b.total)}'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: IconButton(
+              tooltip: 'Download this class as PDF',
+              icon: const Icon(Icons.download),
+              onPressed: _busy ? null : () => _download(c, [b]),
+            ),
             onTap: () => _openClass(b, blocks, draft),
           ),
         if (blocks.isEmpty) const Text('No classes yet.'),
@@ -40,6 +44,13 @@ extension _CircularEditorBlocks on _CircularEditorScreenState {
             label: const Text('Add a class'),
           ),
         const Divider(height: 32),
+        if (blocks.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => _download(c, blocks),
+            icon: const Icon(Icons.download),
+            label: const Text('Download all classes (PDF)'),
+          ),
+        const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () => context.push(
             AppRoutes.bursarCircularBalances,

@@ -73,7 +73,7 @@
           && request.resource.data.amount >= -1000000000
           && request.resource.data.amount <= 1000000000
           && request.resource.data.method in
-               ['bank', 'mobileMoney', 'cash', 'correction']
+               ['bank', 'schoolPay', 'correction']
           && (request.resource.data.amount > 0
               || request.resource.data.method == 'correction')
           && request.resource.data.reference is string

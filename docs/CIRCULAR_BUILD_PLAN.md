@@ -173,8 +173,10 @@ Notes:
 
 ### Example: the 2026 circular as test data
 
-Use this as a fixture in tests. Mapping assumed (ask the user to confirm):
-DND = `diplomaDirectNursing`; DNE/DME = `diplomaExtensionNursing` and
+Use this as a fixture in tests. Mapping (confirmed by the user): the diploma
+has four programs, two direct and two extension, for nursing and for midwifery.
+"DND" and the other direct classes = `diplomaDirectNursing` and
+`diplomaDirectMidwifery`; DNE/DME = `diplomaExtensionNursing` and
 `diplomaExtensionMidwifery`; "(3:2)" = year 3, semester 2.
 
 | Line | DND 3:2 | DNE/DME 2:1 | DND 2:2 | DNE/DME 1:2 | DND 1:2 |
@@ -299,7 +301,7 @@ Screens (each file under 100 lines, widgets in separate files):
   re-runs the same repository method as the senior
   (`pending_action_executor_apply_circular.dart`).
 - Add an entry from the Bursar dashboard and the Registrar's menu.
-- Remove cash from the choices in `lib/screens/bursar/detail/payment_dialog.dart`
+- DONE (branch `circular-payment-methods`): the payment dialog offers only Bank, School Pay and Correction. `PaymentMethod.mobileMoney` and `.cash` stay in the enum so old records parse. Original note: remove cash from the choices in `lib/screens/bursar/detail/payment_dialog.dart`
   when the published circular for the current semester has `noCash: true`; keep
   `PaymentMethod.cash` in the enum so old records still parse.
 

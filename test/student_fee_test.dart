@@ -41,4 +41,12 @@ void main() {
     expect(parseUgx('-5', allowNegative: true), -5);
     expect(formatUgx(1500000), 'UGX 1,500,000');
   });
+
+  test('new payments offer only bank, School Pay and correction', () {
+    expect(PaymentMethod.selectable,
+        [PaymentMethod.bank, PaymentMethod.schoolPay, PaymentMethod.correction]);
+    // Old records still parse.
+    expect(PaymentMethod.values.byName('cash'), PaymentMethod.cash);
+    expect(PaymentMethod.values.byName('mobileMoney'), PaymentMethod.mobileMoney);
+  });
 }

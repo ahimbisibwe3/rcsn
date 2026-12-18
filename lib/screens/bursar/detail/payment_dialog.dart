@@ -46,7 +46,7 @@ class _PaymentDialogState extends State<PaymentDialog> {
                 initialValue: _method,
                 decoration: const InputDecoration(labelText: 'Method'),
                 items: [
-                  for (final m in PaymentMethod.values)
+                  for (final m in PaymentMethod.selectable)
                     DropdownMenuItem(value: m, child: Text(m.label)),
                 ],
                 onChanged: (m) => setState(() => _method = m!),

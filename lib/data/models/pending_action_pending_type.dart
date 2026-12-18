@@ -87,6 +87,11 @@ enum PendingType {
     Senior.bursar,
     'Balances from before',
   ),
+  circularReceipts(
+    'circular.receipts',
+    Senior.bursar,
+    'Requirements received',
+  ),
   circularIssue('circular.issue', Senior.bursar, 'Give a student his circular'),
   circularCorrect(
     'circular.correct',

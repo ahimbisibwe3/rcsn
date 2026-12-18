@@ -347,7 +347,7 @@ Phase 5 (`circular-phase5-student`, branched from phase 4) adds `POST /circular`
 3. **Bursar editor.** Screens, routes, access rule, dashboard entry.
 4. **Registrar dates screen.** Same pattern, dates only.
 5. **Student view.** Worker route and tests, then the Flutter screen.
-6. **Optional:** requirement receipts (`circular_receipts`), PDF output.
+6. **Optional:** requirement receipts (`circular_receipts`), PDF output. Receipts are built on `circular-phase6-issue-upload`: `CircularReceipt` model, `CircularRepository.watchReceipts/saveReceipt` (after publishing; an assistant's save waits for the senior through `PendingType.circularReceipts`), and the Bursar's "Requirements received" screen (`lib/screens/bursar/circular/circular_receipts_screen.dart`, route `/bursar/circulars/receipts`). A student's class is the one he moves up to, else his own (`circularKeysFor`). Tests: `test/circular_receipts_test.dart`. Not run on a device or in CI yet.
 
 ## 9. Open questions to ask the user before the phase that needs them
 

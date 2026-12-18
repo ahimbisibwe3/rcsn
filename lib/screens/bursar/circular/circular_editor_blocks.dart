@@ -69,6 +69,15 @@ extension _CircularEditorBlocks on _CircularEditorScreenState {
             icon: const Icon(Icons.send),
             label: const Text('Give to students'),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => context.push(
+              AppRoutes.bursarCircularReceipts,
+              extra: widget.semester,
+            ),
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: const Text('Requirements received'),
+          ),
         ],
         if (draft) ...[
           const SizedBox(height: 12),

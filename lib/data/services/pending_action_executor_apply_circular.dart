@@ -36,6 +36,16 @@ extension PendingActionExecutorCircular on PendingActionExecutor {
         return repo.saveBalances([
           for (final b in p['balances'] as List) CarriedBalance.fromMap(map(b)),
         ]);
+      case PendingType.circularReceipts:
+        return repo.saveReceipt(
+          CircularReceipt(
+            semester: text('semester'),
+            paymentNumber: text('paymentNumber'),
+            items: {
+              for (final e in map(p['items']).entries) e.key: e.value == true,
+            },
+          ),
+        );
       case PendingType.circularIssue:
         return repo.issue(CircularIssue.fromMap(p));
       case PendingType.circularCorrect:

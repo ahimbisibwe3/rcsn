@@ -7,6 +7,7 @@ import '../models/circular_class.dart';
 import '../models/circular_dates.dart';
 import '../models/circular_issue.dart';
 import '../models/circular_publish_check.dart';
+import '../models/circular_receipt.dart';
 import '../models/pending_action.dart';
 import '../services/connectivity_guard.dart';
 import '../services/verification_gate.dart';
@@ -16,6 +17,7 @@ part 'circular_balances.dart';
 part 'circular_copy.dart';
 part 'circular_issuing.dart';
 part 'circular_publish.dart';
+part 'circular_receipts.dart';
 part 'circular_support.dart';
 part 'circular_write.dart';
 
@@ -120,4 +122,12 @@ class CircularRepository {
   /// Replaces what a student was given, logging [reason] and the old content.
   Future<void> correct(CircularIssue next, String reason) =>
       _correct(next, reason);
+
+  /// What each student has brought, by payment number.
+  Stream<Map<String, CircularReceipt>> watchReceipts(String semester) =>
+      _watchReceipts(semester);
+
+  /// Records what one student has brought. Only after publishing.
+  Future<void> saveReceipt(CircularReceipt receipt) =>
+      _saveReceiptGated(receipt);
 }

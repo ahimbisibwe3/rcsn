@@ -31,6 +31,33 @@ enum ProgramSeries {
   }
 }
 
+/// What `fee_status` holds for one person: tuition status per semester
+/// (`Y1S2` -> status name) and the parent names. No amounts, no payment code.
+class FeeSummary {
+  final Map<String, String> statuses;
+  final List<String> guardians;
+  const FeeSummary({this.statuses = const {}, this.guardians = const []});
+
+  factory FeeSummary.fromMap(Map<String, dynamic>? data) => FeeSummary(
+        statuses: Map<String, String>.from((data?['statuses'] as Map?) ?? const {}),
+        guardians: List<String>.from((data?['guardians'] as List?) ?? const []),
+      );
+
+  bool sameAs(FeeSummary other) {
+    if (statuses.length != other.statuses.length ||
+        guardians.length != other.guardians.length) {
+      return false;
+    }
+    for (final e in statuses.entries) {
+      if (other.statuses[e.key] != e.value) return false;
+    }
+    for (var i = 0; i < guardians.length; i++) {
+      if (guardians[i] != other.guardians[i]) return false;
+    }
+    return true;
+  }
+}
+
 /// One person as the Registrar, Bursar and Principal see them: the student
 /// record joined with the fee records, parent names and contact details.
 /// Built from the separate collections; nothing here is stored.
@@ -144,7 +171,7 @@ class StudentEntry {
     required List<StudentFee> fees,
     required Map<String, List<String>> guardians,
     required Map<String, StudentContact> contacts,
-    Map<String, Map<String, String>> feeStatuses = const {},
+    Map<String, FeeSummary> feeStatuses = const {},
   }) {
     final byNumber = <String, List<StudentFee>>{};
     final byPayment = <String, List<StudentFee>>{};
@@ -167,16 +194,16 @@ class StudentEntry {
       final own = byNumber[student.studentNumber] ?? const <StudentFee>[];
       used.add(student.studentNumber);
       final payment = own.isEmpty ? '' : own.first.paymentNumber;
+      final summary = feeStatuses[StudentNumber.bioKey(student.studentNumber)];
       entries.add(StudentEntry(
         student: student,
         name: student.name,
         studentNumber: student.studentNumber,
         paymentNumber: payment,
-        guardians: guardians[payment] ?? const [],
+        guardians: guardians[payment] ?? summary?.guardians ?? const [],
         contact: contactFor(student.studentNumber, payment),
         fees: own,
-        statusSummary: feeStatuses[StudentNumber.bioKey(student.studentNumber)] ??
-            const {},
+        statusSummary: summary?.statuses ?? const {},
       ));
     }
     // Fee records whose student number matches no student record.

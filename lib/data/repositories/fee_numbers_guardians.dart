@@ -22,6 +22,15 @@ extension FeeNumbersGuardians on FeeRepository {
             (doc) => List<String>.from(doc.data()?['names'] as List? ?? []),
           );
 
+  /// Every payment code's parent names, for the shared student search.
+  Stream<Map<String, List<String>>> watchAllGuardians() =>
+      _firestore.collection('fee_guardians').snapshots().map(
+            (snap) => {
+              for (final doc in snap.docs)
+                doc.id: List<String>.from(doc.data()['names'] as List? ?? []),
+            },
+          );
+
   /// One or two names. Blank ones are dropped.
   Future<void> setGuardians(String paymentNumber, List<String> names) async {
     await ConnectivityGuard.requireOnline();
@@ -39,6 +48,7 @@ extension FeeNumbersGuardians on FeeRepository {
     await _run(
       () => _guardians(number).set({'names': kept, ..._stamp()}),
     );
+    await syncStatus(number);
   }
 
   /// Attaches a new student number to all records under a payment number, once.

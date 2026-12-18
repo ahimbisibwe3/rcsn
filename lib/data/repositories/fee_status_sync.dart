@@ -16,19 +16,42 @@ extension FeeStatusSync on FeeRepository {
     return cut < 0 ? feeId : feeId.substring(0, cut);
   }
 
-  /// The summary doc id and statuses for each person among [records].
-  static Map<String, Map<String, String>> summaries(
-    List<StudentFee> records,
-  ) {
-    final out = <String, Map<String, String>>{};
+  /// The summary of each person among [records]: doc id (bio key of the
+  /// student number, else the payment code), statuses and parent names.
+  static Map<String, FeeSummary> summaries(
+    List<StudentFee> records, [
+    Map<String, List<String>> guardians = const {},
+  ]) {
+    final statuses = <String, Map<String, String>>{};
+    final names = <String, List<String>>{};
     for (final fee in records) {
       final key = fee.studentNumber.isNotEmpty
           ? StudentNumber.bioKey(fee.studentNumber)
           : fee.paymentNumber;
-      (out[key] ??= {})[semesterKey(fee.year, fee.semester)] = fee.status.name;
+      (statuses[key] ??= {})[semesterKey(fee.year, fee.semester)] =
+          fee.status.name;
+      names[key] ??= guardians[fee.paymentNumber] ?? const [];
     }
-    return out;
+    return {
+      for (final key in statuses.keys)
+        key: FeeSummary(statuses: statuses[key]!, guardians: names[key]!),
+    };
   }
+
+  Map<String, dynamic> _summaryDoc(FeeSummary s) => {
+        'statuses': s.statuses,
+        'guardians': s.guardians,
+        ..._stamp(),
+      };
+
+  /// The summaries by doc id, for the Registrar's badge and parent search.
+  Stream<Map<String, FeeSummary>> watchStatusSummaries() =>
+      _statusDocs.snapshots().map(
+            (snap) => {
+              for (final doc in snap.docs)
+                doc.id: FeeSummary.fromMap(doc.data()),
+            },
+          );
 
   /// Rewrites the summary of one payment code. Best effort.
   Future<void> syncStatus(String paymentNumber) async {
@@ -36,9 +59,14 @@ extension FeeStatusSync on FeeRepository {
       final records = await _fetch(
         _fees.where('paymentNumber', isEqualTo: paymentNumber),
       );
+      final names = List<String>.from(
+        ((await _firestore.collection('fee_guardians').doc(paymentNumber).get())
+                .data()?['names'] as List?) ??
+            const [],
+      );
       final batch = _firestore.batch();
-      summaries(records).forEach((key, statuses) {
-        batch.set(_statusDocs.doc(key), {'statuses': statuses, ..._stamp()});
+      summaries(records, {paymentNumber: names}).forEach((key, summary) {
+        batch.set(_statusDocs.doc(key), _summaryDoc(summary));
       });
       await batch.commit();
     } on AppFailure {
@@ -52,35 +80,28 @@ extension FeeStatusSync on FeeRepository {
   /// Bursar opens the student list.
   Future<void> reconcileStatuses(List<StudentFee> all) async {
     try {
-      final want = summaries(all);
-      final have = await _statusDocs.get();
-      final current = {
-        for (final doc in have.docs)
-          doc.id: Map<String, String>.from(
-            (doc.data()['statuses'] as Map?) ?? const {},
-          ),
+      final guardians = {
+        for (final doc in (await _firestore.collection('fee_guardians').get()).docs)
+          doc.id: List<String>.from((doc.data()['names'] as List?) ?? const []),
+      };
+      final want = summaries(all, guardians);
+      final have = {
+        for (final doc in (await _statusDocs.get()).docs)
+          doc.id: FeeSummary.fromMap(doc.data()),
       };
       final stale = [
         for (final e in want.entries)
-          if (!_sameStatuses(current[e.key], e.value)) e.key,
+          if (have[e.key] == null || !have[e.key]!.sameAs(e.value)) e.key,
       ];
       for (var i = 0; i < stale.length; i += 20) {
         final batch = _firestore.batch();
         for (final key in stale.skip(i).take(20)) {
-          batch.set(_statusDocs.doc(key), {'statuses': want[key], ..._stamp()});
+          batch.set(_statusDocs.doc(key), _summaryDoc(want[key]!));
         }
         await batch.commit();
       }
     } on FirebaseException {
       // Best effort; the next visit tries again.
     }
-  }
-
-  static bool _sameStatuses(Map<String, String>? a, Map<String, String> b) {
-    if (a == null || a.length != b.length) return false;
-    for (final e in b.entries) {
-      if (a[e.key] != e.value) return false;
-    }
-    return true;
   }
 }

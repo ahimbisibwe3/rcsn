@@ -68,18 +68,20 @@ describe('shared student contacts and office alerts', () => {
     await assertSucceeds(updateDoc(doc(as('registrar1'), a), { seen: true }));
   });
 
-  it('the registrar side reads parent names but never writes them', async () => {
+  it('the registrar never reads fee_guardians (payment code + name is the parents\' key)', async () => {
     await setDoc(doc(as('bursar1'), 'fee_guardians/PN12345'), { names: ['John Okot'], ...stamp('bursar1') });
-    await assertSucceeds(getDoc(doc(as('registrar1'), 'fee_guardians/PN12345')));
-    await assertSucceeds(getDoc(doc(as('regasst1'), 'fee_guardians/PN12345')));
+    await assertFails(getDoc(doc(as('registrar1'), 'fee_guardians/PN12345')));
+    await assertFails(getDoc(doc(as('regasst1'), 'fee_guardians/PN12345')));
     await assertFails(setDoc(doc(as('registrar1'), 'fee_guardians/PN12345'), { names: ['X'], ...stamp('registrar1') }));
-    await assertFails(getDoc(doc(as('tutor1'), 'fee_guardians/PN12345')));
   });
+
   it('fee_status: only the bursar side writes; registrar reads, amounts impossible', async () => {
     const st = (uid, extra = {}) => ({ statuses: { Y1S1: 'cleared' }, ...stamp(uid), ...extra });
     await assertSucceeds(setDoc(doc(as('bursar1'), 'fee_status/N_ADM_001'), st('bursar1')));
     await assertFails(setDoc(doc(as('registrar1'), 'fee_status/N_ADM_001'), st('registrar1')));
     await assertFails(setDoc(doc(as('bursar1'), 'fee_status/N_ADM_002'), st('bursar1', { balance: 5 })));
+    await assertSucceeds(setDoc(doc(as('bursar1'), 'fee_status/N_ADM_003'), st('bursar1', { guardians: ['John Okot'] })));
+    await assertFails(setDoc(doc(as('bursar1'), 'fee_status/N_ADM_004'), st('bursar1', { guardians: ['a', 'b', 'c'] })));
     await assertSucceeds(getDoc(doc(as('registrar1'), 'fee_status/N_ADM_001')));
     await assertSucceeds(getDoc(doc(as('regasst1'), 'fee_status/N_ADM_001')));
     await assertSucceeds(getDoc(doc(as('principal1'), 'fee_status/N_ADM_001')));

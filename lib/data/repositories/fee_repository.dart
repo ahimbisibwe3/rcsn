@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../models/student_entry.dart';
 import '../models/student_fee.dart';
 import '../../core/constants/academic_structure.dart';
 import '../../core/errors/app_failure.dart';

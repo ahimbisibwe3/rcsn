@@ -153,10 +153,9 @@ describe('Phase A: ownership split', () => {
     await assertSucceeds(updateDoc(doc(as('registrar1'), 'content_items/existing1'), { isArchived: true }));
   });
 
-  it('the registrar side never sees tuition (parent names aside)', async () => {
+  it('the registrar side never sees tuition', async () => {
     await assertFails(getDoc(doc(as('registrar1'), 'student_fees/PN12345_Y1S1')));
-    // Parent names are searchable by the Registrar too (read only).
-    await assertSucceeds(getDoc(doc(as('registrar1'), 'fee_guardians/PN12345')));
+    await assertFails(getDoc(doc(as('registrar1'), 'fee_guardians/PN12345')));
     await assertFails(getDoc(doc(as('regasst1'), 'student_fees/PN12345_Y1S1')));
     await assertFails(getDoc(doc(as('bursar1'), 'coursework/PN12345')));
   });

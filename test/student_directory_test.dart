@@ -265,7 +265,10 @@ void main() {
         guardians: const {},
         contacts: const {},
         feeStatuses: {
-          'ADM_001': {'Y1S1': 'partlyPaid', 'Y1S2': 'notPaid'},
+          'ADM_001': const FeeSummary(
+            statuses: {'Y1S1': 'partlyPaid', 'Y1S2': 'notPaid'},
+            guardians: ['John Okello'],
+          ),
         },
       ).single;
       expect(view.fees, isEmpty);
@@ -276,6 +279,8 @@ void main() {
         [view],
       );
       expect(StudentListing.withFeeStatus([view], FeeStatus.cleared), isEmpty);
+      // Parent names reach the Registrar through the summary.
+      expect(StudentSearch.matches(view, 'john okello'), isTrue);
     });
 
     test('keys of the summary: bio key of the number, else payment code', () {
@@ -283,9 +288,13 @@ void main() {
         fee('PN1', 'ADM/001', 'Anna', cm, paid: 1000000),
         fee('PN1', 'ADM/001', 'Anna', cm, year: 1, semester: 2),
         fee('PN9', '', 'Grace', cm, paid: 1),
-      ]);
-      expect(summary['ADM_001'], {'Y1S1': 'cleared', 'Y1S2': 'notPaid'});
-      expect(summary['PN9'], {'Y1S1': 'partlyPaid'});
+      ], {
+        'PN1': ['John Okello'],
+      });
+      expect(summary['ADM_001']!.statuses, {'Y1S1': 'cleared', 'Y1S2': 'notPaid'});
+      expect(summary['ADM_001']!.guardians, ['John Okello']);
+      expect(summary['PN9']!.statuses, {'Y1S1': 'partlyPaid'});
+      expect(summary['PN9']!.guardians, isEmpty);
       expect(FeeStatusSync.paymentOfFeeId('PN12345_Y1S2'), 'PN12345');
     });
   });

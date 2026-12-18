@@ -268,9 +268,10 @@ describe('student fees', () => {
     await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(),
       `${feePath}/tuition_changes`)));
     for (const uid of ['principal1', 'registrar1', 'tutor1']) {
-      const other = writeBatch(as(uid));
-      other.set(doc(as(uid), `${feePath}/tuition_changes/c2`), change(2000, 3000, { recordedBy: uid }));
-      other.update(doc(as(uid), feePath), { tuition: 3000, lastTuitionChangeId: 'c2', ...stamp(uid) });
+      const own = as(uid);
+      const other = writeBatch(own);
+      other.set(doc(own, `${feePath}/tuition_changes/c2`), change(2000, 3000, { recordedBy: uid }));
+      other.update(doc(own, feePath), { tuition: 3000, lastTuitionChangeId: 'c2', ...stamp(uid) });
       await assertFails(other.commit());
     }
   });

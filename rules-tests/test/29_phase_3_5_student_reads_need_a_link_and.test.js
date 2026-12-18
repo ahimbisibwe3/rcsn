@@ -94,11 +94,29 @@ describe('Phase 3.5, student reads need a link and a live PIN session', () => {
     for (const p of SHARED_PATHS) await assertSucceeds(get(student('lk2'), p));
   });
 
-  it('staff read every student record by key', async () => {
-    for (const uid of ['registrar1', 'regasst1', 'principal1', 'deputy1', 'bursar1']) {
+  it('the Registrar side and Principal level read every student record by key', async () => {
+    for (const uid of ['registrar1', 'regasst1', 'principal1', 'deputy1']) {
       for (const p of [...READ_PATHS, ...OTHER_PATHS, ...SHARED_PATHS]) {
         await assertSucceeds(get(as(uid), p));
       }
+    }
+  });
+
+  it('the Bursar side looks students up by number and reads the number format only', async () => {
+    const lookup = ['students/stu1', 'student_numbers/ABC_1', 'students/stu2', 'settings/studentNumber'];
+    for (const uid of ['bursar1', 'bursarasst1']) {
+      for (const p of lookup) await assertSucceeds(get(as(uid), p));
+      for (const p of ['student_results/ABC_1', 'student_discipline/ABC_1',
+        'student_placements/ABC_1', 'student_attendance/ABC_1',
+        'subjects/s1', 'content_items/existing1', 'topic_progress/s1']) {
+        await assertFails(get(as(uid), p));
+      }
+    }
+  });
+
+  it('custom staff read no student record', async () => {
+    for (const uid of ['askari1', 'publisher1']) {
+      for (const p of [...READ_PATHS, ...SHARED_PATHS]) await assertFails(get(as(uid), p));
     }
   });
 

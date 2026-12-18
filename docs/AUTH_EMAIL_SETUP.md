@@ -1,6 +1,6 @@
 # Password emails from your own domain
 
-Replace `yourdomain.com` and `auth.yourdomain.com` with the real domain.
+The domain is `editpro.site`; everything uses the one subdomain `auth.editpro.site`.
 
 ## Why it looked wrong
 
@@ -20,26 +20,26 @@ Replace `yourdomain.com` and `auth.yourdomain.com` with the real domain.
    service account in the `FIREBASE_SERVICE_ACCOUNT` secret the role **Firebase
    Hosting Admin** (Google Cloud console > IAM) and run it again.
 2. **Connect the domain.** Firebase console > Hosting > Add custom domain >
-   `auth.yourdomain.com`. Add the DNS records it shows at your registrar and wait
+   `auth.editpro.site`. Add the DNS records it shows at your registrar and wait
    for the certificate (minutes to a day).
 3. **Authorize it.** Authentication > Settings > Authorized domains > Add domain >
-   `auth.yourdomain.com`.
+   `auth.editpro.site`.
 4. **Action URL.** Authentication > Templates > pencil on any template >
-   Customize action URL > `https://auth.yourdomain.com/` > Save. It applies to
+   Customize action URL > `https://auth.editpro.site/` > Save. It applies to
    every template.
 5. **Sender domain.** Templates > pencil next to **From** > Customize domain >
-   `yourdomain.com`. Add the TXT and CNAME records shown (SPF and DKIM) at the
+   `auth.editpro.site`. Add the TXT and CNAME records shown (SPF and DKIM) at the
    registrar. Wait for "Verification complete" (up to 24 hours), then press
    Apply Custom Domain. Do it for each template, then set From to
-   `noreply@yourdomain.com` and Sender name to `RCSN` on all of them. Also add a
+   `noreply@auth.editpro.site` and Sender name to `RCSN` on all of them. Also add a
    `_dmarc` TXT record: `v=DMARC1; p=none`. A domain that has never sent mail may
    still land in junk for the first days: mark the first emails "not junk".
    (Alternative: Templates > SMTP settings with your own mail provider.)
 6. **Wording.** Password reset template: subject `Set or reset your %APP_NAME%
    password`; message: "Hello, follow this link to set or reset your %APP_NAME%
    password for your %EMAIL% account." followed by `%LINK%`.
-7. **Turn it on in the app.** Put `https://auth.yourdomain.com` in `kAuthLinkBase`
-   in `lib/data/services/auth_links.dart` and build. Do this only after steps 2
+7. **The app.** `kAuthLinkBase` in `lib/data/services/auth_links.dart` is already
+   `https://auth.editpro.site`; build after steps 2 and 3. Do this only after steps 2
    and 3, or sending fails with "unauthorized-continue-uri". Until then the app
    sends Firebase's standard email, exactly as before.
 

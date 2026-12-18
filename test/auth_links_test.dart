@@ -2,9 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rcsn_mobile_app/data/services/auth_links.dart';
 
 void main() {
-  test('with no domain set the standard Firebase email is used', () {
+  test('with no domain given the standard Firebase email is used', () {
     expect(authActionSettings(invite: true, base: ''), isNull);
-    expect(kAuthLinkBase, isEmpty);
   });
 
   test('an invite and a reset point at the handler with their kind', () {
@@ -13,5 +12,11 @@ void main() {
     expect(invite!.url, 'https://auth.example.org/done?kind=invite');
     expect(reset!.url, 'https://auth.example.org/done?kind=reset');
     expect(invite.handleCodeInApp, isFalse);
+  });
+
+  test('the app points at the school auth domain', () {
+    expect(kAuthLinkBase, 'https://auth.editpro.site');
+    expect(authActionSettings(invite: true)!.url,
+        'https://auth.editpro.site/done?kind=invite');
   });
 }

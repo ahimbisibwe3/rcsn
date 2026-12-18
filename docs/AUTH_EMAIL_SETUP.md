@@ -1,6 +1,6 @@
 # Password emails from your own domain
 
-The domain is `editpro.site`; everything uses the one subdomain `auth.editpro.site`.
+The domain is `editpro.site`; the page and links use the subdomain `auth.editpro.site`; the sender uses `editpro.site` (step 5).
 
 ## Why it looked wrong
 
@@ -27,13 +27,18 @@ The domain is `editpro.site`; everything uses the one subdomain `auth.editpro.si
 4. **Action URL.** Authentication > Templates > pencil on any template >
    Customize action URL > `https://auth.editpro.site/` > Save. It applies to
    every template.
-5. **Sender domain.** Templates > pencil next to **From** > Customize domain >
-   `auth.editpro.site`. Add the TXT and CNAME records shown (SPF and DKIM) at the
-   registrar. Wait for "Verification complete" (up to 24 hours), then press
-   Apply Custom Domain. Do it for each template, then set From to
-   `noreply@auth.editpro.site` and Sender name to `RCSN` on all of them. Also add a
-   `_dmarc` TXT record: `v=DMARC1; p=none`. A domain that has never sent mail may
-   still land in junk for the first days: mark the first emails "not junk".
+5. **Sender domain.** The sender cannot use `auth.editpro.site`: that name holds
+   the CNAME for the page, and a CNAME cannot share a name with the SPF TXT record
+   that mail needs. Use `editpro.site` itself (From `noreply@editpro.site`), or
+   `mail.editpro.site` if another service already sends mail for `editpro.site`
+   (only one SPF record is allowed per name). Templates > pencil next to **From** >
+   Customize domain > enter that domain. Add the TXT and CNAME records Firebase
+   lists, in Namecheap Advanced DNS, with the host written without the trailing
+   `.editpro.site`. Wait for "Verification complete" (up to 24 hours), press Apply
+   Custom Domain, and repeat for each template. Then set From to the address and
+   Sender name to `RCSN` on every template. Also add a `_dmarc` TXT record:
+   `v=DMARC1; p=none`. A domain that has never sent mail can still land in junk
+   for the first days: mark the first emails "not junk".
    (Alternative: Templates > SMTP settings with your own mail provider.)
 6. **Wording.** Password reset template: subject `Set or reset your %APP_NAME%
    password`; message: "Hello, follow this link to set or reset your %APP_NAME%

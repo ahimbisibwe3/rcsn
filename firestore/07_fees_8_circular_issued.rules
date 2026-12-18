@@ -28,6 +28,21 @@
               && d.file.size <= 99614720));
     }
 
+    // The old log entries stay, in order. Checked one by one (a log holds at
+    // most 10); a list slice made the emulator fail with an index error.
+    function correctionsKept(n, o) {
+      return (o.size() <= 0 || n[0] == o[0]) &&
+      (o.size() <= 1 || n[1] == o[1]) &&
+      (o.size() <= 2 || n[2] == o[2]) &&
+      (o.size() <= 3 || n[3] == o[3]) &&
+      (o.size() <= 4 || n[4] == o[4]) &&
+      (o.size() <= 5 || n[5] == o[5]) &&
+      (o.size() <= 6 || n[6] == o[6]) &&
+      (o.size() <= 7 || n[7] == o[7]) &&
+      (o.size() <= 8 || n[8] == o[8]) &&
+      (o.size() <= 9 || n[9] == o[9]);
+    }
+
     function isIssuedPath(id) {
       return id.matches('[0-9]{4}-(0[1-9]|1[0-2])_[A-Z0-9]{4,10}');
     }
@@ -48,8 +63,8 @@
         && request.resource.data.issuedAt == resource.data.issuedAt
         && request.resource.data.corrections.size()
              == resource.data.corrections.size() + 1
-        && request.resource.data.corrections[0:resource.data.corrections.size()]
-             == resource.data.corrections
+        && correctionsKept(request.resource.data.corrections,
+                           resource.data.corrections)
         && isFeeStamp();
       allow delete: if false;
     }

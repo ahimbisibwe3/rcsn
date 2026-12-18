@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/academic_structure.dart';
 
 part 'student_fee_payment.dart';
+part 'student_fee_tuition_change.dart';
 
 enum FeeStatus {
   notPaid('Not paid'),

@@ -18,12 +18,14 @@ class TuitionDialog extends StatefulWidget {
 class _TuitionDialogState extends State<TuitionDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _tuition = TextEditingController(text: '${widget.fee.tuition}');
+  final _reason = TextEditingController();
   AppFailure? _error;
   bool _busy = false;
 
   @override
   void dispose() {
     _tuition.dispose();
+    _reason.dispose();
     super.dispose();
   }
 
@@ -32,7 +34,11 @@ class _TuitionDialogState extends State<TuitionDialog> {
     setState(() => _busy = true);
     try {
       await widget.repository
-          .setTuition(widget.fee.id, parseUgx(_tuition.text)!);
+          .setTuition(
+        widget.fee.id,
+        parseUgx(_tuition.text)!,
+        reason: _reason.text,
+      );
       if (mounted) Navigator.of(context).pop();
     } on SentForApproval catch (e) {
       // Queued, not an error: close, so it cannot be sent twice.
@@ -66,6 +72,10 @@ class _TuitionDialogState extends State<TuitionDialog> {
               validator: (v) => (parseUgx(v ?? '') ?? 0) > 0
                   ? null
                   : 'Enter the tuition in shillings',
+            ),
+            AppTextField(
+              controller: _reason,
+              label: 'Reason (kept in the tuition history)',
             ),
             if (_error != null) AppInlineError(failure: _error!),
           ],

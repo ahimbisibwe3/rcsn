@@ -21,32 +21,53 @@ extension ContentRepositoryWatchMainList on ContentRepository {
         .map((snap) => snap.docs.map(ContentItem.fromFirestore).toList());
   }
 
-  /// Manual archive, the only way isArchived becomes true.
-  Future<void> archiveItem(String contentItemId) async {
+  /// A refused or failed write becomes a message the person can read, not a
+  /// silent failure. The Firebase code is kept so the cause can be told.
+  Future<void> _change(
+    String contentItemId,
+    Map<Object, Object?> fields,
+  ) async {
     await ConnectivityGuard.requireOnline();
-    await _content.doc(contentItemId).update({'isArchived': true});
+    try {
+      await _content
+          .doc(contentItemId)
+          .update(fields)
+          .timeout(const Duration(seconds: 20));
+    } on FirebaseException catch (e) {
+      throw UnknownFailure(
+        e.code == 'permission-denied'
+            ? 'Not allowed: only the tutor who uploaded this file, while '
+                'assigned to the subject, can change it. (permission-denied)'
+            : 'Could not save the change (${e.code}). Check your connection '
+                'and try again.',
+      );
+    } on TimeoutException {
+      throw const UnknownFailure(
+        'The change did not reach the server. Check your connection and try '
+        'again.',
+      );
+    }
   }
 
+  /// Manual archive, the only way isArchived becomes true.
+  Future<void> archiveItem(String contentItemId) =>
+      _change(contentItemId, {'isArchived': true});
+
   /// Return to the main list.
-  Future<void> unarchiveItem(String contentItemId) async {
-    await ConnectivityGuard.requireOnline();
-    await _content.doc(contentItemId).update({'isArchived': false});
-  }
+  Future<void> unarchiveItem(String contentItemId) =>
+      _change(contentItemId, {'isArchived': false});
 
   Future<void> updateDescription({
     required String contentItemId,
     required String description,
-  }) async {
-    await ConnectivityGuard.requireOnline();
-    await _content.doc(contentItemId).update({'description': description});
-  }
+  }) =>
+      _change(contentItemId, {'description': description});
 
   /// A tutor relabels their own file. Same 2 to 60 character rule as upload.
   Future<void> updateCategory({
     required String contentItemId,
     required String category,
   }) async {
-    await ConnectivityGuard.requireOnline();
     final clean = cleanCategory(category);
     if (clean == null) {
       throw const UnknownFailure(
@@ -54,7 +75,7 @@ extension ContentRepositoryWatchMainList on ContentRepository {
         'characters.',
       );
     }
-    await _content.doc(contentItemId).update({'category': clean});
+    await _change(contentItemId, {'category': clean});
   }
 
   /// Permanently removes record and stored file.

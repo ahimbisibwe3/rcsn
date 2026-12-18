@@ -71,6 +71,9 @@ extension _TutorSubjectActions on _TutorSubjectScreenState {
   Future<void> _archive(String contentItemId) async {
     try {
       await context.read<ContentProvider>().archiveItem(contentItemId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Archived.')));
     } on AppFailure catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

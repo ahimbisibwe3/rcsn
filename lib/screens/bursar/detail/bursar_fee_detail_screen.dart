@@ -27,6 +27,7 @@ part 'bursar_fee_detail_actions.dart';
 part 'bursar_fee_detail_screen_row.dart';
 part 'bursar_fee_detail_screen_info.dart';
 part 'bursar_fee_detail_screen_buttons.dart';
+part 'bursar_fee_detail_screen_tuition.dart';
 
 /// One semester's fees and payments.
 class BursarFeeDetailScreen extends StatefulWidget {
@@ -48,6 +49,8 @@ class _BursarFeeDetailScreenState extends State<BursarFeeDetailScreen> {
   final _repository = FeeRepository();
   late final _fee = _repository.watch(widget.feeId).asBroadcastStream();
   late final _payments = _repository.watchPayments(widget.feeId);
+  late final _tuitionChanges =
+      _repository.watchTuitionChanges(widget.feeId);
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +91,7 @@ class _BursarFeeDetailScreenState extends State<BursarFeeDetailScreen> {
               const Divider(height: 32),
               Text('Payments', style: Theme.of(context).textTheme.titleMedium),
               _history(),
+              _tuitionHistory(),
             ],
           );
         },

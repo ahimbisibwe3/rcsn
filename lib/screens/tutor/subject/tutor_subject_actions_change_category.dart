@@ -41,6 +41,9 @@ extension _TutorSubjectActionsChangeCategory on _TutorSubjectScreenState {
             contentItemId: item.id,
             category: clean,
           );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Category changed.')));
     } on AppFailure catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

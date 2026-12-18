@@ -70,7 +70,7 @@ class _ClassDatesCardState extends State<ClassDatesCard> {
 
   Future<void> _save() async {
     setState(() => _busy = true);
-    await circularAction(
+    final saved = await circularAction(
       context,
       () => widget.repository.saveDates(
         widget.semester,
@@ -82,7 +82,10 @@ class _ClassDatesCardState extends State<ClassDatesCard> {
         ),
       ),
     );
-    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    // Saved, or sent to the Registrar for approval: leave, as other forms do.
+    if (saved) Navigator.of(context).maybePop();
   }
 
   @override

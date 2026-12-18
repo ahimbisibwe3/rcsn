@@ -13,6 +13,7 @@ import '../../../data/repositories/circular_repository.dart';
 import '../../../data/repositories/fee_repository.dart';
 import '../../../data/services/circular_file_service.dart';
 import 'circular_action.dart';
+import 'circular_class_choice.dart';
 import 'circular_issue_row.dart';
 import 'circular_reason_dialog.dart';
 
@@ -39,32 +40,56 @@ class _CircularIssueScreenState extends State<CircularIssueScreen> {
   String _query = '';
   bool _busy = false;
 
-  CircularClass? _blockFor(StudentFee fee, List<CircularClass> classes) {
-    for (final key in circularKeysFor(fee.programType, fee.year, fee.semester)) {
-      for (final c in classes) {
-        if (c.classKey == key) return c;
-      }
+  /// The class the Bursar chose for a student on this screen, by payment
+  /// code. It only counts once the circular is given or corrected.
+  final _chosen = <String, String>{};
+
+  CircularClass? _byKey(String? key, List<CircularClass> classes) {
+    for (final c in classes) {
+      if (c.classKey == key) return c;
     }
     return null;
   }
 
+  /// The class the student moves up to, else the one he is in.
+  CircularClass? _usualFor(StudentFee fee, List<CircularClass> classes) {
+    for (final key in circularKeysFor(
+      fee.programType,
+      fee.year,
+      fee.semester,
+    )) {
+      final c = _byKey(key, classes);
+      if (c != null) return c;
+    }
+    return null;
+  }
+
+  /// The Bursar's choice, else the class already given, else the usual one.
+  CircularClass? _blockFor(
+    StudentFee fee,
+    List<CircularClass> classes, [
+    CircularIssue? issue,
+  ]) =>
+      _byKey(_chosen[fee.paymentNumber], classes) ??
+      _byKey(issue?.classKey, classes) ??
+      _usualFor(fee, classes);
+
   @override
   Widget build(BuildContext context) => StreamBuilder<List<StudentFee>>(
-        stream: _fees,
-        builder: (context, fees) => StreamBuilder<List<CircularClass>>(
-          stream: _classes,
-          builder: (context, classes) =>
-              StreamBuilder<Map<String, CircularIssue>>(
-            stream: _issued,
-            builder: (context, issued) => Scaffold(
-              appBar: AppBar(title: const Text('Give circulars')),
-              body: !fees.hasData || !classes.hasData || !issued.hasData
-                  ? const Center(child: CircularProgressIndicator())
-                  : _list(fees.data!, classes.data!, issued.data!),
-            ),
-          ),
+    stream: _fees,
+    builder: (context, fees) => StreamBuilder<List<CircularClass>>(
+      stream: _classes,
+      builder: (context, classes) => StreamBuilder<Map<String, CircularIssue>>(
+        stream: _issued,
+        builder: (context, issued) => Scaffold(
+          appBar: AppBar(title: const Text('Give circulars')),
+          body: !fees.hasData || !classes.hasData || !issued.hasData
+              ? const Center(child: CircularProgressIndicator())
+              : _list(fees.data!, classes.data!, issued.data!),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _list(
     List<StudentFee> fees,
@@ -116,10 +141,21 @@ class _CircularIssueScreenState extends State<CircularIssueScreen> {
                 CircularIssueRow(
                   fee: f,
                   issue: issued[f.paymentNumber],
-                  hasBlock: _blockFor(f, classes) != null,
+                  hasBlock:
+                      _blockFor(f, classes, issued[f.paymentNumber]) != null,
+                  classLabel: _blockFor(
+                    f,
+                    classes,
+                    issued[f.paymentNumber],
+                  )?.label,
                   busy: _busy,
-                  onAct: (a) =>
-                      _act(a, f, _blockFor(f, classes), issued[f.paymentNumber]),
+                  onAct: (a) => _act(
+                    a,
+                    f,
+                    _blockFor(f, classes, issued[f.paymentNumber]),
+                    issued[f.paymentNumber],
+                    classes,
+                  ),
                 ),
             ],
           ),

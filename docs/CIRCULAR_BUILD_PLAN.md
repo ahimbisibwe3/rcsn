@@ -370,3 +370,5 @@ find lib -name '*.dart' | xargs wc -l | awk '$1>150 && $2!="total"'   # expect n
 ```
 
 Then push the branch and start the Windows and Android workflows by hand.
+
+**Bursar chooses the class per student (branch `circular-bursar-picks-class`, from main):** on "Give circulars" each student has a "Choose the class" menu entry. The class shown is the Bursar's choice, else the class already given, else the usual one (the class he moves up to). Give, upload, give-all and correct all use it, and the class is stored on the student's circular as before, so no rules or Worker change. A student already given a circular keeps it until the Bursar corrects it. Not run here: `flutter analyze`, `flutter test`.

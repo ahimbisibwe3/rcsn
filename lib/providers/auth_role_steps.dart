@@ -88,11 +88,11 @@ extension AuthRoleSteps on AuthProvider {
     final AppFailure? wrongDoor;
     if (door == LoginDoor.student && staffSide) {
       wrongDoor = const AuthFailure(
-        'This is a staff account. Use the Staff login instead.',
+        'Not allowed. Go to the Staff portal.',
       );
     } else if (door == LoginDoor.staff && _studentAccount) {
       wrongDoor = const AuthFailure(
-        'This is a student account. Use the Student sign-in instead.',
+        'Not allowed. Go to the Student portal.',
       );
     } else {
       wrongDoor = null;

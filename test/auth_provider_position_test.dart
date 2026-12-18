@@ -306,7 +306,7 @@ void main() {
 
     expect(auth.resolvedRole, isNull);
     expect(auth.isUsableStaffSession, isFalse);
-    expect(auth.lastError?.message, contains('staff account'));
+    expect(auth.lastError?.message, equals('Not allowed. Go to the Staff portal.'));
   });
 
   test('A failed sign-in does not leave its door behind for the next one',
@@ -385,7 +385,7 @@ void main() {
 
       expect(auth.isStudentAccount, isFalse);
       expect(auth.isSignedIn, isFalse);
-      expect(auth.lastError?.message, contains('student account'));
+      expect(auth.lastError?.message, equals('Not allowed. Go to the Student portal.'));
     });
 
     test('a staff account is turned away at the Student door', () async {
@@ -396,7 +396,7 @@ void main() {
       expect(auth.isUsableStaffSession, isFalse);
       expect(auth.resolvedRole, isNull);
       expect(auth.isSignedIn, isFalse);
-      expect(auth.lastError?.message, contains('staff account'));
+      expect(auth.lastError?.message, equals('Not allowed. Go to the Staff portal.'));
     });
 
     test('finishing Create account makes a waiting application', () async {

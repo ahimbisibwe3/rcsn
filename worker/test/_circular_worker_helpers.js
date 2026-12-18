@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, createSign } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Miniflare, Response as MfResponse } from 'miniflare';
 import { encodeFields } from '../src/firestore_values.js';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const signing = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+
+// A signed-in staff member's ID token (the mocked key service vouches for it).
+export function bearer(sub) {
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${enc({ alg: 'RS256', kid: 'k1' })}.${enc({
+    sub, aud: 'school-msa', iss: 'https://securetoken.google.com/school-msa',
+    iat: now, exp: now + 3600,
+  })}`;
+  const sig = createSign('RSA-SHA256').update(body).sign(signing.privateKey).toString('base64url');
+  return `${body}.${sig}`;
+}
 export const doc = (o, name = 'x') => ({ name, fields: encodeFields(o) });
 
 const payment = {
@@ -44,7 +57,13 @@ async function outbound(request) {
   if (url.hostname === 'oauth2.googleapis.com') {
     return MfResponse.json({ access_token: 'svc', expires_in: 3600 });
   }
-  assert.equal(request.headers.get('authorization'), 'Bearer svc');
+  if (url.hostname === 'www.googleapis.com') {
+    return MfResponse.json({ keys: [{ ...signing.publicKey.export({ format: 'jwk' }), kid: 'k1' }] });
+  }
+  // Staff records are read as the staff member, everything else as the service.
+  if (!url.pathname.includes('/documents/staff/')) {
+    assert.equal(request.headers.get('authorization'), 'Bearer svc');
+  }
   const path = decodeURIComponent(url.pathname.split('/documents')[1]);
   if (path === ':commit') {
     const t = (await request.json()).writes[0].transform;
@@ -81,6 +100,7 @@ export function startWorker() {
         private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
       }),
     },
+    r2Buckets: ['BUCKET'],
     outboundService: outbound,
   });
 }
@@ -88,3 +108,20 @@ export function startWorker() {
 export const GOOD = { dateOfBirth: '2006-03-14', address: 'Pece, Gulu' };
 export const parent = (answers = GOOD, guardian = 'okot  JOHN', code = 'pn12345') =>
   ({ code, guardian, answers });
+
+// A student's own issued circular, as the Bursar gives it: a frozen copy.
+export const issuedBuilt = (extra = {}) => ({
+  semester: '2027-01', paymentNumber: 'PN12345', kind: 'built',
+  classKey: 'certificateNursing_Y1S2', issuedAt: '2027-01-02T08:00:00Z', corrections: [],
+  snapshot: {
+    title: 'January 2027', intro: 'Dear parents', closing: 'Thank you', payment: published().payment,
+    class: block('Next class', 2000000),
+    dates: { reportingDate: '2027-01-24', reportingTime: '17:00', note: 'Bring your ID' },
+    balance: {
+      tuitionClear: false, tuitionBehind: 150000, requirementsClear: false,
+      requirementsBehind: [{ name: 'Brooms', quantity: 2 }],
+    },
+  },
+  ...extra,
+});
+export const ISSUED = 'circular_issued/2027-01_PN12345';

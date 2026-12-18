@@ -1,12 +1,14 @@
 // A student's or parent's circular. POST /circular with the same check as
 // /fees ({code} and a student's Bearer token, or {code, guardian, answers}).
-// Returns the newest published circular, only the student's own class and
-// their own balance from before; never another class or another student.
+// Returns the student's own issued circular for the newest published semester:
+// his class, his dates and his own balance from before, frozen when it was
+// given to him. Never another class or another student, and nothing until the
+// Bursar has given it.
 
 import { HttpError } from './common.js';
 import { read } from './service_account.js';
 import { identify } from './fees_identity.js';
-import { blockFor, candidateKeys, newestPublished } from './circular_pick.js';
+import { newestPublished } from './circular_pick.js';
 
 const pay = (p = {}) => ({
   schoolPay: p.schoolPay === true, noCash: p.noCash === true,
@@ -23,31 +25,52 @@ const behind = (b) => (b ? {
   requirementsBehind: (b.requirementsBehind ?? []).map((i) => ({ name: i.name, quantity: i.quantity })),
 } : null);
 
+// What the student is shown of his own corrections: when and why, never what
+// the circular said before.
+const corrections = (list = []) => list.map((c) => ({ at: c.at, reason: c.reason }));
+
+const issuedInfo = (issued) => ({
+  kind: issued.kind,
+  issuedAt: issued.issuedAt ?? null,
+  corrections: corrections(issued.corrections),
+  file: issued.kind === 'file' && issued.file ? {
+    name: issued.file.name, contentType: issued.file.contentType, size: issued.file.size,
+  } : null,
+});
+
+// A circular is per student: it exists for him only once the Bursar has given
+// it to him, and then he is shown that frozen copy, not the live class block.
 export async function circular(request, env) {
   const { code, records } = await identify(request, env, 'You do not have access to this circular.');
   const latest = [...records].sort((a, b) => b.year - a.year || b.semester - a.semester)[0];
   const head = await newestPublished(env);
   if (!head) throw new HttpError(404, 'No circular has been published yet.');
-  const picked = await blockFor(env, head.id, candidateKeys(latest));
-  if (!picked) throw new HttpError(404, 'There is no circular for your class yet.');
-  const [day, balance] = await Promise.all([
-    read(env, `circulars/${head.id}/dates/${picked.key}`),
-    read(env, `circular_balances/${head.id}_${code}`),
-  ]);
-  const { block } = picked;
+  const issued = await read(env, `circular_issued/${head.id}_${code}`);
+  if (!issued) throw new HttpError(404, 'Your circular has not been given to you yet.');
+  const student = {
+    name: latest.name, programType: latest.programType, year: latest.year, semester: latest.semester,
+  };
+  const base = { student, issued: issuedInfo(issued) };
+  const headers = { 'Cache-Control': 'no-store' };
+  if (issued.kind === 'file') {
+    return Response.json({
+      ...base, circular: { semester: head.id, title: head.title }, class: null,
+      dates: null, balance: null,
+    }, { headers });
+  }
+  const snap = issued.snapshot ?? {};
+  const block = snap.class ?? {};
   return Response.json({
+    ...base,
     circular: {
-      semester: head.id, title: head.title, intro: head.intro, closing: head.closing,
-      payment: pay(head.payment), publishedAt: head.publishedAt ?? null,
-    },
-    student: {
-      name: latest.name, programType: latest.programType, year: latest.year, semester: latest.semester,
+      semester: head.id, title: snap.title, intro: snap.intro, closing: snap.closing,
+      payment: pay(snap.payment), publishedAt: head.publishedAt ?? null,
     },
     class: {
-      classKey: picked.key, label: block.label, lines: block.lines, total: block.total,
+      classKey: issued.classKey, label: block.label, lines: block.lines, total: block.total,
       plan: block.plan, requirements: block.requirements,
     },
-    dates: dates(day),
-    balance: behind(balance),
-  }, { headers: { 'Cache-Control': 'no-store' } });
+    dates: dates(snap.dates),
+    balance: behind(snap.balance),
+  }, { headers });
 }

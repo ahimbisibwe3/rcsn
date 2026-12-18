@@ -1,7 +1,7 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  block, parent, published, reset, startWorker, GOOD,
+  parent, published, reset, startWorker, GOOD, issuedBuilt, ISSUED,
 } from './_circular_worker_helpers.js';
 
 let mf;
@@ -14,10 +14,9 @@ const ask = async (body, method = 'POST') => {
   });
   return { status: res.status, body: await res.json() };
 };
-const NEXT = 'circulars/2027-01/classes/certificateNursing_Y1S2';
 
 describe('student circular: who may ask', () => {
-  beforeEach(() => reset({ [NEXT]: block('Next class', 2000000) }, [['2027-01', published()]]));
+  beforeEach(() => reset({ [ISSUED]: issuedBuilt() }, [['2027-01', published()]]));
 
   it('refuses a wrong guardian, wrong answers and an unknown code with the same message', async () => {
     const wrongGuardian = await ask(parent(GOOD, 'No One'));

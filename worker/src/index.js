@@ -9,6 +9,7 @@
 import { HttpError } from './common.js';
 import { fees } from './fees.js';
 import { circular } from './circular.js';
+import { studentCircularFile } from './circular_file.js';
 import { uhpabResults } from './uhpab.js';
 import { admissions } from './admissions.js';
 import { incrementCounter, mergeDocument } from './service_account.js';
@@ -31,6 +32,10 @@ async function handle(request, env) {
   if (pathname === '/circular') {
     if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
     return circular(request, env);
+  }
+  if (pathname === '/circular/file') {
+    if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
+    return studentCircularFile(request, env);
   }
   if (pathname === '/uhpab') {
     if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');

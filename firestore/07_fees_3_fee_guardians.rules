@@ -1,6 +1,6 @@
     // Parent / guardian names for a payment code, used to check parents.
     match /fee_guardians/{number} {
-      allow read: if isBursarDuty() || isPrincipalLevel();
+      allow read: if isBursarDuty() || isRegistrarDuty() || isPrincipalLevel();
       allow create, update: if isBursarWriter()
         && request.resource.data.keys().hasOnly(['names', 'updatedBy', 'updatedAt'])
         && request.resource.data.names is list

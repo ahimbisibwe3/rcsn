@@ -37,6 +37,7 @@ extension _PayToScreenStateLoad on _PayToScreenState {
             ),
       ]);
       messenger.showSnackBar(const SnackBar(content: Text('Saved.')));
+      if (mounted) Navigator.of(context).maybePop();
     } on AdmissionFailure catch (e) {
       _error = e;
     }

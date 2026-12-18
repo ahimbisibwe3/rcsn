@@ -44,19 +44,48 @@ extension FeeClassTuition on FeeRepository {
         }),
       );
 
-  /// Sets the same tuition on all of [records]. Payments are not touched.
-  Future<void> setClassTuition(List<StudentFee> records, int tuition) =>
+  /// Sets the same tuition on all of [records], logging each change. Payments
+  /// are not touched. Records already at [tuition] are skipped.
+  Future<void> setClassTuition(
+    List<StudentFee> records,
+    int tuition, {
+    String reason = '',
+  }) =>
       _run(() async {
-        // A Firestore batch holds at most 500 writes.
-        for (var start = 0; start < records.length; start += 400) {
-          final batch = _firestore.batch();
-          for (final record in records.skip(start).take(400)) {
-            batch.update(
-              _fees.doc(record.id),
-              {'tuition': tuition, ..._stamp()},
-            );
-          }
-          await batch.commit();
+        final why = FeeRepository._reasonOrDefault(reason, 'Class tuition set');
+        final changing = records.where((r) => r.tuition != tuition).toList();
+        // Rules may look at only so many documents per batch, and each record
+        // needs its log entry, so a batch holds a few students.
+        const perBatch = 4;
+        const parallel = 5;
+        final batches = <List<StudentFee>>[
+          for (var i = 0; i < changing.length; i += perBatch)
+            changing.skip(i).take(perBatch).toList(),
+        ];
+        for (var i = 0; i < batches.length; i += parallel) {
+          await Future.wait([
+            for (final group in batches.skip(i).take(parallel))
+              _commitTuition(group, tuition, why),
+          ]);
         }
       });
+
+  Future<void> _commitTuition(
+    List<StudentFee> group,
+    int tuition,
+    String why,
+  ) {
+    final batch = _firestore.batch();
+    for (final record in group) {
+      final feeRef = _fees.doc(record.id);
+      final changeRef = feeRef.collection('tuition_changes').doc();
+      batch.set(changeRef, _tuitionChange(record.tuition, tuition, why));
+      batch.update(feeRef, {
+        'tuition': tuition,
+        'lastTuitionChangeId': changeRef.id,
+        ..._stamp(),
+      });
+    }
+    return batch.commit();
+  }
 }

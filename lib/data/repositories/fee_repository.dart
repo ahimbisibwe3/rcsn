@@ -47,6 +47,28 @@ class FeeRepository {
       .snapshots()
       .map((snap) => snap.docs.map(FeePayment.fromFirestore).toList());
 
+  /// Newest first.
+  Stream<List<TuitionChange>> watchTuitionChanges(String feeId) => _fees
+      .doc(feeId)
+      .collection('tuition_changes')
+      .orderBy('createdAt', descending: true)
+      .snapshots()
+      .map((snap) => snap.docs.map(TuitionChange.fromFirestore).toList());
+
+  static String _reasonOrDefault(String reason, String fallback) {
+    final trimmed = reason.trim();
+    if (trimmed.isEmpty) return fallback;
+    return trimmed.length > 200 ? trimmed.substring(0, 200) : trimmed;
+  }
+
+  Map<String, dynamic> _tuitionChange(int from, int to, String reason) => {
+        'from': from,
+        'to': to,
+        'reason': reason,
+        'recordedBy': _uid,
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+
   CollectionReference<Map<String, dynamic>> get _numbers =>
       _firestore.collection('fee_numbers');
 

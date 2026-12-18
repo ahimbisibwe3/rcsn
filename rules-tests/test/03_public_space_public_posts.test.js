@@ -149,6 +149,10 @@ describe('student fees', () => {
     return batch.commit();
   };
 
+  const change = (from, to, extra = {}) => ({
+    from, to, reason: 'Fee review', recordedBy: 'bursar1', createdAt: serverTimestamp(), ...extra,
+  });
+
   it('the bursar can open a record', async () => {
     await assertSucceeds(open());
   });
@@ -204,12 +208,71 @@ describe('student fees', () => {
         record({ paymentNumber: code, studentNumber: '' }));
       await assertSucceeds(batch.commit());
     }
-    const bulk = writeBatch(db);
-    for (const code of ids) {
-      bulk.update(doc(db, `student_fees/${code}_Y1S1`),
-        { tuition: 2000, ...stamp('bursar1') });
+    // Each record gets its log entry in the same batch; a batch holds a few
+    // students because rules may look at only so many documents.
+    for (let i = 0; i < ids.length; i += 4) {
+      const bulk = writeBatch(db);
+      for (const code of ids.slice(i, i + 4)) {
+        bulk.set(doc(db, `student_fees/${code}_Y1S1/tuition_changes/c1`),
+          change(1000, 2000));
+        bulk.update(doc(db, `student_fees/${code}_Y1S1`),
+          { tuition: 2000, lastTuitionChangeId: 'c1', ...stamp('bursar1') });
+      }
+      await assertSucceeds(bulk.commit());
     }
-    await assertSucceeds(bulk.commit());
+  });
+  it('logs every tuition change, and a change cannot be made in silence', async () => {
+    await assertSucceeds(open());
+    const db = as('bursar1');
+    // No log entry: refused.
+    await assertFails(updateDoc(doc(db, feePath), { tuition: 2000, ...stamp('bursar1') }));
+    await assertFails(updateDoc(doc(db, feePath),
+      { tuition: 2000, lastTuitionChangeId: 'none', ...stamp('bursar1') }));
+    // Wrong old amount, wrong new amount, no reason, someone else's name: refused.
+    for (const bad of [change(999, 2000), change(1000, 3000), change(1000, 2000, { reason: '' }),
+        change(1000, 2000, { reason: 'x'.repeat(201) }), change(1000, 2000, { recordedBy: 'bursar2' }),
+        change(1000, 2000, { extra: 1 })]) {
+      const batch = writeBatch(db);
+      batch.set(doc(db, `${feePath}/tuition_changes/c1`), bad);
+      batch.update(doc(db, feePath), { tuition: 2000, lastTuitionChangeId: 'c1', ...stamp('bursar1') });
+      await assertFails(batch.commit());
+    }
+    // A log entry alone, or a change to the same amount: refused.
+    await assertFails(setDoc(doc(db, `${feePath}/tuition_changes/c1`), change(1000, 2000)));
+    const same = writeBatch(db);
+    same.set(doc(db, `${feePath}/tuition_changes/c1`), change(1000, 1000));
+    same.update(doc(db, feePath), { tuition: 1000, lastTuitionChangeId: 'c1', ...stamp('bursar1') });
+    await assertFails(same.commit());
+    // The right pair works; the log can then never be edited or deleted.
+    const ok = writeBatch(db);
+    ok.set(doc(db, `${feePath}/tuition_changes/c1`), change(1000, 2000));
+    ok.update(doc(db, feePath), { tuition: 2000, lastTuitionChangeId: 'c1', ...stamp('bursar1') });
+    await assertSucceeds(ok.commit());
+    await assertFails(updateDoc(doc(db, `${feePath}/tuition_changes/c1`), { reason: 'edited' }));
+    await assertFails(deleteDoc(doc(db, `${feePath}/tuition_changes/c1`)));
+    // Money paid cannot ride along with a tuition change.
+    await assertFails(updateDoc(doc(db, feePath),
+      { tuition: 3000, paid: 5, lastTuitionChangeId: 'c1', ...stamp('bursar1') }));
+  });
+  it('the tuition log is read by the bursar side and principal level only', async () => {
+    await assertSucceeds(open());
+    const db = as('bursar1');
+    const batch = writeBatch(db);
+    batch.set(doc(db, `${feePath}/tuition_changes/c1`), change(1000, 2000));
+    batch.update(doc(db, feePath), { tuition: 2000, lastTuitionChangeId: 'c1', ...stamp('bursar1') });
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(getDocs(collection(as('principal1'), `${feePath}/tuition_changes`)));
+    for (const uid of ['registrar1', 'tutor1', 'askari1']) {
+      await assertFails(getDocs(collection(as(uid), `${feePath}/tuition_changes`)));
+    }
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(),
+      `${feePath}/tuition_changes`)));
+    for (const uid of ['principal1', 'registrar1', 'tutor1']) {
+      const other = writeBatch(as(uid));
+      other.set(doc(as(uid), `${feePath}/tuition_changes/c2`), change(2000, 3000, { recordedBy: uid }));
+      other.update(doc(as(uid), feePath), { tuition: 3000, lastTuitionChangeId: 'c2', ...stamp(uid) });
+      await assertFails(other.commit());
+    }
   });
   it('lets only the registrar set, edit or delete the number format', async () => {
     const path = 'settings/studentNumber';

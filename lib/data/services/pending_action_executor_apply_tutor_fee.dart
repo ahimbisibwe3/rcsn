@@ -35,7 +35,11 @@ extension PendingActionExecutorTutorFee on PendingActionExecutor {
           tuition: number('tuition'),
         );
       case PendingType.feeTuition:
-        return FeeRepository().setTuition(text('feeId'), number('tuition'));
+        return FeeRepository().setTuition(
+          text('feeId'),
+          number('tuition'),
+          reason: p['reason'] as String? ?? '',
+        );
       case PendingType.feePayment:
         return FeeRepository().recordPayment(
           text('feeId'),

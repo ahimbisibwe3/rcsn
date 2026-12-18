@@ -7,8 +7,31 @@ extension _CircularIssueActions on _CircularIssueScreenState {
     StudentFee fee,
     CircularClass? block,
     CircularIssue? issue,
+    List<CircularClass> classes,
   ) async {
     if (act == IssueAct.view) return _view(fee, issue!);
+    if (act == IssueAct.chooseClass) {
+      final pick = await chooseCircularClass(
+        context,
+        classes,
+        studentName: fee.name,
+        current: block,
+        usual: _usualFor(fee, classes),
+      );
+      if (pick != null && mounted) {
+        setState(() => _chosen[fee.paymentNumber] = pick.classKey);
+        if (issue != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Now choose "Correct from the circular" to change what he holds.',
+              ),
+            ),
+          );
+        }
+      }
+      return;
+    }
     if (block == null) return;
     final reason = act == IssueAct.correct || act == IssueAct.correctFile
         ? await askCorrectionReason(context)
@@ -46,7 +69,10 @@ extension _CircularIssueActions on _CircularIssueScreenState {
 
   /// Picks a picture or file and sends it. A new name each time, because the
   /// bucket never overwrites a file.
-  Future<CircularIssue?> _pickAndSend(StudentFee fee, CircularClass block) async {
+  Future<CircularIssue?> _pickAndSend(
+    StudentFee fee,
+    CircularClass block,
+  ) async {
     final picked = await FilePicker.platform.pickFiles(
       withData: true,
       type: FileType.custom,
@@ -56,8 +82,10 @@ extension _CircularIssueActions on _CircularIssueScreenState {
     if (file == null || file.bytes == null || !mounted) return null;
     final dot = file.name.lastIndexOf('.');
     final ext = dot < 0 ? '' : file.name.substring(dot + 1).toLowerCase();
-    final base = (dot < 0 ? file.name : file.name.substring(0, dot))
-        .replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '_');
+    final base = (dot < 0 ? file.name : file.name.substring(0, dot)).replaceAll(
+      RegExp(r'[^A-Za-z0-9 _-]'),
+      '_',
+    );
     final name = '${base}_${DateTime.now().millisecondsSinceEpoch}.$ext';
     setState(() => _busy = true);
     try {
@@ -76,8 +104,9 @@ extension _CircularIssueActions on _CircularIssueScreenState {
       );
     } on AppFailure catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
       return null;
     } finally {
@@ -127,7 +156,10 @@ extension _CircularIssueActions on _CircularIssueScreenState {
           : circularIssuePdf(
               issue,
               fee.name,
-              logo: logo.buffer.asUint8List(logo.offsetInBytes, logo.lengthInBytes),
+              logo: logo.buffer.asUint8List(
+                logo.offsetInBytes,
+                logo.lengthInBytes,
+              ),
             );
       if (!mounted) return;
       await openToPrint(
@@ -137,8 +169,9 @@ extension _CircularIssueActions on _CircularIssueScreenState {
       );
     } on AppFailure catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }

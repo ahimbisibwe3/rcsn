@@ -1,8 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MissingPluginException, PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/errors/app_failure.dart';
 
+part 'auth_service_errors.dart';
 part 'auth_service_session.dart';
 
 /// Firebase Auth wrapper for staff, tutors and students.
@@ -74,7 +76,8 @@ class AuthService {
     return credential == null ? null : signInWithCredential(credential);
   }
 
-  /// Shows the account chooser without signing in to Firebase.
+  /// Shows the account chooser without signing in to Firebase. Null if the
+  /// person closed it without choosing. Failures say what actually went wrong.
   Future<AuthCredential?> pickGoogleCredential() async {
     try {
       // Forget the last pick so the account chooser always shows.
@@ -84,16 +87,28 @@ class AuthService {
       final account = await _google.signIn();
       if (account == null) return null;
       final tokens = await account.authentication;
+      if (tokens.idToken == null && tokens.accessToken == null) {
+        throw const AuthFailure(
+          'Google signed you in but sent no token. The Firebase web client '
+          'is missing from google-services.json.',
+        );
+      }
       return GoogleAuthProvider.credential(
         accessToken: tokens.accessToken,
         idToken: tokens.idToken,
       );
-    } catch (_) {
-      throw const AuthFailure(
-        'Google sign-in could not start. Check your internet and try again.',
-      );
+    } catch (e, st) {
+      debugPrint('Google sign-in failed: $e\n$st');
+      final failure = googleSignInFailure(e);
+      if (failure == null || _isGoogleCancel(e)) return null;
+      throw failure;
     }
   }
+
+  static bool _isGoogleCancel(Object e) =>
+      e is PlatformException &&
+      (e.code == 'sign_in_canceled' ||
+          RegExp(r'ApiException:\s*12501\b').hasMatch(e.message ?? ''));
 
   Future<User?> signInWithCredential(AuthCredential credential) async {
     try {
@@ -129,25 +144,6 @@ class AuthService {
     await _auth.signOut();
   }
 
-  AppFailure _mapFirebaseAuthException(FirebaseAuthException e) {
-    switch (e.code) {
-      case 'wrong-password':
-      case 'user-not-found':
-      case 'invalid-credential':
-      case 'invalid-login-credentials':
-      case 'INVALID_LOGIN_CREDENTIALS':
-        return const InvalidCredentialsFailure();
-      case 'account-exists-with-different-credential':
-        return const AuthFailure(
-          'This email already has a password. Sign in with your password '
-          'first, or use "Forgot password".',
-        );
-      case 'network-request-failed':
-        return const AuthFailure(
-          'No internet connection. Connect and try again.',
-        );
-      default:
-        return AuthFailure(e.message ?? 'Authentication failed.');
-    }
-  }
+  AppFailure _mapFirebaseAuthException(FirebaseAuthException e) =>
+      firebaseAuthFailure(e.code, e.message);
 }

@@ -94,12 +94,17 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
           test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
-          cat > android/local-signing.properties <<EOF
+          cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
           storeFile=../upload-keystore.jks
           EOF
+          # Print the public fingerprints so they can be matched against the
+          # ones registered in Firebase (Google sign-in needs the SHA-1).
+          keytool -list -v -keystore android/upload-keystore.jks \
+            -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            | grep -E "SHA1|SHA256" || { echo "::error::Could not read the keystore"; exit 1; }
 
       # Analyze is informational only; the Dart tests below are blocking.
       - name: Analyze
@@ -152,4 +157,4 @@ jobs:
 
       - name: Remove Android signing files
         if: always()
-        run: rm -f android/local-signing.properties android/upload-keystore.jks
+        run: rm -f android/key.properties android/upload-keystore.jks

@@ -21,6 +21,7 @@ String? _registrarOnlyRedirect(
   // The semester calendar and publishing results: the Registrar and his
   // assistants.
   if ((path == AppRoutes.registrarSemesterCalendar ||
+          path == AppRoutes.registrarCircularDates ||
           path == AppRoutes.registrarPublishResults) &&
       role != UserRole.registrar &&
       !registrarAssistant) {

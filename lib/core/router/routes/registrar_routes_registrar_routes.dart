@@ -54,6 +54,10 @@ List<RouteBase> _registrarMainRoutes() => [
     builder: (_, __) => const SemesterCalendarScreen(),
   ),
   GoRoute(
+    path: AppRoutes.registrarCircularDates,
+    builder: (_, __) => const CircularDatesScreen(),
+  ),
+  GoRoute(
     path: AppRoutes.registrarIntakes,
     builder: (_, __) => const IntakesScreen(),
   ),

@@ -35,6 +35,9 @@ List<DrawerEntry> _academicEntries(
       entry(Icons.event, 'Semester calendar', 'semester-calendar',
           AppRoutes.registrarSemesterCalendar),
     if (access.isRegistrarDuty)
+      entry(Icons.event_available, 'Circular dates', 'circular-dates',
+          AppRoutes.registrarCircularDates),
+    if (access.isRegistrarDuty)
       entry(Icons.fact_check, 'Publish results', 'publish-results',
           AppRoutes.registrarPublishResults),
     if (access.canSeeTeachingProgress)

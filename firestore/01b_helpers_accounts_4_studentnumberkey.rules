@@ -24,3 +24,7 @@
       return /databases/$(database)/documents/student_fees/$(feeId)/payments/$(paymentId);
     }
 
+    function tuitionChangePath(feeId, changeId) {
+      return /databases/$(database)/documents/student_fees/$(feeId)/tuition_changes/$(changeId);
+    }
+

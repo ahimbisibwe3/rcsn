@@ -40,10 +40,18 @@
                  == getAfter(/databases/$(database)/documents/fee_numbers/$(resource.data.paymentNumber))
                       .data.studentNumber)
           ||
-          // Change the tuition.
+          // Change the tuition: one log entry (old amount, new amount, why)
+          // in the same write, so no change is ever made in silence.
           (request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['tuition', 'updatedBy', 'updatedAt'])
-            && isTuition(request.resource.data.tuition))
+             .hasOnly(['tuition', 'lastTuitionChangeId', 'updatedBy', 'updatedAt'])
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAll(['tuition', 'lastTuitionChangeId'])
+            && isTuition(request.resource.data.tuition)
+            && request.resource.data.lastTuitionChangeId is string
+            && getAfter(tuitionChangePath(feeId, request.resource.data.lastTuitionChangeId))
+                 .data.from == resource.data.tuition
+            && getAfter(tuitionChangePath(feeId, request.resource.data.lastTuitionChangeId))
+                 .data.to == request.resource.data.tuition)
           ||
           // Record a payment: a new entry in the same write, same amount.
           (request.resource.data.diff(resource.data).affectedKeys()
@@ -84,6 +92,28 @@
           && getAfter(/databases/$(database)/documents/student_fees/$(feeId))
                .data.lastPaymentId == paymentId;
 
+        allow update, delete: if false;
+      }
+
+      // The tuition log. The fee must point here in the same write, and its
+      // rule checks the old and new amounts. Never edited, never deleted.
+      match /tuition_changes/{changeId} {
+        allow read: if isBursarDuty() || isPrincipalLevel();
+        allow create: if isBursarWriter()
+          && request.resource.data.keys().hasOnly(
+               ['from', 'to', 'reason', 'recordedBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(
+               ['from', 'to', 'reason', 'recordedBy', 'createdAt'])
+          && isTuition(request.resource.data.from)
+          && isTuition(request.resource.data.to)
+          && request.resource.data.from != request.resource.data.to
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() >= 3
+          && request.resource.data.reason.size() <= 200
+          && request.resource.data.recordedBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/student_fees/$(feeId))
+               .data.lastTuitionChangeId == changeId;
         allow update, delete: if false;
       }
     }

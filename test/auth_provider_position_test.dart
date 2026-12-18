@@ -294,6 +294,21 @@ void main() {
     expect(auth.lastError, isNull);
   });
 
+  test('Staff signing in by email at the Student door is turned away',
+      () async {
+    final auth = _provider();
+    await auth.signIn(
+      email: 'bursar@rcsn.test',
+      password: 'x',
+      door: LoginDoor.student,
+    );
+    await _settle();
+
+    expect(auth.resolvedRole, isNull);
+    expect(auth.isUsableStaffSession, isFalse);
+    expect(auth.lastError?.message, equals('Not allowed. Go to the Staff portal.'));
+  });
+
   test('A failed sign-in does not leave its door behind for the next one',
       () async {
     final auth = _provider();
@@ -362,24 +377,26 @@ void main() {
       expect(auth.lastError, isNull);
     });
 
-    test('a linked student account stays a student at the staff door',
+    test('a linked student account is turned away at the staff door',
         () async {
       final auth = _googleProvider('pupil', hasStudentLink: true);
       await auth.signInWithGoogle(door: LoginDoor.staff);
       await _settle();
 
-      expect(auth.isStudentAccount, isTrue);
-      expect(auth.needsRegistration, isFalse);
-      expect(auth.isSignedIn, isTrue);
+      expect(auth.isStudentAccount, isFalse);
+      expect(auth.isSignedIn, isFalse);
+      expect(auth.lastError?.message, equals('Not allowed. Go to the Student portal.'));
     });
 
-    test('a staff account at the Student door is still staff', () async {
+    test('a staff account is turned away at the Student door', () async {
       final auth = _googleProvider('bursar1');
       await auth.signInWithGoogle(door: LoginDoor.student);
       await _settle();
 
-      expect(auth.isUsableStaffSession, isTrue);
-      expect(auth.isStudentAccount, isFalse);
+      expect(auth.isUsableStaffSession, isFalse);
+      expect(auth.resolvedRole, isNull);
+      expect(auth.isSignedIn, isFalse);
+      expect(auth.lastError?.message, equals('Not allowed. Go to the Staff portal.'));
     });
 
     test('finishing Create account makes a waiting application', () async {

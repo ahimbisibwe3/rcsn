@@ -39,6 +39,8 @@ extension AuthRoleResolution on AuthProvider {
 
       await _settleUnknownAccount(user, door, viaGoogle);
 
+      await _enforceDoor(door);
+
       await _recordDeviceKind(restored);
     } catch (e) {
       // Surface unexpected errors; offline with nothing saved is not a fault.

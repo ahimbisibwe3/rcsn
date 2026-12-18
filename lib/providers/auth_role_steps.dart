@@ -75,6 +75,38 @@ extension AuthRoleSteps on AuthProvider {
     }
   }
 
+  /// A fresh sign-in must come in through its own door: staff and tutors at
+  /// the Staff login, students at the Student sign-in. Without this a staff
+  /// account signs in through the Student door (and the reverse), because the
+  /// account is looked up by what it is, not by where it came in. A restored
+  /// session has no door and is left alone.
+  Future<void> _enforceDoor(LoginDoor? door) async {
+    if (door == null || _lastError != null) return;
+    final staffSide = _resolvedRole != null ||
+        _application != null ||
+        _awaitingRegistration;
+    final AppFailure? wrongDoor;
+    if (door == LoginDoor.student && staffSide) {
+      wrongDoor = const AuthFailure(
+        'This is a staff account. Use the Staff login instead.',
+      );
+    } else if (door == LoginDoor.staff && _studentAccount) {
+      wrongDoor = const AuthFailure(
+        'This is a student account. Use the Student sign-in instead.',
+      );
+    } else {
+      wrongDoor = null;
+    }
+    if (wrongDoor == null) return;
+    _resolvedRole = null;
+    _staffAccount = null;
+    _tutorAccount = null;
+    _application = null;
+    _awaitingRegistration = false;
+    _studentAccount = false;
+    await _rejectSession(wrongDoor);
+  }
+
   Future<void> _recordDeviceKind(bool restored) async {
     // A fresh sign-in marks this device and account as staff or student,
     // and is refused if either is already the other.

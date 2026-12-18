@@ -1,0 +1,182 @@
+import '../../core/constants/academic_structure.dart';
+import '../../core/utils/student_number.dart';
+import 'student_contact.dart';
+import 'student_fee.dart';
+import 'student_record.dart';
+import 'student_status.dart';
+
+/// The series a set belongs to. A set number repeats across series (set 7
+/// Certificate is not set 7 Diploma Extension), and a set holds one class per
+/// course (Midwifery and Nursing).
+enum ProgramSeries {
+  certificate('Certificate'),
+  diplomaDirect('Diploma Direct Entry'),
+  diplomaExtension('Diploma Extension');
+
+  final String label;
+  const ProgramSeries(this.label);
+
+  static ProgramSeries of(ProgramType type) {
+    switch (type) {
+      case ProgramType.certificateMidwifery:
+      case ProgramType.certificateNursing:
+        return ProgramSeries.certificate;
+      case ProgramType.diplomaDirectMidwifery:
+      case ProgramType.diplomaDirectNursing:
+        return ProgramSeries.diplomaDirect;
+      case ProgramType.diplomaExtensionMidwifery:
+      case ProgramType.diplomaExtensionNursing:
+        return ProgramSeries.diplomaExtension;
+    }
+  }
+}
+
+/// One person as the Registrar, Bursar and Principal see them: the student
+/// record joined with the fee records, parent names and contact details.
+/// Built from the separate collections; nothing here is stored.
+///
+/// The Registrar cannot read tuition, so for that view [fees] is empty.
+class StudentEntry {
+  /// Null for a fee record with no matching student record.
+  final StudentRecord? student;
+  final String name;
+
+  /// Blank until the student has one.
+  final String studentNumber;
+
+  /// Blank when the student has no fee record (or the viewer cannot read it).
+  final String paymentNumber;
+  final List<String> guardians;
+  final StudentContact contact;
+
+  /// Every semester's fee record, any order.
+  final List<StudentFee> fees;
+
+  const StudentEntry({
+    required this.student,
+    required this.name,
+    required this.studentNumber,
+    required this.paymentNumber,
+    required this.guardians,
+    required this.contact,
+    required this.fees,
+  });
+
+  ProgramType? get programType =>
+      student?.programType ?? (fees.isEmpty ? null : fees.first.programType);
+
+  ProgramSeries? get series {
+    final type = programType;
+    return type == null ? null : ProgramSeries.of(type);
+  }
+
+  /// Null when the student has no set (older students, or no record).
+  num? get setNumber => student?.setNumber;
+
+  StudentStatus? get status => student?.status;
+
+  /// The student's own year, from the student record when there is one.
+  int? get year => student?.year ?? _latestFee?.year;
+  int? get semester => student?.semester ?? _latestFee?.semester;
+
+  StudentFee? get _latestFee {
+    if (fees.isEmpty) return null;
+    return fees.reduce((a, b) => _order(a) >= _order(b) ? a : b);
+  }
+
+  static int _order(StudentFee f) => f.year * 10 + f.semester;
+
+  /// The fee record of [year] and [semester], else null.
+  StudentFee? feeFor(int year, int semester) {
+    for (final fee in fees) {
+      if (fee.year == year && fee.semester == semester) return fee;
+    }
+    return null;
+  }
+
+  /// The fee record shown by default: the student's current semester, else
+  /// the newest one on file.
+  StudentFee? get currentFee {
+    final y = student?.year;
+    final s = student?.semester;
+    if (y != null && s != null) {
+      final exact = feeFor(y, s);
+      if (exact != null) return exact;
+    }
+    return _latestFee;
+  }
+
+  /// The key of this person's shared bio and contact records: the bio key of
+  /// the student number, else the payment code.
+  String get sharedKey =>
+      studentNumber.isNotEmpty ? StudentNumber.bioKey(studentNumber) : paymentNumber;
+
+  /// Joins the collections. A fee record joins its student by student number;
+  /// a fee record with no student record stays as its own entry, so nothing
+  /// disappears. [guardians] is keyed by payment code, [contacts] by
+  /// [sharedKey] or, before a student number exists, the payment code.
+  static List<StudentEntry> build({
+    required List<StudentRecord> students,
+    required List<StudentFee> fees,
+    required Map<String, List<String>> guardians,
+    required Map<String, StudentContact> contacts,
+  }) {
+    final byNumber = <String, List<StudentFee>>{};
+    final byPayment = <String, List<StudentFee>>{};
+    for (final fee in fees) {
+      if (fee.studentNumber.isNotEmpty) {
+        (byNumber[fee.studentNumber] ??= []).add(fee);
+      } else {
+        (byPayment[fee.paymentNumber] ??= []).add(fee);
+      }
+    }
+
+    final entries = <StudentEntry>[];
+    final used = <String>{};
+    StudentContact contactFor(String number, String payment) =>
+        contacts[number.isEmpty ? payment : StudentNumber.bioKey(number)] ??
+        contacts[payment] ??
+        StudentContact.empty;
+
+    for (final student in students) {
+      final own = byNumber[student.studentNumber] ?? const <StudentFee>[];
+      used.add(student.studentNumber);
+      final payment = own.isEmpty ? '' : own.first.paymentNumber;
+      entries.add(StudentEntry(
+        student: student,
+        name: student.name,
+        studentNumber: student.studentNumber,
+        paymentNumber: payment,
+        guardians: guardians[payment] ?? const [],
+        contact: contactFor(student.studentNumber, payment),
+        fees: own,
+      ));
+    }
+    // Fee records whose student number matches no student record.
+    byNumber.forEach((number, own) {
+      if (used.contains(number)) return;
+      entries.add(StudentEntry(
+        student: null,
+        name: own.first.name,
+        studentNumber: number,
+        paymentNumber: own.first.paymentNumber,
+        guardians: guardians[own.first.paymentNumber] ?? const [],
+        contact: contactFor(number, own.first.paymentNumber),
+        fees: own,
+      ));
+    });
+    // Fee records with no student number yet.
+    byPayment.forEach((payment, own) {
+      entries.add(StudentEntry(
+        student: null,
+        name: own.first.name,
+        studentNumber: '',
+        paymentNumber: payment,
+        guardians: guardians[payment] ?? const [],
+        contact: contactFor('', payment),
+        fees: own,
+      ));
+    });
+    return entries;
+  }
+}

@@ -41,6 +41,16 @@ enum PendingType {
   ),
   studentStatus('student.status', Senior.registrar, 'Change student status'),
   studentBio('student.bio', Senior.registrar, 'Edit student bio data'),
+  studentContactRegistrar(
+    'student.contactRegistrar',
+    Senior.registrar,
+    'Edit student contact details',
+  ),
+  studentContactBursar(
+    'student.contactBursar',
+    Senior.bursar,
+    'Edit student contact details',
+  ),
   disciplineVerify(
     'discipline.verify',
     Senior.registrar,

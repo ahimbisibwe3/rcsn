@@ -139,6 +139,52 @@ Notes:
 6. **Per-school app.** Build configuration (name, logo, UHPAB codes, enabled
    programs) per school. This is its own plan.
 
+## 5b. Admission changes (mostly entry requirements)
+
+Admissions today assume nursing and midwifery. These places change when the
+44 programs go in:
+
+1. **Entry requirement text.** `entryRequirement(ProgramType)` in
+   `lib/data/models/admission.dart` is a switch with one fixed sentence per
+   track (certificate: "UCE science passes"; direct diploma: "UACE principal pass
+   in Biology"; extension: "UNMC registration and 2 years of practice"). It is
+   shown on the apply screen (`apply_steps.dart`). It becomes data on each
+   catalogue program: `entry` (the sentence shown to applicants) and, where
+   useful, `entryFrom` (the diplomas that feed a higher diploma). Defaults by
+   level until the user supplies the real wording per program: certificate =
+   UCE passes; diploma = UACE; higher or advanced diploma = a related
+   diploma. The six existing programs keep their current sentences word for word.
+2. **Programs offered to applicants.** The programme list on the form (and the
+   Worker's `PROGRAMMES` in `worker/src/admissions_form.js`, which must match
+   the app) shows only the programs the school has enabled, and the Worker
+   checks the choice against the same list.
+3. **Subject grades.** The form demands grades in five core subjects (Biology,
+   Chemistry, Physics, Mathematics, English), in `kCoreSubjects` and the
+   Worker's `CORE_SUBJECTS`. That suits nursing, midwifery and most health
+   programs but not necessarily all 44. Each program gets its own list of
+   required subjects (default: the current five), and a higher diploma
+   applicant is asked for their diploma (name, awarding body, year) instead of
+   or as well as UACE grades. The Worker checks the same lists.
+4. **Prior qualification.** New optional fields for higher and advanced
+   diplomas: the diploma held, the institution, year, and a certificate or
+   transcript upload. Admission checks `entryFrom` against it; the Registrar
+   confirms it by eye at first and the app enforces it only after the user
+   confirms the rules (section 5, step 5).
+5. **Extension entry** keeps its current rule (UNMC registration and two years
+   of practice) and applies to the nursing and midwifery extension programs
+   only (DNE, DME, DMHNE).
+6. **Admission letter requirements.** The letter's `requirements` text comes
+   from the Registrar's saved template. Templates become per program (or per
+   level) so a pharmacy letter does not list nursing items. The fee circular's
+   requirements in kind (gloves, brooms) already come per class block, so they
+   follow the new programs without change.
+7. **Application PDF and status screens** print the programme names and
+   requirements through `programmeLabel`, so they follow the catalogue once
+   it replaces the enum.
+
+Open: the exact entry wording and required subjects for each of the 44
+programs. The plan ships defaults by level; the user supplies the real ones.
+
 ## 6. Risks
 
 - The enum change touches about 54 files. It must be a pure move first, with the

@@ -1,7 +1,8 @@
 name: Deploy Firebase
 
 # Runs after CI succeeds on main, or manually from the Actions tab.
-# Deploys Firestore rules and indexes (Storage is not used; files are in R2).
+# Deploys Firestore rules and indexes, and the account-email page in hosting/
+# (Storage is not used; files are in R2).
 # Cloud Functions are NOT deployed here (needs the Blaze plan).
 on:
   workflow_run:
@@ -46,6 +47,12 @@ jobs:
         run: |
           msg=$(tail -40 deploy-firestore.log | python3 -c "import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read()[:6000],safe=' /:.,;()[]{}<>=-_'))")
           echo "::error title=FIRESTORE-DEPLOY::${msg}"
+
+      # The account-email page (hosting/). Separate and non-blocking: the rules
+      # above must still deploy if the service account lacks the Hosting role.
+      - name: Deploy account email page (Hosting)
+        continue-on-error: true
+        run: npx -y firebase-tools deploy --only hosting --project rcsn-app --non-interactive
 
       - name: Remove credentials
         if: always()

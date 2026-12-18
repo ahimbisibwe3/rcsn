@@ -5,7 +5,10 @@ extension StaffManagement on StaffRepository {
   Future<void> resendInvite(String email) async {
     await ConnectivityGuard.requireOnline();
     try {
-      await _auth.sendPasswordResetEmail(email: email);
+      await _auth.sendPasswordResetEmail(
+        email: email,
+        actionCodeSettings: authActionSettings(invite: true),
+      );
     } on FirebaseAuthException catch (e) {
       throw StaffManagementFailure(
         'The invite email could not be sent (${e.message ?? e.code}).',

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MissingPluginException, PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/errors/app_failure.dart';
+import 'auth_links.dart';
 
 part 'auth_service_errors.dart';
 part 'auth_service_session.dart';
@@ -123,7 +124,10 @@ class AuthService {
   /// cannot be used to find out who has an account.
   Future<void> sendPasswordReset(String email) async {
     try {
-      await _auth.sendPasswordResetEmail(email: email);
+      await _auth.sendPasswordResetEmail(
+        email: email,
+        actionCodeSettings: authActionSettings(invite: false),
+      );
     } on FirebaseAuthException catch (e) {
       if (e.code == 'user-not-found') return;
       if (e.code == 'invalid-email') {

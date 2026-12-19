@@ -62,6 +62,7 @@ List<DrawerEntry> _studentEntries(
             DrawerEntry(
               icon: Icons.sync_alt,
               label: 'Changes by the Bursar',
+              unread: StudentContactRepository().unreadFor(Office.registrar),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) =>
@@ -73,6 +74,7 @@ List<DrawerEntry> _studentEntries(
             DrawerEntry(
               icon: Icons.sync_alt,
               label: 'Changes by the Registrar',
+              unread: StudentContactRepository().unreadFor(Office.bursar),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) =>

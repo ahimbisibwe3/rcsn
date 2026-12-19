@@ -4,7 +4,7 @@ import '../../../core/utils/staff_access.dart';
 import '../../../data/repositories/student_bio_repository.dart';
 import '../../../data/models/office_alert.dart';
 import '../../../widgets/common/app_error_display.dart';
-import '../../../widgets/staff/student_contact_dialog.dart';
+import '../../../widgets/staff/student_contact_card.dart';
 import '../../../widgets/forms/app_text_field.dart';
 import '../../../widgets/forms/date_field.dart';
 import '../../../core/utils/student_number.dart';

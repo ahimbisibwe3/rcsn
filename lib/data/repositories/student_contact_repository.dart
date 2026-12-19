@@ -124,6 +124,10 @@ class StudentContactRepository {
           ..sort((a, b) => b.at.compareTo(a.at)),
       );
 
+  /// How many alerts for [office] have not been opened.
+  Stream<int> unreadFor(Office office) => watchAlertsFor(office)
+      .map((alerts) => alerts.where((a) => !a.seen).length);
+
   Future<void> markSeen(String alertId) async {
     await ConnectivityGuard.requireOnline();
     try {

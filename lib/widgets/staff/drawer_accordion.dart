@@ -75,6 +75,23 @@ class _DrawerAccordionState extends State<DrawerAccordion> {
                       contentPadding: const EdgeInsets.only(left: 40, right: 16),
                       leading: Icon(e.icon, size: 20),
                       title: Text(e.label),
+                      trailing: e.unread == null
+                          ? null
+                          : StreamBuilder<int>(
+                              stream: e.unread,
+                              builder: (context, snapshot) {
+                                final count = snapshot.data ?? 0;
+                                return count == 0
+                                    ? const SizedBox.shrink()
+                                    : CircleAvatar(
+                                        radius: 11,
+                                        child: Text(
+                                          '$count',
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
+                                      );
+                              },
+                            ),
                       selected: e.selected,
                       onTap: () => widget.onAct(e.onTap),
                     ),

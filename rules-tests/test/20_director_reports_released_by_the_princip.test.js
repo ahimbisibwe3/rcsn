@@ -99,7 +99,10 @@ describe('Director reports (released by the Principal, read by Directors)', () =
     await assertFails(setDoc(ref, release({ releasedBy: 'deputy1' })));
     await assertFails(setDoc(ref, release({ releasedByName: 'Someone Else' })));
     await assertFails(setDoc(ref, release({ releasedByRole: 'director' })));
-    await assertFails(setDoc(ref, release({ releasedAt: new Date() })));
+    // A client clock is never the server time. A minute in the past cannot
+    // equal request.time by chance, which `new Date()` could when the emulator
+    // handled the write in the same millisecond.
+    await assertFails(setDoc(ref, release({ releasedAt: new Date(Date.now() - 60000) })));
   });
 
   it('the id, type, period and fields must be well formed', async () => {

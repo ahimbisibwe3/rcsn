@@ -763,6 +763,18 @@ describe('student fees', () => {
   it('the bursar can open a record', async () => {
     await assertSucceeds(open());
   });
+  it('an opening balance can be set once, when the record is opened', async () => {
+    await assertSucceeds(open({ broughtForward: 250 }));
+  });
+  it('rejects a zero or negative opening balance', async () => {
+    await assertFails(open({ broughtForward: 0 }));
+    await assertFails(open({ broughtForward: -5 }));
+  });
+  it('an opening balance cannot be changed afterwards', async () => {
+    await assertSucceeds(open({ broughtForward: 250 }));
+    await assertFails(updateDoc(doc(as('bursar1'), feePath),
+      { broughtForward: 1, ...stamp('bursar1') }));
+  });
   it('a payment needs a date that is not far in the future', async () => {
     await assertSucceeds(open());
     const db = as('bursar1');

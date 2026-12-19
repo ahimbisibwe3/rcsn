@@ -52,6 +52,7 @@ extension PendingActionExecutorSuspendTutor on PendingActionExecutor {
     required int year,
     required int semester,
     required int tuition,
+    int broughtForward = 0,
   }) async {
     final repository = FeeRepository();
     try {
@@ -63,6 +64,7 @@ extension PendingActionExecutorSuspendTutor on PendingActionExecutor {
         year: year,
         semester: semester,
         tuition: tuition,
+        broughtForward: broughtForward,
       );
     } on FeeRecordExists {
       final found = await repository
@@ -72,7 +74,8 @@ extension PendingActionExecutorSuspendTutor on PendingActionExecutor {
           found.name == name &&
           found.studentNumber == studentNumber &&
           found.programType == programType &&
-          found.tuition == tuition;
+          found.tuition == tuition &&
+          found.broughtForward == broughtForward;
       if (!same) rethrow;
     }
   }

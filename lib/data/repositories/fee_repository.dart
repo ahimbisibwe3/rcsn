@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/student_fee.dart';
+import '../models/carried_balance.dart';
 import '../../core/constants/academic_structure.dart';
 import '../../core/errors/app_failure.dart';
 import '../models/pending_action.dart';
@@ -10,6 +11,7 @@ import '../services/connectivity_guard.dart';
 
 part 'fee_numbers_guardians.dart';
 part 'fee_class_tuition.dart';
+part 'fee_opening_balance.dart';
 part 'fee_records_write.dart';
 part 'fee_records_write_set_tuition.dart';
 

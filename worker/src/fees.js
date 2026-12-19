@@ -17,7 +17,7 @@ export async function fees(request, env) {
     });
     out.push({
       paymentNumber: code, studentNumber: r.studentNumber, name: r.name, programType: r.programType,
-      year: r.year, semester: r.semester, tuition: r.tuition, paid: r.paid,
+      year: r.year, semester: r.semester, tuition: r.tuition, broughtForward: r.broughtForward ?? 0, paid: r.paid,
       payments: payments.map((p) => ({
         amount: p.amount, method: p.method, reference: p.reference, createdAt: p.createdAt,
       })),

@@ -1802,7 +1802,7 @@ service cloud.firestore {
       allow create: if isBursarWriter()
         && request.resource.data.keys().hasOnly(
              ['paymentNumber', 'studentNumber', 'name', 'programType', 'year', 'semester',
-              'tuition', 'paid', 'updatedBy', 'updatedAt'])
+              'tuition', 'broughtForward', 'paid', 'updatedBy', 'updatedAt'])
         && request.resource.data.keys().hasAll(
              ['paymentNumber', 'studentNumber', 'name', 'programType', 'year', 'semester',
               'tuition', 'paid', 'updatedBy', 'updatedAt'])
@@ -1823,6 +1823,11 @@ service cloud.firestore {
              + '_Y' + string(request.resource.data.year)
              + 'S' + string(request.resource.data.semester)
         && isTuition(request.resource.data.tuition)
+        // An opening balance from before the app; fixed once the record exists.
+        && (!request.resource.data.keys().hasAny(['broughtForward'])
+            || (request.resource.data.broughtForward is int
+                && request.resource.data.broughtForward > 0
+                && request.resource.data.broughtForward <= 1000000000))
         && request.resource.data.paid is int
         && request.resource.data.paid == 0
         && isFeeStamp();

@@ -10,6 +10,7 @@ extension FeeRecordsWrite on FeeRepository {
     required int year,
     required int semester,
     required int tuition,
+    int broughtForward = 0,
   }) async {
     await ConnectivityGuard.requireOnline();
     final normalized = StudentNumber.normalize(studentNumber);
@@ -32,6 +33,7 @@ extension FeeRecordsWrite on FeeRepository {
         'year': year,
         'semester': semester,
         'tuition': tuition,
+        'broughtForward': broughtForward,
       },
     );
     await _run(() => _firestore.runTransaction((tx) async {
@@ -77,6 +79,7 @@ extension FeeRecordsWrite on FeeRepository {
             'year': year,
             'semester': semester,
             'tuition': tuition,
+            if (broughtForward > 0) 'broughtForward': broughtForward,
             'paid': 0,
             ..._stamp(),
           });

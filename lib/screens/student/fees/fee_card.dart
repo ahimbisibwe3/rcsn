@@ -30,6 +30,8 @@ class FeeCard extends StatelessWidget {
                 fee.programType.name),
             const SizedBox(height: 8),
             Text('Tuition: ${formatUgx(fee.tuition)}'),
+            if (fee.broughtForward > 0)
+              Text('Brought forward: ${formatUgx(fee.broughtForward)}'),
             Text('Paid: ${formatUgx(fee.paid)}'),
             Text(
               '${fee.balance < 0 ? 'Credit' : 'Balance'}: '

@@ -33,6 +33,8 @@ extension PendingActionExecutorTutorFee on PendingActionExecutor {
           year: number('year'),
           semester: number('semester'),
           tuition: number('tuition'),
+          broughtForward:
+              p['broughtForward'] == null ? 0 : number('broughtForward'),
         );
       case PendingType.feeTuition:
         return FeeRepository().setTuition(

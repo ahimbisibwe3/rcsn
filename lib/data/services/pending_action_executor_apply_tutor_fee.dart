@@ -47,6 +47,9 @@ extension PendingActionExecutorTutorFee on PendingActionExecutor {
             amount: number('amount'),
             method: PaymentMethod.values.byName(text('method')),
             reference: text('reference'),
+            paidAt: p['paidAt'] == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(number('paidAt')),
           ),
           paymentId: actionId,
         );

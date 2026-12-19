@@ -143,7 +143,7 @@ describe('student fees', () => {
     const db = as('bursar1');
     const batch = writeBatch(db);
     batch.set(doc(db, `${feePath}/payments/${pid}`), {
-      amount, method, reference: 'R1', recordedBy: 'bursar1', createdAt: serverTimestamp(),
+      amount, method, reference: 'R1', paidAt: serverTimestamp(), recordedBy: 'bursar1', createdAt: serverTimestamp(),
     });
     batch.update(doc(db, feePath), { paid, lastPaymentId: pid, ...stamp('bursar1') });
     return batch.commit();

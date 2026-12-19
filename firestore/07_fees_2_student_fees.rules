@@ -73,9 +73,9 @@
         // amount.
         allow create: if isBursarWriter()
           && request.resource.data.keys().hasOnly(
-               ['amount', 'method', 'reference', 'recordedBy', 'createdAt'])
+               ['amount', 'method', 'reference', 'paidAt', 'recordedBy', 'createdAt'])
           && request.resource.data.keys().hasAll(
-               ['amount', 'method', 'reference', 'recordedBy', 'createdAt'])
+               ['amount', 'method', 'reference', 'paidAt', 'recordedBy', 'createdAt'])
           && request.resource.data.amount is int
           && request.resource.data.amount != 0
           && request.resource.data.amount >= -1000000000
@@ -87,6 +87,9 @@
           && request.resource.data.reference is string
           && request.resource.data.reference.size() >= 1
           && request.resource.data.reference.size() <= 100
+          && request.resource.data.paidAt is timestamp
+          // The app refuses future dates; a day of slack covers a fast clock.
+          && request.resource.data.paidAt <= request.time + duration.value(1, 'd')
           && request.resource.data.recordedBy == request.auth.uid
           && request.resource.data.createdAt == request.time
           && getAfter(/databases/$(database)/documents/student_fees/$(feeId))

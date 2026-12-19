@@ -7,12 +7,19 @@ class FeePayment {
   final String reference;
   final DateTime? recordedAt;
 
+  /// When the student actually paid; chosen by the Bursar. Older records
+  /// have none, so the recorded time stands in for it.
+  final DateTime? paidAt;
+
   const FeePayment({
     required this.amount,
     required this.method,
     required this.reference,
     this.recordedAt,
+    this.paidAt,
   });
+
+  DateTime? get when => paidAt ?? recordedAt;
 
   factory FeePayment.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,
@@ -24,6 +31,7 @@ class FeePayment {
       reference: data['reference'] as String,
       // Null for a moment while the server timestamp is pending.
       recordedAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      paidAt: (data['paidAt'] as Timestamp?)?.toDate(),
     );
   }
 }

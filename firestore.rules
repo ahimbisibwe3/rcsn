@@ -1871,9 +1871,9 @@ service cloud.firestore {
         // amount.
         allow create: if isBursarWriter()
           && request.resource.data.keys().hasOnly(
-               ['amount', 'method', 'reference', 'recordedBy', 'createdAt'])
+               ['amount', 'method', 'reference', 'paidAt', 'recordedBy', 'createdAt'])
           && request.resource.data.keys().hasAll(
-               ['amount', 'method', 'reference', 'recordedBy', 'createdAt'])
+               ['amount', 'method', 'reference', 'paidAt', 'recordedBy', 'createdAt'])
           && request.resource.data.amount is int
           && request.resource.data.amount != 0
           && request.resource.data.amount >= -1000000000
@@ -1885,6 +1885,9 @@ service cloud.firestore {
           && request.resource.data.reference is string
           && request.resource.data.reference.size() >= 1
           && request.resource.data.reference.size() <= 100
+          && request.resource.data.paidAt is timestamp
+          // The app refuses future dates; a day of slack covers a fast clock.
+          && request.resource.data.paidAt <= request.time + duration.value(1, 'd')
           && request.resource.data.recordedBy == request.auth.uid
           && request.resource.data.createdAt == request.time
           && getAfter(/databases/$(database)/documents/student_fees/$(feeId))
@@ -2178,6 +2181,17 @@ service cloud.firestore {
                            resource.data.corrections)
         && isFeeStamp();
       allow delete: if false;
+    }
+    // Marks a receipt or slip number as used. Created once with its payment,
+    // never changed, so a number cannot be recorded twice.
+    match /fee_receipt_refs/{key} {
+      allow read: if isBursarDuty() || isPrincipalLevel();
+      allow create: if isBursarWriter()
+        && request.resource.data.keys().hasOnly(
+             ['feeId', 'paymentId', 'recordedBy', 'createdAt'])
+        && request.resource.data.recordedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
     // Bio data, private. ID: student number (/ as _) or payment code.
     match /student_bio/{key} {

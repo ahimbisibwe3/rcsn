@@ -47,16 +47,16 @@ class StudentProvider extends ChangeNotifier {
     Future<bool> Function()? refreshEmailVerified,
     Future<void> Function()? sendVerification,
     DateTime Function()? now,
-  })  : _api = api ?? StudentAccountApi(),
-        _links = links ?? StudentLinkRepository(),
-        _students = repository ?? StudentRepository(),
-        _pinUntil = pinUntil ?? _claimPinUntil,
-        _refreshToken = refreshToken ?? _forceNewToken,
-        _refreshEmailVerified =
-            refreshEmailVerified ?? (() => AuthService().refreshEmailVerified()),
-        _sendVerification =
-            sendVerification ?? (() => AuthService().sendEmailVerification()),
-        _now = now ?? DateTime.now;
+  }) : _api = api ?? StudentAccountApi(),
+       _links = links ?? StudentLinkRepository(),
+       _students = repository ?? StudentRepository(),
+       _pinUntil = pinUntil ?? _claimPinUntil,
+       _refreshToken = refreshToken ?? _forceNewToken,
+       _refreshEmailVerified =
+           refreshEmailVerified ?? (() => AuthService().refreshEmailVerified()),
+       _sendVerification =
+           sendVerification ?? (() => AuthService().sendEmailVerification()),
+       _now = now ?? DateTime.now;
 
   static Future<int?> _claimPinUntil() async {
     final result = await FirebaseAuth.instance.currentUser?.getIdTokenResult();
@@ -80,6 +80,10 @@ class StudentProvider extends ChangeNotifier {
   ClaimPreview? _preview;
   StudentRecord? _currentStudent;
 
+  // A parent or guardian's read-only session: the students record id.
+  String? _guardianOfId;
+  bool get isGuardian => _guardianOfId != null;
+
   bool _pending = false;
   String? _rejectionReason;
 
@@ -91,6 +95,7 @@ class StudentProvider extends ChangeNotifier {
     required bool isStudentAccount,
     bool emailVerified = true,
     bool resolving = false,
+    String? guardianOfId,
   }) {
     if (resolving) return;
     if (!isStudentAccount || uid == null) {
@@ -102,8 +107,13 @@ class StudentProvider extends ChangeNotifier {
     // A verified address never goes back to unverified: the sign-in's own
     // copy can lag behind a check made here.
     final verified = emailVerified || (uid == _uid && _emailVerified);
-    if (uid == _uid && verified == _emailVerified) return;
+    if (uid == _uid &&
+        verified == _emailVerified &&
+        guardianOfId == _guardianOfId) {
+      return;
+    }
     _uid = uid;
+    _guardianOfId = guardianOfId;
     _emailVerified = verified;
     _resolve();
   }

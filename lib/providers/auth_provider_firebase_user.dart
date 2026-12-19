@@ -10,6 +10,13 @@ extension AuthProviderFirebaseUser on AuthProvider {
       _resolvedRole == null &&
       _application == null;
 
+  /// A parent or guardian signed in with the student's details: a student
+  /// account that can only read.
+  bool get isGuardian => isStudentAccount && _guardianOfId != null;
+
+  /// The students record id a guardian session is for.
+  String? get guardianOfId => _guardianOfId;
+
   UserRole? get resolvedRole => _resolvedRole;
 
   StaffAccount? get staffAccount => _staffAccount;

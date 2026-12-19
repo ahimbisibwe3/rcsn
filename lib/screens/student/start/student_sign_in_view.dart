@@ -19,7 +19,8 @@ part 'student_sign_in_view_buttons.dart';
 
 /// Student sign-in: a username, email or admission number with the password,
 /// or Google. A first-time student activates with the code on the admission
-/// form. Parents and guardians use the student's own details.
+/// form. A parent or guardian turns on the switch and uses the student's own
+/// details for a read-only view.
 class StudentSignInView extends StatefulWidget {
   const StudentSignInView({super.key});
 
@@ -30,12 +31,18 @@ class StudentSignInView extends StatefulWidget {
 class _StudentSignInViewState extends State<StudentSignInView> {
   final _formKey = GlobalKey<FormState>();
   final _identifier = TextEditingController();
+  final _names = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+
+  // A parent or guardian: the student's admission number, full names and
+  // password give a read-only view.
+  bool _guardian = false;
 
   @override
   void dispose() {
     _identifier.dispose();
+    _names.dispose();
     _password.dispose();
     super.dispose();
   }

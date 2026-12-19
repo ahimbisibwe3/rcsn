@@ -44,6 +44,31 @@ extension StudentProviderEnter on StudentProvider {
     }
   }
 
+  /// A parent or guardian: no link and nothing to claim, just the student's
+  /// record. The rules end this the moment the student's account is reset or
+  /// blocked, and the screens only read.
+  Future<void> _enterGuardian(int run) async {
+    try {
+      final record = await _students.getById(_guardianOfId!);
+      if (run != _run) return;
+      if (record == null) {
+        _show(
+          StudentStage.error,
+          error: const UnknownFailure(
+            'This access has ended. Ask the student for their details, or '
+            'contact the Registrar.',
+          ),
+        );
+        return;
+      }
+      _currentStudent = record;
+      _show(StudentStage.active);
+    } catch (e) {
+      if (run != _run) return;
+      _show(StudentStage.error, error: _failure(e));
+    }
+  }
+
   // ---------------------------------------------------------------- Actions
 
   void retry() {

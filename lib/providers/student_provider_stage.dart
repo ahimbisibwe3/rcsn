@@ -50,8 +50,11 @@ extension StudentProviderStage on StudentProvider {
     syncAccount(
       uid: auth.firebaseUser?.uid,
       isStudentAccount: auth.isStudentAccount,
-      emailVerified: auth.firebaseUser?.emailVerified ?? true,
+      // A guardian's token has no email to verify.
+      emailVerified:
+          auth.isGuardian || (auth.firebaseUser?.emailVerified ?? true),
       resolving: auth.isResolving,
+      guardianOfId: auth.guardianOfId,
     );
   }
 
@@ -78,6 +81,7 @@ extension StudentProviderStage on StudentProvider {
     _expiry?.cancel();
     _run++;
     _uid = null;
+    _guardianOfId = null;
     _emailVerified = true;
     _stage = StudentStage.signedOut;
     _currentStudent = null;

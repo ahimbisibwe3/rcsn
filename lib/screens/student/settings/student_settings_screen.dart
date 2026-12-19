@@ -25,7 +25,10 @@ class StudentSettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final student = context.watch<StudentProvider>().currentStudent;
+    final provider = context.watch<StudentProvider>();
+    final student = provider.currentStudent;
+    // A parent or guardian only reads: no photo change, no username.
+    final readOnly = provider.isGuardian;
 
     if (student == null) {
       return Scaffold(
@@ -45,19 +48,31 @@ class StudentSettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          StudentPhotoCard(
-            studentKey: StudentNumber.bioKey(student.studentNumber),
-            name: student.name,
-          ),
+          if (readOnly)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'You are viewing this student\u2019s records as a parent or '
+                  'guardian. You can read everything but change nothing.',
+                ),
+              ),
+            )
+          else
+            StudentPhotoCard(
+              studentKey: StudentNumber.bioKey(student.studentNumber),
+              name: student.name,
+            ),
           const SizedBox(height: 16),
 
           ..._accountSection(context, student, trackLabel),
 
           const SizedBox(height: 32),
 
-          ..._securitySection(context),
-
-          const SizedBox(height: 32),
+          if (!readOnly) ...[
+            ..._securitySection(context),
+            const SizedBox(height: 32),
+          ],
 
           ..._sessionSection(context),
         ],

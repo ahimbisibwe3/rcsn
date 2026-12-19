@@ -17,12 +17,16 @@ extension AuthRoleSteps on AuthProvider {
     _resolvedRole = null;
     _awaitingRegistration = false;
     _studentAccount = false;
+    _guardianOf = null;
+    _guardianOfId = null;
   }
 
   /// Staff first, then tutor, then a waiting application.
   Future<void> _findAccount(User user, bool restored) async {
-    final staff =
-        await _staffRepository.getStaffById(user.uid, cacheFirst: restored);
+    final staff = await _staffRepository.getStaffById(
+      user.uid,
+      cacheFirst: restored,
+    );
     if (staff != null) {
       if (staff.isActive) {
         _staffAccount = staff;
@@ -62,17 +66,42 @@ extension AuthRoleSteps on AuthProvider {
       // A student never falls into the staff or tutor flows: the Student
       // door, or an account that already has a student link, goes to the
       // student steps instead.
-      if (door == LoginDoor.student || await _hasStudentLink(user.uid)) {
+      final guardian = await _loadGuardianClaims(user);
+      if (guardian ||
+          door == LoginDoor.student ||
+          await _hasStudentLink(user.uid)) {
         _studentAccount = true;
       } else if (viaGoogle && await _registrationOpen()) {
         _awaitingRegistration = true;
       } else {
-        await _rejectSession(const UnknownFailure(
-          'No account found for these credentials. Contact the school '
-          'Principal if this is a mistake.',
-        ));
+        await _rejectSession(
+          const UnknownFailure(
+            'No account found for these credentials. Contact the school '
+            'Principal if this is a mistake.',
+          ),
+        );
       }
     }
+  }
+
+  /// True for a parent or guardian session (custom-token claims). A restored
+  /// session has no door, so this is how it is recognised.
+  Future<bool> _loadGuardianClaims(User user) async {
+    try {
+      final claims = (await user.getIdTokenResult()).claims;
+      final of = claims?['guardianOf'];
+      final id = claims?['guardianOfId'];
+      if (of is String && of.isNotEmpty && id is String && id.isNotEmpty) {
+        _guardianOf = of;
+        _guardianOfId = id;
+        return true;
+      }
+    } catch (_) {
+      // Not a guardian, or the claims cannot be read: an ordinary account.
+    }
+    _guardianOf = null;
+    _guardianOfId = null;
+    return false;
   }
 
   /// A fresh sign-in must come in through its own door: staff and tutors at
@@ -82,18 +111,13 @@ extension AuthRoleSteps on AuthProvider {
   /// session has no door and is left alone.
   Future<void> _enforceDoor(LoginDoor? door) async {
     if (door == null || _lastError != null) return;
-    final staffSide = _resolvedRole != null ||
-        _application != null ||
-        _awaitingRegistration;
+    final staffSide =
+        _resolvedRole != null || _application != null || _awaitingRegistration;
     final AppFailure? wrongDoor;
     if (door == LoginDoor.student && staffSide) {
-      wrongDoor = const AuthFailure(
-        'Not allowed. Go to the Staff portal.',
-      );
+      wrongDoor = const AuthFailure('Not allowed. Go to the Staff portal.');
     } else if (door == LoginDoor.staff && _studentAccount) {
-      wrongDoor = const AuthFailure(
-        'Not allowed. Go to the Student portal.',
-      );
+      wrongDoor = const AuthFailure('Not allowed. Go to the Student portal.');
     } else {
       wrongDoor = null;
     }
@@ -113,10 +137,10 @@ extension AuthRoleSteps on AuthProvider {
     final kind = _studentAccount
         ? 'student'
         : (_resolvedRole != null ||
-                _application != null ||
-                _awaitingRegistration)
-            ? 'staff'
-            : null;
+              _application != null ||
+              _awaitingRegistration)
+        ? 'staff'
+        : null;
     if (!restored && kind != null) {
       try {
         await _accountLock.record(kind);

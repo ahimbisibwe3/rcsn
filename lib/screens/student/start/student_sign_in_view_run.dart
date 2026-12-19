@@ -35,6 +35,7 @@ extension _StudentSignInViewStateRun on _StudentSignInViewState {
     if (!_formKey.currentState!.validate()) return;
     final identifier = _identifier.text.trim();
     final password = _password.text;
+    if (_guardian) return _submitGuardian(identifier, password);
     await _run((auth) async {
       final email = await _signInEmail(identifier);
       if (email == null) return;
@@ -43,6 +44,31 @@ extension _StudentSignInViewStateRun on _StudentSignInViewState {
         password: password,
         door: LoginDoor.student,
       );
+    });
+  }
+
+  /// A parent or guardian: the Worker checks number, names and the student's
+  /// password, and gives a read-only session.
+  Future<void> _submitGuardian(String number, String password) async {
+    await _run((auth) async {
+      final api = StudentAccountApi();
+      final String token;
+      try {
+        token = await api.guardianSession(
+          studentNumber: number,
+          fullNames: _names.text.trim(),
+          password: password,
+        );
+      } on AppFailure catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(e.message)));
+        }
+        return;
+      } finally {
+        api.close();
+      }
+      await auth.signInGuardian(token);
     });
   }
 

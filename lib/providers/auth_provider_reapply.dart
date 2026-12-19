@@ -48,6 +48,22 @@ extension AuthProviderReapply on AuthProvider {
     }
   }
 
+  /// A parent or guardian: signs in with the Worker's read-only token.
+  Future<void> signInGuardian(String token) async {
+    _lastError = null;
+    _errorAfterSignOut = null;
+    _selectedDoor = LoginDoor.student;
+    _viaGoogle = false;
+    try {
+      await _authService.signInWithCustomToken(token);
+    } on AppFailure catch (e) {
+      _selectedDoor = null;
+      _lastError = e;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   /// A student's new email sign-in, with a verification link. Nothing is
   /// linked to a student number yet: the student steps follow. A failed
   /// verification email is not fatal; the verify screen can send it again.

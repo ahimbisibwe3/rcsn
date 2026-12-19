@@ -17,30 +17,32 @@ extension _SignInButtons on _StudentSignInViewState {
               )
             : const Text('Sign in'),
       ),
-      GoogleSignInButton(
-        onPressed: isBusy
-            ? null
-            : () => _run(
-                (auth) => auth.signInWithGoogle(door: LoginDoor.student),
-              ),
-      ),
-      const SizedBox(height: 8),
-      TextButton(
-        onPressed: isBusy
-            ? null
-            : () {
-                context.read<AuthProvider>().clearError();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const StudentActivateView(),
-                  ),
-                );
-              },
-        child: const Text(
-          'First time? Activate with your admission code',
-          textAlign: TextAlign.center,
+      if (!_guardian)
+        GoogleSignInButton(
+          onPressed: isBusy
+              ? null
+              : () => _run(
+                  (auth) => auth.signInWithGoogle(door: LoginDoor.student),
+                ),
         ),
-      ),
+      const SizedBox(height: 8),
+      if (!_guardian)
+        TextButton(
+          onPressed: isBusy
+              ? null
+              : () {
+                  context.read<AuthProvider>().clearError();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const StudentActivateView(),
+                    ),
+                  );
+                },
+          child: const Text(
+            'First time? Activate with your admission code',
+            textAlign: TextAlign.center,
+          ),
+        ),
       // May be the only page: popping gives a black screen.
       TextButton(
         onPressed: isBusy

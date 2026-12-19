@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../data/services/student_topics.dart';
 import '../data/services/account_lock.dart';
 import '../data/services/auth_service.dart';
@@ -59,16 +61,16 @@ class AuthProvider extends ChangeNotifier {
     StaffApplicationRepository? applicationRepository,
     Future<bool> Function()? registrationOpen,
     Future<bool> Function(String uid)? hasStudentLink,
-  })  : _accountLock = accountLock ?? AccountLock(),
-        _registrationOpen =
-            registrationOpen ?? (() => RegistrationRepository().fetchOpen()),
-        _hasStudentLink = hasStudentLink ??
-            ((uid) => StudentLinkRepository().hasLink(uid)),
-        _authService = authService ?? AuthService(),
-        _staffRepository = staffRepository ?? StaffRepository(),
-        _tutorRepository = tutorRepository ?? TutorRepository(),
-        _applicationRepository =
-            applicationRepository ?? StaffApplicationRepository() {
+  }) : _accountLock = accountLock ?? AccountLock(),
+       _registrationOpen =
+           registrationOpen ?? (() => RegistrationRepository().fetchOpen()),
+       _hasStudentLink =
+           hasStudentLink ?? ((uid) => StudentLinkRepository().hasLink(uid)),
+       _authService = authService ?? AuthService(),
+       _staffRepository = staffRepository ?? StaffRepository(),
+       _tutorRepository = tutorRepository ?? TutorRepository(),
+       _applicationRepository =
+           applicationRepository ?? StaffApplicationRepository() {
     _authService.authStateChanges.listen(_onAuthStateChanged);
   }
 
@@ -98,6 +100,11 @@ class AuthProvider extends ChangeNotifier {
   // door or with a student link: a student account, whose steps (link, PIN)
   // are StudentProvider's.
   bool _studentAccount = false;
+
+  // A parent or guardian's read-only session: the student it is for, from the
+  // Worker's custom-token claims. Null for everyone else.
+  String? _guardianOf;
+  String? _guardianOfId;
 
   // Live own record, so role changes apply at once.
   StreamSubscription<StaffAccount?>? _staffWatch;

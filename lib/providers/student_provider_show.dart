@@ -25,6 +25,10 @@ extension StudentProviderShow on StudentProvider {
     _preview = null;
     _currentStudent = null;
     _show(StudentStage.checking);
+    if (_guardianOfId != null) {
+      await _enterGuardian(run);
+      return;
+    }
     if (!_emailVerified) {
       _show(StudentStage.verifyEmail);
       return;

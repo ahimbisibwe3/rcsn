@@ -1,7 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show MissingPluginException, PlatformException;
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
+
 import '../../core/errors/app_failure.dart';
 import 'auth_links.dart';
 
@@ -14,8 +16,8 @@ class AuthService {
   final GoogleSignIn? _googleOverride;
 
   AuthService({FirebaseAuth? auth, GoogleSignIn? google})
-      : _auth = auth ?? FirebaseAuth.instance,
-        _googleOverride = google;
+    : _auth = auth ?? FirebaseAuth.instance,
+      _googleOverride = google;
 
   // Created on first use, so phones and tests that never use Google don't
   // touch the plugin.
@@ -61,12 +63,26 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       // Windows reports a refused password only as an internal error.
       if (defaultTargetPlatform == TargetPlatform.windows &&
-          const {'internal-error', 'unknown-error', 'unknown'}.contains(e.code)) {
+          const {
+            'internal-error',
+            'unknown-error',
+            'unknown',
+          }.contains(e.code)) {
         throw const AuthFailure(
           'Incorrect email or password. If both are right, check your '
           'internet connection.',
         );
       }
+      throw _mapFirebaseAuthException(e);
+    }
+  }
+
+  /// A parent or guardian's read-only session: the Worker's custom token.
+  Future<User> signInWithCustomToken(String token) async {
+    try {
+      final credential = await _auth.signInWithCustomToken(token);
+      return credential.user!;
+    } on FirebaseAuthException catch (e) {
       throw _mapFirebaseAuthException(e);
     }
   }

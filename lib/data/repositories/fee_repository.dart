@@ -26,6 +26,15 @@ class FeeRepository {
   CollectionReference<Map<String, dynamic>> get _fees =>
       _firestore.collection('student_fees');
 
+  /// All semesters of one student (by payment code), oldest first.
+  Stream<List<StudentFee>> watchForNumber(String paymentNumber) => _fees
+      .where('paymentNumber', isEqualTo: paymentNumber)
+      .snapshots()
+      .map((snap) => snap.docs.map(StudentFee.fromFirestore).toList()
+        ..sort((a, b) => a.year != b.year
+            ? a.year.compareTo(b.year)
+            : a.semester.compareTo(b.semester)));
+
   Stream<List<StudentFee>> watchAll() => _fees.snapshots().map(
         (snap) => snap.docs.map(StudentFee.fromFirestore).toList()
           ..sort((a, b) {

@@ -33,7 +33,7 @@ extension _StudentFeesScreenStateShow on _StudentFeesScreenState {
           builder: (_) => CircularScreen(
             view,
             fetchFile: _circulars.fileForStudent(),
-            code: _fees?.firstOrNull?.paymentNumber ?? '',
+            code: _fees?.firstOrNull?.fee.paymentNumber ?? '',
           ),
         ),
       );

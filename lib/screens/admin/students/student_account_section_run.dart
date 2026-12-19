@@ -19,31 +19,6 @@ extension StudentAccountSectionRun on StudentAccountSection {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _unlink(BuildContext context) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Unlink this account?'),
-        content: const Text(
-          'The student signs in again and claims the number. Their PIN is '
-          'removed.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Unlink'),
-          ),
-        ],
-      ),
-    );
-    if (sure != true || !context.mounted) return;
-    await _run(context, 'Account unlinked.', (api) => api.unlink(studentNumber));
-  }
-
   Future<void> _move(BuildContext context) async {
     final controller = TextEditingController();
     final number = await showDialog<String>(

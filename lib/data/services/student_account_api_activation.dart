@@ -81,4 +81,32 @@ extension StudentAccountActivationCalls on StudentAccountApi {
   Future<void> setUsername(String username) async {
     await _send('POST', '/student/username', body: {'username': username});
   }
+
+  /// Registrar, Principal or Deputy: a one-time activation code for the
+  /// admission form (24 hours, works once). [reset] first cuts off the
+  /// student's current account (lost device, forgotten password, unauthorised
+  /// access). Without it, a student who already has an account gets a 409.
+  Future<({String code, DateTime expiresAt})> issueActivationCode(
+    String studentNumber, {
+    bool reset = false,
+  }) async {
+    final data = await _send(
+      'POST',
+      '/student/activation/issue',
+      body: {'studentNumber': studentNumber, 'reset': reset},
+    );
+    return (
+      code: data['code'] as String,
+      expiresAt: DateTime.parse(data['expiresAt'] as String),
+    );
+  }
+
+  /// Registrar, Principal or Deputy: cuts the account off and issues no code.
+  Future<void> blockAccount(String studentNumber) async {
+    await _send(
+      'POST',
+      '/student/activation/block',
+      body: {'studentNumber': studentNumber},
+    );
+  }
 }

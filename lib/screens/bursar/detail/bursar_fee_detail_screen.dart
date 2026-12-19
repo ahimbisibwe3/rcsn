@@ -8,6 +8,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/fee_export.dart';
+import '../../../core/utils/fee_totals.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/save_file.dart';
 import '../../../core/utils/student_number.dart';
@@ -30,6 +31,7 @@ part 'bursar_fee_detail_screen_row.dart';
 part 'bursar_fee_detail_screen_info.dart';
 part 'bursar_fee_detail_screen_buttons.dart';
 part 'bursar_fee_detail_screen_tuition.dart';
+part 'bursar_fee_detail_screen_semesters.dart';
 
 /// One semester's fees and payments.
 class BursarFeeDetailScreen extends StatefulWidget {
@@ -49,19 +51,32 @@ class BursarFeeDetailScreen extends StatefulWidget {
 
 class _BursarFeeDetailScreenState extends State<BursarFeeDetailScreen> {
   final _repository = FeeRepository();
-  late final _fee = _repository.watch(widget.feeId).asBroadcastStream();
-  late final _payments = _repository.watchPayments(widget.feeId);
-  late final _tuitionChanges =
-      _repository.watchTuitionChanges(widget.feeId);
+  /// The semester on show; the others are one tap away.
+  late String _feeId = widget.feeId;
+  late Stream<StudentFee?> _fee = _repository.watch(_feeId).asBroadcastStream();
+  late Stream<List<FeePayment>> _payments = _repository.watchPayments(_feeId);
+  late Stream<List<TuitionChange>> _tuitionChanges =
+      _repository.watchTuitionChanges(_feeId);
+  late final Stream<List<StudentFee>> _semesters = _repository
+      .watchForNumber(widget.feeId.substring(0, widget.feeId.indexOf('_')))
+      .asBroadcastStream();
+
+  void _select(String id) => setState(() {
+        _feeId = id;
+        _fee = _repository.watch(id).asBroadcastStream();
+        _payments = _repository.watchPayments(id);
+        _tuitionChanges = _repository.watchTuitionChanges(id);
+      });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fee record'),
+        title: const Text('Student fees'),
         actions: [
           // The Bursar side sees a student's personal info (view only).
           _personalInfoButton(),
+          if (!widget.readOnly) _menu(),
         ],
       ),
       body: StreamBuilder<StudentFee?>(
@@ -87,9 +102,10 @@ class _BursarFeeDetailScreenState extends State<BursarFeeDetailScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               ..._identity(context, fee),
+              _semesterPicker(),
               const SizedBox(height: 16),
               ..._amounts(fee),
-              if (!widget.readOnly) ..._editButtons(context, fee),
+              if (!widget.readOnly) _recordButton(),
               const Divider(height: 32),
               Text('Payments', style: Theme.of(context).textTheme.titleMedium),
               _history(),

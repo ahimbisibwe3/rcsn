@@ -33,6 +33,8 @@ extension PendingActionExecutorTutorFee on PendingActionExecutor {
           year: number('year'),
           semester: number('semester'),
           tuition: number('tuition'),
+          broughtForward:
+              p['broughtForward'] == null ? 0 : number('broughtForward'),
         );
       case PendingType.feeTuition:
         return FeeRepository().setTuition(
@@ -47,8 +49,12 @@ extension PendingActionExecutorTutorFee on PendingActionExecutor {
             amount: number('amount'),
             method: PaymentMethod.values.byName(text('method')),
             reference: text('reference'),
+            paidAt: p['paidAt'] == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(number('paidAt')),
           ),
           paymentId: actionId,
+          preparedBy: p['preparedBy'] as String?,
         );
       case PendingType.feeGuardians:
         return FeeRepository().setGuardians(

@@ -25,6 +25,10 @@ class StudentFee {
   final int year;
   final int semester;
   final int tuition;
+
+  /// An opening balance from before the app, entered once when the first
+  /// record is opened. Part of what the student owes this semester.
+  final int broughtForward;
   final int paid;
 
   const StudentFee({
@@ -36,6 +40,7 @@ class StudentFee {
     required this.year,
     required this.semester,
     required this.tuition,
+    this.broughtForward = 0,
     required this.paid,
   });
 
@@ -54,7 +59,10 @@ class StudentFee {
           : 'Enter the payment code (4 to 10 letters or digits)';
 
   /// Negative when the student has paid more than the tuition.
-  int get balance => tuition - paid;
+  int get balance => demand - paid;
+
+  /// Tuition plus any opening balance: what the student has to pay.
+  int get demand => tuition + broughtForward;
 
   FeeStatus get status {
     if (balance <= 0) return FeeStatus.cleared;
@@ -71,6 +79,7 @@ class StudentFee {
       year: data['year'] as int,
       semester: data['semester'] as int,
       tuition: data['tuition'] as int,
+      broughtForward: (data['broughtForward'] as num?)?.toInt() ?? 0,
       paid: data['paid'] as int,
     );
   }

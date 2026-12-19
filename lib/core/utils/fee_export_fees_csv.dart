@@ -9,7 +9,7 @@ Uint8List feesCsv(List<StudentFee> fees) {
   }
 
   final lines = [
-    'Name,Payment code,Student number,Programme,Year,Semester,Tuition,Paid,Balance,Status',
+    'Name,Payment code,Student number,Programme,Year,Semester,Tuition,Brought forward,Paid,Balance,Status',
     for (final f in fees)
       [
         text(f.name),
@@ -19,6 +19,7 @@ Uint8List feesCsv(List<StudentFee> fees) {
         f.year,
         f.semester,
         f.tuition,
+        f.broughtForward,
         f.paid,
         f.balance,
         text(f.status.label),

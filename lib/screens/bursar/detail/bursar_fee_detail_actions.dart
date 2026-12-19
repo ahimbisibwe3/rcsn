@@ -7,7 +7,7 @@ extension _BursarFeeDetailActions on _BursarFeeDetailScreenState {
       barrierDismissible: false,
       builder: (_) => PaymentDialog(
         repository: _repository,
-        feeId: widget.feeId,
+        feeId: _feeId,
       ),
     );
   }
@@ -26,7 +26,7 @@ extension _BursarFeeDetailActions on _BursarFeeDetailScreenState {
     void say(String text) =>
         messenger.showSnackBar(SnackBar(content: Text(text)));
     try {
-      final feeId = widget.feeId;
+      final feeId = _feeId;
       final paymentNumber = feeId.substring(0, feeId.indexOf('_'));
       final records = await _repository.recordsFor(paymentNumber);
       if (!mounted) return;

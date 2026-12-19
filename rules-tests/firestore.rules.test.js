@@ -754,7 +754,7 @@ describe('student fees', () => {
     const db = as('bursar1');
     const batch = writeBatch(db);
     batch.set(doc(db, `${feePath}/payments/${pid}`), {
-      amount, method, reference: 'R1', recordedBy: 'bursar1', createdAt: serverTimestamp(),
+      amount, method, reference: 'R1', paidAt: serverTimestamp(), recordedBy: 'bursar1', createdAt: serverTimestamp(),
     });
     batch.update(doc(db, feePath), { paid, lastPaymentId: pid, ...stamp('bursar1') });
     return batch.commit();
@@ -762,6 +762,42 @@ describe('student fees', () => {
 
   it('the bursar can open a record', async () => {
     await assertSucceeds(open());
+  });
+  it('an opening balance can be set once, when the record is opened', async () => {
+    await assertSucceeds(open({ broughtForward: 250 }));
+  });
+  it('rejects a zero or negative opening balance', async () => {
+    await assertFails(open({ broughtForward: 0 }));
+    await assertFails(open({ broughtForward: -5 }));
+  });
+  it('an opening balance cannot be changed afterwards', async () => {
+    await assertSucceeds(open({ broughtForward: 250 }));
+    await assertFails(updateDoc(doc(as('bursar1'), feePath),
+      { broughtForward: 1, ...stamp('bursar1') }));
+  });
+  it('a payment needs a date that is not far in the future', async () => {
+    await assertSucceeds(open());
+    const db = as('bursar1');
+    const at = (when, pid) => {
+      const batch = writeBatch(db);
+      batch.set(doc(db, `${feePath}/payments/${pid}`), {
+        amount: 100, method: 'bank', reference: 'R9', paidAt: when,
+        recordedBy: 'bursar1', createdAt: serverTimestamp(),
+      });
+      batch.update(doc(db, feePath), { paid: 100, lastPaymentId: pid, ...stamp('bursar1') });
+      return batch.commit();
+    };
+    await assertFails(at(new Date(Date.now() + 5 * 86400000), 'p5'));
+    await assertSucceeds(at(new Date(Date.now() - 2 * 86400000), 'p6'));
+  });
+  it('a receipt number is marked once and never changed', async () => {
+    const db = as('bursar1');
+    const ref = doc(db, 'fee_receipt_refs/R1');
+    const body = { feeId: 'x', paymentId: 'p1', recordedBy: 'bursar1', createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(ref, body));
+    await assertFails(setDoc(ref, body));
+    await assertFails(deleteDoc(ref));
+    await assertFails(getDoc(doc(as('registrar1'), 'fee_receipt_refs/R1')));
   });
   it('rejects a wrong id, money already paid, or extra fields', async () => {
     await assertFails(open({ paymentNumber: 'OTHER1' }));

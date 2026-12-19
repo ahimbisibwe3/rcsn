@@ -17,6 +17,7 @@ extension _PaymentDialogStateIsCorrection on _PaymentDialogState {
           amount: parseUgx(_amount.text, allowNegative: _isCorrection)!,
           method: _method,
           reference: _reference.text,
+          paidAt: _paidAt,
         ),
       );
       if (mounted) Navigator.of(context).pop();

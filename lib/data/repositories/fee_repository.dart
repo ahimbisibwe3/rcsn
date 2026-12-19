@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/student_entry.dart';
 import '../models/student_fee.dart';
+import '../models/carried_balance.dart';
 import '../../core/constants/academic_structure.dart';
 import '../../core/errors/app_failure.dart';
 import '../models/pending_action.dart';
@@ -11,6 +12,7 @@ import '../services/connectivity_guard.dart';
 
 part 'fee_numbers_guardians.dart';
 part 'fee_class_tuition.dart';
+part 'fee_opening_balance.dart';
 part 'fee_records_write.dart';
 part 'fee_records_write_set_tuition.dart';
 part 'fee_status_sync.dart';
@@ -27,6 +29,15 @@ class FeeRepository {
 
   CollectionReference<Map<String, dynamic>> get _fees =>
       _firestore.collection('student_fees');
+
+  /// All semesters of one student (by payment code), oldest first.
+  Stream<List<StudentFee>> watchForNumber(String paymentNumber) => _fees
+      .where('paymentNumber', isEqualTo: paymentNumber)
+      .snapshots()
+      .map((snap) => snap.docs.map(StudentFee.fromFirestore).toList()
+        ..sort((a, b) => a.year != b.year
+            ? a.year.compareTo(b.year)
+            : a.semester.compareTo(b.semester)));
 
   Stream<List<StudentFee>> watchAll() => _fees.snapshots().map(
         (snap) => snap.docs.map(StudentFee.fromFirestore).toList()

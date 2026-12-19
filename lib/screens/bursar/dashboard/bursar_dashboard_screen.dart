@@ -44,7 +44,7 @@ class _BursarDashboardScreenState extends State<BursarDashboardScreen> {
       floatingActionButton: widget.readOnly ? null : FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.bursarAdd),
         icon: const Icon(Icons.note_add),
-        label: const Text('Add fee record'),
+        label: const Text('Open student record'),
       ),
       body: StreamBuilder<List<StudentFee>>(
         stream: _records,
@@ -63,7 +63,7 @@ class _BursarDashboardScreenState extends State<BursarDashboardScreen> {
               title: 'No fee records yet',
               message: widget.readOnly
                   ? 'The Bursar has not added any.'
-                  : 'Tap "Add fee record" to open the first one.',
+                  : 'Tap "Open student record" to open the first one.',
             );
           }
           return _feeList(context, all);

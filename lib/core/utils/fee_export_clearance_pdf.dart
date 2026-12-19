@@ -36,6 +36,9 @@ Uint8List clearancePdf(
   line('Programme: ${_programme(fee).replaceAll('–', '-')}');
   line('Year ${fee.year}, Semester ${fee.semester}', gap: 34);
   line('Tuition: ${formatUgx(fee.tuition)}');
+  if (fee.broughtForward > 0) {
+    line('Brought forward: ${formatUgx(fee.broughtForward)}');
+  }
   line('Paid: ${formatUgx(fee.paid)}');
   if (fee.balance < 0) line('Credit: ${formatUgx(-fee.balance)}');
   y -= 12;

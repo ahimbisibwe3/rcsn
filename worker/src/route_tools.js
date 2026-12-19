@@ -2,6 +2,7 @@
 
 import { verifyIdToken, verifyIdTokenClaims } from './token.js';
 import { sendPush } from './fcm.js';
+import { createUser, deleteUser } from './auth_admin.js';
 import {
   createDocument,
   deleteDocument,
@@ -21,6 +22,8 @@ export const studentTools = {
   deleteDocument,
   increment: incrementCounter,
   setPinClaim,
+  createUser,
+  deleteUser,
 };
 
 export const notificationTools = {

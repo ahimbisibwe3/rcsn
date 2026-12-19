@@ -23,6 +23,9 @@ import {
   waitingRequests,
 } from './student_claim_requests.js';
 import { studentTools } from './route_tools.js';
+import { activate } from './activation_activate.js';
+import { blockAccount, issueActivation } from './activation.js';
+import { resolveLogin, setUsername } from './student_login.js';
 
 export function studentRoute(request, env, pathname) {
   const only = (method) => {
@@ -31,6 +34,26 @@ export function studentRoute(request, env, pathname) {
   if (pathname === '/student/status') {
     only('GET');
     return studentStatus(request, env, studentTools);
+  }
+  if (pathname === '/student/activate') {
+    only('POST');
+    return activate(request, env, studentTools);
+  }
+  if (pathname === '/student/login/resolve') {
+    only('POST');
+    return resolveLogin(request, env, studentTools);
+  }
+  if (pathname === '/student/username') {
+    only('POST');
+    return setUsername(request, env, studentTools);
+  }
+  if (pathname === '/student/activation/issue') {
+    only('POST');
+    return issueActivation(request, env, studentTools);
+  }
+  if (pathname === '/student/activation/block') {
+    only('POST');
+    return blockAccount(request, env, studentTools);
   }
   if (pathname === '/student/claim') {
     only('POST');

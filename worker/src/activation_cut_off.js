@@ -3,8 +3,10 @@
 // unused code is voided. Used by reset and block.
 
 import { deleteUser } from './auth_admin.js';
+import { dropLink } from './form_link.js';
 
 export async function cutOff(env, tools, key, admin) {
+  await dropLink(env, tools, key); // a link sent earlier stops working
   const owner = await tools.read(env, `student_link_owners/${key}`);
   if (!owner?.uid) return;
   const link = await tools.read(env, `student_links/${owner.uid}`);

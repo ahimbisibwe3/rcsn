@@ -10,6 +10,7 @@ import { HttpError } from './common.js';
 import { jsonBody } from './device_common.js';
 import { createUser, deleteUser } from './auth_admin.js';
 import { checkActivation } from './activation_check.js';
+import { dropLink } from './form_link.js';
 import { json } from './student_account.js';
 
 export const MIN_PASSWORD = 8;
@@ -44,5 +45,6 @@ export async function activate(request, env, tools) {
     ...record, used: true, usedAt: new Date(),
   });
   await tools.deleteDocument(env, `claim_attempts/act_${key}`);
+  await dropLink(env, tools, key); // the code is used: the link has nothing left to show
   return json({ activated: true, email });
 }

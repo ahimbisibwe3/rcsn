@@ -1,11 +1,16 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../data/services/student_account_api.dart';
 
 part 'student_account_section_run.dart';
 part 'student_account_section_login.dart';
+part 'student_account_section_code_dialog.dart';
 
 /// The Registrar's and Principal level's controls for a student's sign-in:
 /// issue the one-time activation code for the admission form, reset the

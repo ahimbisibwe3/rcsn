@@ -8,6 +8,7 @@ import { HttpError } from './common.js';
 import { jsonBody } from './device_common.js';
 import { json, signedIn } from './student_account.js';
 import { checkActivation } from './activation_check.js';
+import { dropLink } from './form_link.js';
 
 export async function linkAccount(request, env, tools) {
   const { sub } = await signedIn(request, env, tools);
@@ -28,5 +29,6 @@ export async function linkAccount(request, env, tools) {
     ...record, used: true, usedAt: new Date(),
   });
   await tools.deleteDocument(env, `claim_attempts/act_${key}`);
+  await dropLink(env, tools, key); // the code is used: the link has nothing left to show
   return json({ linked: true });
 }

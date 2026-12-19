@@ -7,7 +7,7 @@ extension StudentAccountSectionLogin on StudentAccountSection {
     final messenger = ScaffoldMessenger.of(context);
     final api = StudentAccountApi();
     try {
-      ({String code, DateTime expiresAt}) issued;
+      ActivationIssued issued;
       try {
         issued = await api.issueActivationCode(studentNumber);
       } on StudentAccountFailure catch (e) {
@@ -77,57 +77,14 @@ extension StudentAccountSectionLogin on StudentAccountSection {
     );
   }
 
-  /// The code is shown once, for the admission form.
-  Future<void> _showCode(
-    BuildContext context,
-    ({String code, DateTime expiresAt}) issued,
-  ) {
-    final code = issued.code;
-    final grouped = '${code.substring(0, 4)}-${code.substring(4)}';
-    final until = issued.expiresAt.toLocal();
-    final time = TimeOfDay.fromDateTime(until).format(context);
+  /// The code is shown once, with the ways to send the admission-form link.
+  Future<void> _showCode(BuildContext context, ActivationIssued issued) {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => PopScope(
         canPop: false,
-        child: AlertDialog(
-          title: const Text('Activation code'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Admission number: $studentNumber'),
-              const SizedBox(height: 12),
-              Center(
-                child: SelectableText(
-                  grouped,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 3,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Shown once. It works once and expires on '
-                '${until.day}/${until.month}/${until.year} at $time. Put it on '
-                'the student\u2019s admission form.',
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Clipboard.setData(ClipboardData(text: code)),
-              child: const Text('Copy'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
+        child: _ActivationCodeDialog(studentNumber, issued),
       ),
     );
   }

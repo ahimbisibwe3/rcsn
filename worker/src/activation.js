@@ -16,6 +16,7 @@ import { jsonBody } from './device_common.js';
 import { cleanNumber, findStudent, hmac, json, studentKey } from './student_account.js';
 import { requireLinkAdmin } from './student_pin.js';
 import { cutOff } from './activation_cut_off.js';
+import { createFormLink } from './form_link.js';
 
 export const CODE_MS = 24 * 60 * 60 * 1000;
 
@@ -53,7 +54,17 @@ export async function issueActivation(request, env, tools) {
     expiresAt, used: false, issuedBy: admin, issuedAt: new Date(),
   });
   console.log(`activation code issued for ${key} by ${admin}`);
-  return json({ code, expiresAt: expiresAt.toISOString() });
+
+  // The link the Registrar sends: the form with this code, opened once.
+  const contact = (await tools.read(env, `student_contacts/${key}`)) ?? {};
+  const link = await createFormLink(env, tools, {
+    key, expiresAt, origin: new URL(request.url).origin,
+    details: {
+      name: student.name, studentNumber: student.studentNumber, code,
+      email: contact.email ?? '', phone: contact.phone ?? '',
+    },
+  });
+  return json({ code, expiresAt: expiresAt.toISOString(), link, phone: contact.phone ?? '' });
 }
 
 export async function blockAccount(request, env, tools) {

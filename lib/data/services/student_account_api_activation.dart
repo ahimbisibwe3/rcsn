@@ -1,5 +1,14 @@
 part of 'student_account_api.dart';
 
+/// What issuing a code gives the Registrar: the code (shown once), when it
+/// expires, the single-use link to send and the student's phone on file.
+typedef ActivationIssued = ({
+  String code,
+  DateTime expiresAt,
+  String link,
+  String phone,
+});
+
 /// The calls of the activation-code sign-in. The first three need no
 /// sign-in (the student has none yet); the rest use the signed-in account.
 extension StudentAccountActivationCalls on StudentAccountApi {
@@ -86,7 +95,7 @@ extension StudentAccountActivationCalls on StudentAccountApi {
   /// admission form (24 hours, works once). [reset] first cuts off the
   /// student's current account (lost device, forgotten password, unauthorised
   /// access). Without it, a student who already has an account gets a 409.
-  Future<({String code, DateTime expiresAt})> issueActivationCode(
+  Future<ActivationIssued> issueActivationCode(
     String studentNumber, {
     bool reset = false,
   }) async {
@@ -98,6 +107,8 @@ extension StudentAccountActivationCalls on StudentAccountApi {
     return (
       code: data['code'] as String,
       expiresAt: DateTime.parse(data['expiresAt'] as String),
+      link: data['link'] as String,
+      phone: (data['phone'] as String?) ?? '',
     );
   }
 

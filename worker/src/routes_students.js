@@ -19,6 +19,8 @@ import { activate } from './activation_activate.js';
 import { blockAccount, issueActivation } from './activation.js';
 import { resolveLogin, setUsername } from './student_login.js';
 import { linkAccount } from './activation_link.js';
+import { redeemForm } from './form_link.js';
+import { formPage } from './form_page.js';
 import { guardianSession } from './guardian_session.js';
 
 export function studentRoute(request, env, pathname) {
@@ -32,6 +34,14 @@ export function studentRoute(request, env, pathname) {
   if (pathname === '/student/activate') {
     only('POST');
     return activate(request, env, studentTools);
+  }
+  if (pathname === '/f') {
+    only('GET');
+    return formPage(env);
+  }
+  if (pathname === '/form/redeem') {
+    only('POST');
+    return redeemForm(request, env, studentTools);
   }
   if (pathname === '/student/link') {
     only('POST');

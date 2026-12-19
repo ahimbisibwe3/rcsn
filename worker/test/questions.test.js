@@ -75,12 +75,10 @@ describe('student questions', () => {
     assert.doesNotMatch(w.pushed[0].notice.body, /Mary|Why/);
   });
 
-  it('refuses no PIN session, no link, a bad file and bad text', async () => {
+  it('refuses no link, a bad file and bad text', async () => {
     const w = world();
     for (const itemId of ['old', 'f2', 'none', 'a/b']) await fails(ask(w, { itemId, text: 'x' }), 404);
     for (const text of ['', '  ', 'x'.repeat(501)]) await fails(ask(w, { itemId: 'f1', text }), 400);
-    w.state.claims.pinUntil = 0;
-    await fails(ask(w), 403);
     w.state.claims = { sub: 'nobody', pinUntil: later() };
     await fails(ask(w), 403);
     assert.equal(w.questions().length, 0);

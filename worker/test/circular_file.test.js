@@ -1,7 +1,7 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parent, published, reset, startWorker, issuedBuilt, ISSUED, bearer,
+  mine, studentAuth, published, reset, startWorker, issuedBuilt, ISSUED, bearer,
 } from './_circular_worker_helpers.js';
 
 let mf;
@@ -56,7 +56,7 @@ describe('circular files: staff', () => {
 
 describe('circular files: the student', () => {
   const ask = async (body) => fetch(new URL('/circular/file', await mf.ready), {
-    method: 'POST', body: JSON.stringify(body),
+    method: 'POST', headers: studentAuth(), body: JSON.stringify(body),
   });
   const given = (file = FILE) => ({ [ISSUED]: { ...rest, kind: 'file', file }, ...DOCS });
 
@@ -66,23 +66,24 @@ describe('circular files: the student', () => {
   });
 
   it('gives the student his own file, to download or to print inline', async () => {
-    const down = await ask(parent());
+    const down = await ask(mine());
     assert.equal(down.status, 200);
     assert.equal(await down.text(), 'hello world');
     assert.match(down.headers.get('content-disposition'), /^attachment/);
-    const inline = await ask({ ...parent(), inline: true });
+    const inline = await ask({ ...mine(), inline: true });
     assert.match(inline.headers.get('content-disposition'), /^inline/);
   });
 
-  it('refuses a wrong guardian and gives nothing for a built circular', async () => {
-    assert.equal((await ask(parent(undefined, 'No One'))).status, 403);
+  it('refuses no sign-in and gives nothing for a built circular', async () => {
+    const anon = await fetch(new URL('/circular/file', await mf.ready), { method: 'POST', body: '{}' });
+    assert.equal(anon.status, 401);
     reset({ [ISSUED]: issuedBuilt(), ...DOCS }, [['2027-01', published()]]);
-    assert.equal((await ask(parent())).status, 404);
+    assert.equal((await ask(mine())).status, 404);
   });
 
   it('never serves a file the student was not given', async () => {
     reset(given({ ...FILE, key: 'circulars/2027-01/OTHER123/circular.pdf' }), [['2027-01', published()]]);
-    assert.equal((await ask(parent())).status, 404);
+    assert.equal((await ask(mine())).status, 404);
   });
 
   it('allows only POST', async () => {

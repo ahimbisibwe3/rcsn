@@ -27,6 +27,12 @@ const pinned = (uid, claims = {}) => ({
   Authorization: `Bearer ${token(uid, { pinUntil: NOW() + 3600, ...claims })}`,
 });
 
+// A guardian session for one of the students above (custom-token claims).
+const guardianHeaders = (uid) => {
+  const n = uid.replace('s', '00');
+  return { Authorization: `Bearer ${token(`g_${key(n)}`, { guardianOf: key(n), guardianOfId: `id${uid.slice(1)}` })}` };
+};
+
 const value = (v) => typeof v === 'number' ? { integerValue: String(v) }
   : typeof v === 'boolean' ? { booleanValue: v }
   : Array.isArray(v) ? { arrayValue: { values: v.map(value) } }
@@ -150,6 +156,8 @@ beforeEach(async () => {
     'student_links/s5': link('id5', '005'),
     'student_links/s6': link('id6', '006'),
     'student_links/ghost': link('nope', '099'),
+    [`student_link_owners/${key('001')}`]: { uid: 's1' },
+    [`student_link_owners/${key('002')}`]: { uid: 's2' },
     [`uhpab_results/${key('001')}`]: {
       units: { u1: { subjectName: 'CN 111 Anatomy', year: 1, semester: 1, mark: 61 } },
       publishedUnits: ['u1'],
@@ -191,6 +199,7 @@ export {
   NOW,
   token,
   pinned,
+  guardianHeaders,
   value,
   encodeFields,
   doc,

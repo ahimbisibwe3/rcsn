@@ -31,17 +31,16 @@ describe('student Bearer: subject files', () => {
       assert.equal(await status(FILE, { headers: pinned(uid) }), 200, uid);
     }
   });
-  it('refuses a missing, expired or malformed PIN session', async () => {
+  it('needs no PIN: a signed-in linked student reads with any claim value', async () => {
     const plain = { Authorization: `Bearer ${token('s1')}` };
-    assert.equal(await status(FILE, { headers: plain }), 403);
-    assert.equal(await status(FILE, { headers: pinned('s1', { pinUntil: NOW() - 5 }) }), 403);
-    assert.equal(await status(FILE, { headers: pinned('s1', { pinUntil: 'soon' }) }), 403);
-    assert.equal(await status(FILE, { headers: pinned('s1', { pinUntil: 0 }) }), 403);
+    assert.equal(await status(FILE, { headers: plain }), 200);
+    assert.equal(await status(FILE, { headers: pinned('s1', { pinUntil: 0 }) }), 200);
+    assert.equal(await status(FILE, { headers: pinned('s1', { pinUntil: 'soon' }) }), 200);
     assert.deepEqual(userTokenReads, []);
   });
-  it('tells the app to ask for the PIN', async () => {
-    const res = await send(FILE, { headers: { Authorization: `Bearer ${token('s1')}` } });
-    assert.equal((await res.json()).error, 'Enter your PIN to continue.');
+  it('still refuses no token and an account with no link', async () => {
+    assert.equal(await status(FILE, {}), 401);
+    assert.equal(await status(FILE, { headers: pinned('nobody') }), 403);
   });
   it('refuses an unverified email', async () => {
     assert.equal(await status(FILE, { headers: pinned('s1', { email_verified: false }) }), 403);
@@ -97,8 +96,7 @@ describe('student Bearer: UHPAB results', () => {
     const res = await results(pinned('s1'), { studentNumber: num('002') });
     assert.deepEqual((await res.json()).units.map((u) => u.mark), [61]);
   });
-  it('refuses with no PIN session, no link or a student who is not active', async () => {
-    assert.equal((await results({ Authorization: `Bearer ${token('s1')}` })).status, 403);
+  it('refuses no link or a student who is not active', async () => {
     assert.equal((await results(pinned('stranger'))).status, 403);
     for (const uid of ['s3', 's4', 's5', 's6']) {
       assert.equal((await results(pinned(uid))).status, 403, uid);

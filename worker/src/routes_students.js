@@ -26,6 +26,7 @@ import { studentTools } from './route_tools.js';
 import { activate } from './activation_activate.js';
 import { blockAccount, issueActivation } from './activation.js';
 import { resolveLogin, setUsername } from './student_login.js';
+import { guardianSession } from './guardian_session.js';
 
 export function studentRoute(request, env, pathname) {
   const only = (method) => {
@@ -38,6 +39,10 @@ export function studentRoute(request, env, pathname) {
   if (pathname === '/student/activate') {
     only('POST');
     return activate(request, env, studentTools);
+  }
+  if (pathname === '/student/guardian/session') {
+    only('POST');
+    return guardianSession(request, env, studentTools);
   }
   if (pathname === '/student/login/resolve') {
     only('POST');

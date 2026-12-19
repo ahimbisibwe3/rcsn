@@ -40,6 +40,11 @@ export const RECORD = {
   programType: 'certificateNursing', year: 1, semester: 1, tuition: 1000, paid: 400,
 };
 const BASE = {
+  // The signed-in student (uid `stu`) and the records behind the link.
+  'student_links/stu': {
+    studentId: 's1', studentNumber: 'JAN26/U028/MCK/001', studentKey: 'JAN26_U028_MCK_001',
+  },
+  'students/s1': { studentNumber: 'JAN26/U028/MCK/001', name: 'Mary Achieng', status: 'active' },
   'fee_guardians/PN12345': { names: ['John Okot'] },
   'student_bio/JAN26_U028_MCK_001': {
     dateOfBirth: '2006-03-14', district: 'Gulu', village: 'Pece',
@@ -87,7 +92,7 @@ async function outbound(request) {
         .map(([path, d]) => ({ document: doc(d, path) })));
     }
     const code = q.where.fieldFilter.value.stringValue;
-    return MfResponse.json(code === 'PN12345' ? [{ document: doc(RECORD, 'a/PN12345_Y1S1') }] : [{}]);
+    return MfResponse.json(code === 'PN12345' || code === RECORD.studentNumber ? [{ document: doc(RECORD, 'a/PN12345_Y1S1') }] : [{}]);
   }
   const found = store.docs[path.slice(1)];
   return found ? MfResponse.json(doc(found)) : new MfResponse('{}', { status: 404 });
@@ -111,9 +116,9 @@ export function startWorker() {
   });
 }
 
-export const GOOD = { dateOfBirth: '2006-03-14', address: 'Pece, Gulu' };
-export const parent = (answers = GOOD, guardian = 'okot  JOHN', code = 'pn12345') =>
-  ({ code, guardian, answers });
+// A signed-in student's request: no payment code and no guardian questions.
+export const mine = () => ({});
+export const studentAuth = () => ({ Authorization: `Bearer ${bearer('stu')}` });
 
 // A student's own issued circular, as the Bursar gives it: a frozen copy.
 export const issuedBuilt = (extra = {}) => ({

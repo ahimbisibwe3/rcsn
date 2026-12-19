@@ -2,7 +2,8 @@
 
 import { verifyIdToken, verifyIdTokenClaims } from './token.js';
 import { sendPush } from './fcm.js';
-import { createUser, deleteUser } from './auth_admin.js';
+import { createUser, deleteUser, verifyPassword } from './auth_admin.js';
+import { createCustomToken } from './custom_token.js';
 import {
   createDocument,
   deleteDocument,
@@ -24,6 +25,8 @@ export const studentTools = {
   setPinClaim,
   createUser,
   deleteUser,
+  verifyPassword,
+  customToken: createCustomToken,
 };
 
 export const notificationTools = {

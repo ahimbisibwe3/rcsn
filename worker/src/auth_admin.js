@@ -40,3 +40,23 @@ export async function disableUser(env, uid, disabled) {
 export async function setPassword(env, uid, password) {
   await call(env, '/accounts:update', { localId: uid, password });
 }
+
+// True when the email and password are right. Needs FIREBASE_API_KEY, the
+// app's public web API key (the same one that is in the app's config).
+export async function verifyPassword(env, email, password) {
+  if (!env.FIREBASE_API_KEY) {
+    console.error('FIREBASE_API_KEY is not set.');
+    throw new HttpError(503, 'This service is unavailable. Try again.');
+  }
+  const res = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_API_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: false }),
+    },
+  );
+  if (res.status === 400) return false;
+  if (!res.ok) throw new HttpError(503, 'This service is unavailable. Try again.');
+  return true;
+}

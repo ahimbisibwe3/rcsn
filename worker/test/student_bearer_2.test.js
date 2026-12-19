@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   token,
   pinned,
+  guardianHeaders,
   num,
   key,
   student,
@@ -27,9 +28,7 @@ describe('student Bearer: UHPAB files', () => {
     assert.equal(await file(`${key('001')}/d2/draft.pdf`, pinned('s1')), 404);
     assert.equal(await file(`${key('001')}/d1/other.pdf`, pinned('s1')), 404);
   });
-  it('refuses with no PIN session, writes, or a student who is not active', async () => {
-    assert.equal(await file(`${key('001')}/d1/slip.pdf`,
-      { Authorization: `Bearer ${token('s1')}` }), 403);
+  it('refuses writes, or a student who is not active', async () => {
     assert.equal(await file(`${key('001')}/d1/slip.pdf`, pinned('s1'), 'DELETE'), 403);
     assert.equal(await file(`${key('001')}/d1/slip.pdf`, pinned('s3')), 403);
   });
@@ -53,53 +52,42 @@ describe('student Bearer: fees', () => {
     assert.equal(body.records[0].studentNumber, num('001'));
     assert.deepEqual(userTokenReads, []);
   });
-  it('refuses a payment code that belongs to another student', async () => {
-    assert.equal((await ask(pinned('s1'), { code: 'PN1002' })).status, 403);
+  it('needs no payment code: the account is the proof', async () => {
+    const res = await ask(pinned('s1'), {});
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).records[0].paymentNumber, 'PN1001');
   });
-  it('ignores a typed student number', async () => {
-    assert.equal((await ask(pinned('s1'),
-      { code: 'PN1002', studentNumber: num('002') })).status, 403);
-    assert.equal((await ask(pinned('s1'),
-      { code: 'PN1001', studentNumber: num('002') })).status, 200);
+  it('ignores a typed payment code and a typed student number', async () => {
+    const res = await ask(pinned('s1'), { code: 'PN1002', studentNumber: num('002') });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.records[0].studentNumber, num('001'));
   });
   it('serves a student who has graduated and still owes fees', async () => {
-    assert.equal((await ask(pinned('s6'), { code: 'PN1006' })).status, 200);
+    assert.equal((await ask(pinned('s6'), {})).status, 200);
   });
-  it('refuses with no PIN session, no link or a forged token', async () => {
-    assert.equal((await ask({ Authorization: `Bearer ${token('s1')}` }, { code: 'PN1001' })).status, 403);
-    assert.equal((await ask(pinned('stranger'), { code: 'PN1001' })).status, 403);
-    assert.equal((await ask({ Authorization: 'Bearer junk' }, { code: 'PN1001' })).status, 401);
+  it('refuses no sign-in, no link or a forged token', async () => {
+    assert.equal((await ask({}, {})).status, 401);
+    assert.equal((await ask(pinned('stranger'), {})).status, 403);
+    assert.equal((await ask({ Authorization: 'Bearer junk' }, {})).status, 401);
   });
-  it('allows five lookups a day per student, matches and misses alike', async () => {
-    for (let i = 0; i < 3; i += 1) assert.equal((await ask(pinned('s1'), { code: 'PN1001' })).status, 200);
-    for (let i = 0; i < 2; i += 1) assert.equal((await ask(pinned('s1'), { code: 'PN1002' })).status, 403);
-    assert.equal((await ask(pinned('s1'), { code: 'PN1001' })).status, 429);
-    assert.equal((await ask(pinned('s1'), { code: 'PN1002' })).status, 429);
+  it('allows five lookups a day per student', async () => {
+    for (let i = 0; i < 5; i += 1) assert.equal((await ask(pinned('s1'), {})).status, 200);
+    assert.equal((await ask(pinned('s1'), {})).status, 429);
   });
   it('gives each student their own five', async () => {
-    for (let i = 0; i < 6; i += 1) await ask(pinned('s1'), { code: 'PN1001' });
-    assert.equal((await ask(pinned('s1'), { code: 'PN1001' })).status, 429);
-    assert.equal((await ask(pinned('s2'), { code: 'PN1002' })).status, 200);
+    for (let i = 0; i < 6; i += 1) await ask(pinned('s1'), {});
+    assert.equal((await ask(pinned('s1'), {})).status, 429);
+    assert.equal((await ask(pinned('s2'), {})).status, 200);
   });
-  it('shares the five with parents asking about the same student', async () => {
-    docs['fee_guardians/PN1001'] = { names: ['John Okot'] };
-    docs[`student_bio/${key('001')}`] = { dateOfBirth: '2006-03-14' };
-    const parent = () => ask({}, {
-      code: 'PN1001', guardian: 'John Okot',
-      answers: { dateOfBirth: '2006-03-14', studentName: 'Mary Achieng' },
-    });
-    for (let i = 0; i < 3; i += 1) assert.equal((await parent()).status, 200);
-    for (let i = 0; i < 2; i += 1) assert.equal((await ask(pinned('s1'), { code: 'PN1001' })).status, 200);
-    assert.equal((await ask(pinned('s1'), { code: 'PN1001' })).status, 429);
-    assert.equal((await parent()).status, 429);
+  it('lets a guardian session read the same fees, sharing the same five', async () => {
+    const g = guardianHeaders('s1');
+    for (let i = 0; i < 3; i += 1) assert.equal((await ask(g, {})).status, 200);
+    for (let i = 0; i < 2; i += 1) assert.equal((await ask(pinned('s1'), {})).status, 200);
+    assert.equal((await ask(g, {})).status, 429);
   });
-  it('keeps the parent check for people with no account', async () => {
-    docs['fee_guardians/PN1001'] = { names: ['John Okot'] };
-    docs[`student_bio/${key('001')}`] = { dateOfBirth: '2006-03-14' };
-    const res = await ask({}, {
-      code: 'PN1001', guardian: 'John Okot',
-      answers: { dateOfBirth: '2006-03-14', studentName: 'Mary Achieng' },
-    });
-    assert.equal(res.status, 200);
+  it('refuses a guardian whose student account was reset or blocked', async () => {
+    delete docs[`student_link_owners/${key('001')}`];
+    assert.equal((await ask(guardianHeaders('s1'), {})).status, 403);
   });
 });

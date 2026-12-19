@@ -129,7 +129,7 @@ List<SlipLine> everything(FeeView view, SchoolBio? bio, DateTime issued) => [
       ...statementLines(view, bio, issued),
       for (final p in inOrder(view.payments))
         if (p.method != PaymentMethod.correction) ...[
-          const SlipLine.pageBreak(),
+          const SlipLine.newPage(),
           ...receiptLines(view, p, bio, issued),
         ],
     ];

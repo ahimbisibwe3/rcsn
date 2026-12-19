@@ -11,7 +11,7 @@ class SlipLine {
 
   const SlipLine(this.text, {this.size = 11, this.bold = false, this.gap = 18})
       : pageBreak = false;
-  const SlipLine.pageBreak()
+  const SlipLine.newPage()
       : text = '',
         size = 0,
         bold = false,

@@ -1,7 +1,7 @@
     match /students/{studentId} {
-      // Staff, or the student's own linked account with a live PIN session.
+      // Staff, or the student's own linked account (a guardian too, read-only).
       // Only staff may list or search the collection. Holds no fee data.
-      allow get: if isStudentLookupStaff() || studentLinkedToId(studentId);
+      allow get: if isStudentLookupStaff() || viewsStudentId(studentId);
       allow list: if isStudentLookupStaff();
 
       // Admission is the Registrar's (or an assistant's while Auto-verify is

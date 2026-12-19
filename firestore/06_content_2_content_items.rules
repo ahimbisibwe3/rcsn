@@ -1,7 +1,7 @@
     match /content_items/{itemId} {
       // File metadata: staff, active tutors, and students with a live PIN
       // session. The file itself is behind the Worker.
-      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentView();
 
       // Registrar, or an active tutor assigned to the subject. This is the real
       // security check.

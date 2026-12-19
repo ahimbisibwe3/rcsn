@@ -213,6 +213,11 @@ const anon = () => env.unauthenticatedContext().firestore();
 const student = (uid, pinUntil = Math.floor(Date.now() / 1000) + 3600) =>
   env.authenticatedContext(uid, pinUntil === null ? {} : { pinUntil }).firestore();
 
+// A guardian session: the Worker's `guardianOf` (student key) and
+// `guardianOfId` (students record id) claims. Read-only by the rules.
+const guardian = (uid, key, id) =>
+  env.authenticatedContext(uid, { guardianOf: key, guardianOfId: id }).firestore();
+
 // ---------------------------------------------------------------------------
 // Terminate, archive and reinstate (staff and tutors), and a leaver's work
 // ---------------------------------------------------------------------------
@@ -259,6 +264,7 @@ module.exports = {
   as,
   anon,
   student,
+  guardian,
   seedTerminated,
   staffReinstate,
 };

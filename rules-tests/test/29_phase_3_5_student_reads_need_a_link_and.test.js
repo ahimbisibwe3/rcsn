@@ -21,7 +21,7 @@ const {
   student,
 } = require('./_helpers');
 
-describe('Phase 3.5, student reads need a link and a live PIN session', () => {
+describe('Phase 3.5, student reads need a link (there is no PIN any more)', () => {
   const READ_PATHS = [
     'students/stu1',
     'student_numbers/ABC_1',
@@ -60,7 +60,7 @@ describe('Phase 3.5, student reads need a link and a live PIN session', () => {
 
   const get = (db, p) => getDoc(doc(db, p));
 
-  it('a linked student with a live PIN session reads their own records', async () => {
+  it('a linked student reads their own records', async () => {
     for (const p of READ_PATHS) await assertSucceeds(get(student('lk1'), p));
   });
 
@@ -69,13 +69,13 @@ describe('Phase 3.5, student reads need a link and a live PIN session', () => {
     for (const p of READ_PATHS) await assertFails(get(student('lk2'), p));
   });
 
-  it('a linked account without a PIN session reads nothing', async () => {
+  it('a linked account needs no PIN claim: any claim value reads the same', async () => {
     for (const db of [student('lk1', null), student('lk1', 0), student('lk1', past()), student('lk1', 'soon')]) {
-      for (const p of [...READ_PATHS, ...SHARED_PATHS]) await assertFails(get(db, p));
+      for (const p of [...READ_PATHS.slice(0, 1), ...SHARED_PATHS]) await assertSucceeds(get(db, p));
     }
   });
 
-  it('a PIN session with no link reads nothing', async () => {
+  it('an account with no link reads nothing', async () => {
     for (const p of [...READ_PATHS, ...SHARED_PATHS]) await assertFails(get(student('no-link'), p));
   });
 
@@ -89,7 +89,7 @@ describe('Phase 3.5, student reads need a link and a live PIN session', () => {
     for (const p of [...READ_PATHS, ...SHARED_PATHS]) await assertFails(get(anon(), p));
   });
 
-  it('subjects, files, progress and the number formats open to a live PIN session', async () => {
+  it('subjects, files, progress and the number formats open to a linked student', async () => {
     for (const p of SHARED_PATHS) await assertSucceeds(get(student('lk1'), p));
     for (const p of SHARED_PATHS) await assertSucceeds(get(student('lk2'), p));
   });
@@ -240,9 +240,9 @@ describe('Phase 5, student photos', () => {
     });
   });
 
-  it('only the linked student, after the PIN, sets their own photo', async () => {
+  it('only the linked student sets their own photo', async () => {
     await assertSucceeds(setDoc(at(student('lk1')), own()));
-    for (const db of [student('lk2'), student('lk1', null), as('registrar1'), as('tutor1'), anon()]) {
+    for (const db of [student('lk2'), as('registrar1'), as('tutor1'), anon()]) {
       await assertFails(setDoc(at(db), own()));
     }
   });

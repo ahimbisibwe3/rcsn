@@ -43,7 +43,7 @@
 
       allow read: if isRegistrarDuty() || isPrincipalLevel()
         || (resource.data.removed == false
-            && (studentLinked(resource.data.studentKey) || answeringTutor()));
+            && (viewsStudentKey(resource.data.studentKey) || answeringTutor()));
       allow update: if answers() || takesDown();
       allow create, delete: if false;
     }

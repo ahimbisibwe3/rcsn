@@ -773,19 +773,18 @@ service cloud.firestore {
     }
 
 
-    // --- A signed-in student with a live PIN session ---
+    // --- A signed-in student, or a guardian looking in ---
     //
-    // A student signs in with Google or email. student_links/{uid} (written
-    // only by the Worker) ties that account to one student number. The Worker
-    // checks the PIN and then sets the `pinUntil` claim (seconds since 1970);
-    // the session is live while that moment is in the future, and sign-out
-    // clears it. A link without a live session reads nothing.
-
-    function pinSessionLive() {
-      return request.auth != null
-        && request.auth.token.get('pinUntil', 0) is number
-        && request.auth.token.get('pinUntil', 0) * 1000 > request.time.toMillis();
-    }
+    // A student signs in with a username, admission number, email or Google.
+    // student_links/{uid} (written only by the Worker, at activation) ties
+    // that account to one student number. There is no separate PIN: a Registrar
+    // reset or block deletes the link, so a link means a live account.
+    //
+    // A guardian signs in with the student's admission number, full names and
+    // password. The Worker gives that session two claims, `guardianOf` (the
+    // student key) and `guardianOfId` (the students record id). It can only
+    // READ what the student can read, never write, and it stops working the
+    // moment the student's account is reset or blocked (the owner record goes).
 
     /// The Worker records an account as staff or student at sign-up. Only a
     /// staff account may apply or register as a tutor.
@@ -799,13 +798,13 @@ service cloud.firestore {
       return /databases/$(database)/documents/student_links/$(request.auth.uid);
     }
 
-    /// Any linked account with a live PIN session.
+    /// Any linked student account (not a guardian).
     function hasStudentSession() {
-      return pinSessionLive() && exists(studentLinkPath());
+      return request.auth != null && exists(studentLinkPath());
     }
 
     /// The account tied to this student (key = StudentNumber.bioKey, the id of
-    /// student_numbers and of the per-student records), PIN session live.
+    /// student_numbers and of the per-student records). Use for WRITES.
     function studentLinked(studentKey) {
       return hasStudentSession()
         && get(studentLinkPath()).data.studentKey == studentKey;
@@ -816,6 +815,35 @@ service cloud.firestore {
       return hasStudentSession()
         && get(studentLinkPath()).data.studentId == studentId;
     }
+
+    /// The student key a guardian session is for, or '' when this is not one.
+    function guardianKey() {
+      return request.auth != null && request.auth.token.get('guardianOf', '') is string
+        ? request.auth.token.get('guardianOf', '') : '';
+    }
+
+    /// A guardian session whose student still has a live account.
+    function guardianLive() {
+      return guardianKey() != ''
+        && exists(/databases/$(database)/documents/student_link_owners/$(guardianKey()));
+    }
+
+    /// Read-only: the student's own account, or that student's guardian.
+    function viewsStudentKey(studentKey) {
+      return studentLinked(studentKey)
+        || (guardianLive() && guardianKey() == studentKey);
+    }
+
+    function viewsStudentId(studentId) {
+      return studentLinkedToId(studentId)
+        || (guardianLive() && request.auth.token.get('guardianOfId', '') == studentId);
+    }
+
+    /// Read-only: any student account or any live guardian session.
+    function hasStudentView() {
+      return hasStudentSession() || guardianLive();
+    }
+
     // --- staff (ID = Auth uid) --- No Cloud Functions: these rules are the
     // security boundary. Only the Principal adds the Registrar and Bursar;
     // other staff apply and are approved. The Leading Director invites the
@@ -1460,9 +1488,9 @@ service cloud.firestore {
     // --- students ---
 
     match /students/{studentId} {
-      // Staff, or the student's own linked account with a live PIN session.
+      // Staff, or the student's own linked account (a guardian too, read-only).
       // Only staff may list or search the collection. Holds no fee data.
-      allow get: if isStudentLookupStaff() || studentLinkedToId(studentId);
+      allow get: if isStudentLookupStaff() || viewsStudentId(studentId);
       allow list: if isStudentLookupStaff();
 
       // Admission is the Registrar's (or an assistant's while Auto-verify is
@@ -1545,7 +1573,7 @@ service cloud.firestore {
     // that is taken cannot be created again, so a duplicate admission fails.
     // Read by staff and by the student whose account is tied to the number.
     match /student_numbers/{key} {
-      allow get: if isStudentLookupStaff() || studentLinked(key);
+      allow get: if isStudentLookupStaff() || viewsStudentKey(key);
       allow list: if isStudentLookupStaff();
 
       allow create: if isRegistrarWriter()
@@ -1587,8 +1615,8 @@ service cloud.firestore {
     // --- subjects ---
 
     match /subjects/{subjectId} {
-      // Staff, active tutors, and students with a live PIN session.
-      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
+      // Staff, active tutors, and students (a guardian too, read-only).
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentView();
 
       // Create: admin only (Section 2.1 — only Admin builds structure).
       allow create: if isRegistrarWriter()
@@ -1616,7 +1644,7 @@ service cloud.firestore {
     match /content_items/{itemId} {
       // File metadata: staff, active tutors, and students with a live PIN
       // session. The file itself is behind the Worker.
-      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentView();
 
       // Registrar, or an active tutor assigned to the subject. This is the real
       // security check.
@@ -1730,8 +1758,8 @@ service cloud.firestore {
 
     // ID derives from subject and topic, so no duplicates.
     match /topic_progress/{progressId} {
-      // Staff, active tutors, and students with a live PIN session; no names.
-      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentSession();
+      // Staff, active tutors, and students (a guardian too, read-only); no names.
+      allow read: if isRecordsStaff() || isActiveTutor() || hasStudentView();
 
       // Assigned tutor, covered topics only; shared topics share a record.
       allow create, update: if isActiveTutor()
@@ -2288,7 +2316,7 @@ service cloud.firestore {
 
     // Staff and the student's own linked account; not listable.
     match /student_results/{key} {
-      allow get: if isRecordsStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || viewsStudentKey(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'subjects', 'updatedBy', 'updatedAt'])
@@ -2366,7 +2394,7 @@ service cloud.firestore {
 
     // Visible cases; staff and the student's own linked account; not listable.
     match /student_discipline/{key} {
-      allow get: if isRecordsStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || viewsStudentKey(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'cases', 'updatedBy', 'updatedAt'])
@@ -2378,7 +2406,7 @@ service cloud.firestore {
 
     // Staff and the student's own linked account; not listable.
     match /student_placements/{key} {
-      allow get: if isRecordsStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || viewsStudentKey(key);
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
              ['studentNumber', 'placements', 'updatedBy', 'updatedAt'])
@@ -2390,7 +2418,7 @@ service cloud.firestore {
 
     // Staff and the student's own linked account; only staff search.
     match /student_attendance/{key} {
-      allow get: if isRecordsStaff() || studentLinked(key);
+      allow get: if isRecordsStaff() || viewsStudentKey(key);
       allow list: if isRegistrarDuty() || isPrincipalLevel();
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(
@@ -2423,9 +2451,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Staff, tutors and students with a live PIN session.
+    // Staff, tutors and students (a guardian too, read-only).
     match /settings/studentNumber {
-      allow get: if (isRecordsStaff() || isBursarDuty()) || isActiveTutor() || hasStudentSession();
+      allow get: if (isRecordsStaff() || isBursarDuty()) || isActiveTutor() || hasStudentView();
       allow create, update: if isRegistrarWriter()
         && request.resource.data.keys().hasOnly(['formats', 'updatedBy', 'updatedAt'])
         && request.resource.data.formats is list
@@ -3718,7 +3746,7 @@ service cloud.firestore {
     }
 
     // --- student_profiles/{studentKey}: the student's own daily photo. Set
-    // only by the linked account in a PIN session, live at once. Nobody else
+    // only by the linked student account, live at once. Nobody else
     // can change or remove it. The official photo is in student_bio. ---
 
     match /student_profiles/{key} {
@@ -3729,7 +3757,7 @@ service cloud.firestore {
           && d.updatedAt == request.time;
       }
 
-      allow get: if studentLinked(key) || isRegistrarDuty() || isPrincipalLevel();
+      allow get: if viewsStudentKey(key) || isRegistrarDuty() || isPrincipalLevel();
       allow list: if false;
       allow create: if studentLinked(key) && ownPhotoOk();
       allow update: if studentLinked(key) && ownPhotoOk();
@@ -3781,7 +3809,7 @@ service cloud.firestore {
 
       allow read: if isRegistrarDuty() || isPrincipalLevel()
         || (resource.data.removed == false
-            && (studentLinked(resource.data.studentKey) || answeringTutor()));
+            && (viewsStudentKey(resource.data.studentKey) || answeringTutor()));
       allow update: if answers() || takesDown();
       allow create, delete: if false;
     }

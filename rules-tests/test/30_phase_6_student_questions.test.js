@@ -50,7 +50,7 @@ describe('Phase 6, student questions', () => {
     for (const db of [student('lk1'), as('tutor1'), as('registrar1'), as('regasst1'), as('principal1'), as('deputy1')]) {
       await assertSucceeds(getDoc(at(db)));
     }
-    for (const db of [student('lk2'), student('lk1', null), as('tutor3'), as('tutor2'), as('bursar1'), as('askari1'), anon()]) {
+    for (const db of [student('lk2'), as('tutor3'), as('tutor2'), as('bursar1'), as('askari1'), anon()]) {
       await assertFails(getDoc(at(db)));
     }
   });

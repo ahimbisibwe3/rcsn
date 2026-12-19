@@ -15,6 +15,20 @@ extension _StudentBioRows on _StudentBioScreenState {
             label: const Text('Admission application and documents'),
           ),
         ),
+      if (canEdit)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => editStudentContact(
+              context,
+              sharedKey: widget.bioKey,
+              name: widget.label,
+              office: Office.registrar,
+            ),
+            icon: const Icon(Icons.contact_phone),
+            label: const Text('Contact details'),
+          ),
+        ),
       if (!_loaded && _busy) const LinearProgressIndicator(),
       if (!_loaded && _error != null)
         OutlinedButton(

@@ -19,6 +19,18 @@ extension _FeeDetailButtons on _BursarFeeDetailScreenState {
         ),
         child: const Text('Add another semester'),
       ),
+      OutlinedButton.icon(
+        onPressed: () => editStudentContact(
+          context,
+          sharedKey: fee.studentNumber.isNotEmpty
+              ? StudentNumber.bioKey(fee.studentNumber)
+              : fee.paymentNumber,
+          name: fee.name,
+          office: Office.bursar,
+        ),
+        icon: const Icon(Icons.contact_phone),
+        label: const Text('Contact details'),
+      ),
       if (fee.status == FeeStatus.cleared)
         OutlinedButton.icon(
           onPressed: _clearanceSlip,

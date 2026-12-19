@@ -16,6 +16,17 @@ extension StudentProviderChangePin on StudentProvider {
     return ok;
   }
 
+  /// Sets or changes the username (the Worker checks the shape, that it is
+  /// free and the 30-day gap). True when saved.
+  Future<bool> setUsername(String username) async {
+    var ok = false;
+    await _guarded(() async {
+      await _api.setUsername(username);
+      ok = true;
+    });
+    return ok;
+  }
+
   /// The email link was used: carry on.
   Future<bool> checkEmailVerified() async {
     var ok = false;
@@ -29,8 +40,7 @@ extension StudentProviderChangePin on StudentProvider {
     return ok;
   }
 
-  Future<void> resendVerification() =>
-      _guarded(_sendVerification);
+  Future<void> resendVerification() => _guarded(_sendVerification);
 
   void clearError() {
     if (_lastError == null) return;

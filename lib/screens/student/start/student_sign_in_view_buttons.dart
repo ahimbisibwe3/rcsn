@@ -15,14 +15,14 @@ extension _SignInButtons on _StudentSignInViewState {
                   color: AppColors.primary,
                 ),
               )
-            : Text(_creating ? 'Create account' : 'Sign in'),
+            : const Text('Sign in'),
       ),
       GoogleSignInButton(
         onPressed: isBusy
             ? null
             : () => _run(
-                  (auth) => auth.signInWithGoogle(door: LoginDoor.student),
-                ),
+                (auth) => auth.signInWithGoogle(door: LoginDoor.student),
+              ),
       ),
       const SizedBox(height: 8),
       TextButton(
@@ -30,18 +30,14 @@ extension _SignInButtons on _StudentSignInViewState {
             ? null
             : () {
                 context.read<AuthProvider>().clearError();
-                setState(() => _creating = !_creating);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const StudentActivateView(),
+                  ),
+                );
               },
-        child: Text(
-          _creating
-              ? 'I already have an account'
-              : 'Create an account with email',
-        ),
-      ),
-      TextButton(
-        onPressed: isBusy ? null : () => context.push(AppRoutes.feeLookup),
         child: const Text(
-          'Parent, guardian or no account? Use payment code',
+          'First time? Activate with your admission code',
           textAlign: TextAlign.center,
         ),
       ),
@@ -50,8 +46,8 @@ extension _SignInButtons on _StudentSignInViewState {
         onPressed: isBusy
             ? null
             : () => context.canPop()
-                ? context.pop()
-                : context.go(AppRoutes.roleSelect),
+                  ? context.pop()
+                  : context.go(AppRoutes.roleSelect),
         child: const Text('← Back to role selection'),
       ),
     ];

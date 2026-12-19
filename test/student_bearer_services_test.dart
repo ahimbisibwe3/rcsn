@@ -10,10 +10,10 @@ import 'package:rcsn_mobile_app/data/services/uhpab_service.dart';
 // Phase 3.5 step 3: students are known by their sign-in token. The number is
 // never sent; the Worker takes it from the account's link.
 http.Response _json(Object body, [int status = 200]) => http.Response(
-      jsonEncode(body),
-      status,
-      headers: {'content-type': 'application/json'},
-    );
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);
 
 void main() {
   group('UhpabService', () {
@@ -68,34 +68,60 @@ void main() {
       await expectLater(
         service.forStudent(),
         throwsA(
-          isA<CourseworkFailure>()
-              .having((e) => e.message, 'message', 'Enter your PIN to continue.'),
+          isA<CourseworkFailure>().having(
+            (e) => e.message,
+            'message',
+            'Enter your PIN to continue.',
+          ),
         ),
       );
     });
   });
 
   group('FeeLookupService', () {
-    test('a student sends the Bearer token and only the payment code', () async {
-      late http.Request seen;
-      final service = FeeLookupService(
-        client: MockClient((request) async {
-          seen = request;
-          return _json({'records': []});
-        }),
-        baseUrl: 'https://worker.example',
-        idToken: () async => 'id-token',
-      );
+    test(
+      'a student sends the Bearer token and only the payment code',
+      () async {
+        late http.Request seen;
+        final service = FeeLookupService(
+          client: MockClient((request) async {
+            seen = request;
+            return _json({'records': []});
+          }),
+          baseUrl: 'https://worker.example',
+          idToken: () async => 'id-token',
+        );
 
-      final fees = await service.forStudent('ab12cd');
+        final fees = await service.forStudent('ab12cd');
 
-      expect(fees, isEmpty);
-      expect(seen.url.path, '/fees');
-      expect(seen.headers['Authorization'], 'Bearer id-token');
-      final body = jsonDecode(seen.body) as Map<String, dynamic>;
-      expect(body.keys, ['code']);
-      expect(body.containsKey('studentNumber'), isFalse);
-    });
+        expect(fees, isEmpty);
+        expect(seen.url.path, '/fees');
+        expect(seen.headers['Authorization'], 'Bearer id-token');
+        final body = jsonDecode(seen.body) as Map<String, dynamic>;
+        expect(body.keys, ['code']);
+        expect(body.containsKey('studentNumber'), isFalse);
+      },
+    );
+
+    test(
+      'a signed-in student needs no payment code: only the token is sent',
+      () async {
+        late http.Request seen;
+        final service = FeeLookupService(
+          client: MockClient((request) async {
+            seen = request;
+            return _json({'records': []});
+          }),
+          baseUrl: 'https://worker.example',
+          idToken: () async => 'id-token',
+        );
+
+        await service.forStudent();
+
+        expect(seen.headers['Authorization'], 'Bearer id-token');
+        expect(jsonDecode(seen.body), isEmpty);
+      },
+    );
 
     test('a student with no sign-in sends nothing', () async {
       var called = false;

@@ -8,8 +8,10 @@ class AppRoutes {
 
   // Timetables and calendars. The Registrar edits; everyone else reads.
   static const String registrarTimetables = '/registrar/timetables';
-  static const String registrarTimetableEditPattern = '/registrar/timetables/:id';
-  static String registrarTimetableEdit(String id) => '/registrar/timetables/$id';
+  static const String registrarTimetableEditPattern =
+      '/registrar/timetables/:id';
+  static String registrarTimetableEdit(String id) =>
+      '/registrar/timetables/$id';
   static const String timetableViewPattern = '/timetable/:id';
   static String timetableView(String id) => '/timetable/$id';
   static const String studentTimetables = '/student/timetables';
@@ -101,7 +103,6 @@ class AppRoutes {
   static const String studentDashboard = '/student/dashboard';
   static const String studentSubject = '/student/subject';
   // Outside /student: parents need only the student number or the payment code.
-  static const String feeLookup = '/fee-lookup';
   static const String studentFees = '/student/fees';
   static const String studentResults = '/student/results';
   static const String studentUhpab = '/student/uhpab';
@@ -116,7 +117,8 @@ class AppRoutes {
   static const String registrarTrash = '/registrar/trash';
   static const String signedDocuments = '/registrar/signed-documents';
   static const String signedDocument = '/registrar/signed-documents/view';
-  static const String registrarSemesterCalendar = '/registrar/semester-calendar';
+  static const String registrarSemesterCalendar =
+      '/registrar/semester-calendar';
   static const String registrarCircularDates = '/registrar/circular-dates';
   static const String registrarIntakes = '/registrar/intakes';
   static const String registrarAdmissions = '/registrar/admissions';

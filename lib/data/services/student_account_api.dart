@@ -1,4 +1,5 @@
 import '../models/student_claim_request.dart';
+
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,6 +11,7 @@ import '../../core/errors/app_failure.dart';
 part 'student_account_api_types.dart';
 part 'student_account_api_staff.dart';
 part 'student_account_api_extra.dart';
+part 'student_account_api_activation.dart';
 
 /// Client for the Worker's /student endpoints. The PIN is only ever sent to
 /// the Worker; nothing here stores it.

@@ -6,17 +6,20 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../data/services/student_account_api.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../widgets/common/auth_scaffold.dart';
 import '../../../widgets/common/google_sign_in_button.dart';
 import '../../../widgets/forms/app_text_field.dart';
+import 'student_activate_view.dart';
 
 part 'student_sign_in_view_run.dart';
 part 'student_sign_in_view_fields.dart';
 part 'student_sign_in_view_buttons.dart';
 
-/// Student sign-in: Google, or email and password (or a new email account).
-/// No student number here: it comes after sign-in, on the claim step.
+/// Student sign-in: a username, email or admission number with the password,
+/// or Google. A first-time student activates with the code on the admission
+/// form. Parents and guardians use the student's own details.
 class StudentSignInView extends StatefulWidget {
   const StudentSignInView({super.key});
 
@@ -26,17 +29,14 @@ class StudentSignInView extends StatefulWidget {
 
 class _StudentSignInViewState extends State<StudentSignInView> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _identifier = TextEditingController();
   final _password = TextEditingController();
-  final _confirm = TextEditingController();
-  bool _creating = false;
   bool _busy = false;
 
   @override
   void dispose() {
-    _email.dispose();
+    _identifier.dispose();
     _password.dispose();
-    _confirm.dispose();
     super.dispose();
   }
 
@@ -54,9 +54,10 @@ class _StudentSignInViewState extends State<StudentSignInView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _creating ? 'Create your student account' : 'Student sign in',
+              'Student sign in',
               textAlign: TextAlign.center,
-              style: AppTypography.heading3(context).copyWith(color: Colors.white),
+              style: AppTypography.heading3(context)
+                  .copyWith(color: Colors.white),
             ),
             const SizedBox(height: 24),
             ..._fields(auth, isBusy),

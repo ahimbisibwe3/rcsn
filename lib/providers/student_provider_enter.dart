@@ -2,7 +2,7 @@
 part of 'student_provider.dart';
 
 extension StudentProviderEnter on StudentProvider {
-  /// PIN is good: read the link and the student record, then open the app.
+  /// Linked: read the link and the student record, then open the app.
   Future<void> _enter(int run, {bool cacheFirst = false}) async {
     final uid = _uid;
     if (uid == null) return;
@@ -10,8 +10,19 @@ extension StudentProviderEnter on StudentProvider {
       final link = await _links.getOwn(uid, cacheFirst: cacheFirst);
       if (run != _run) return;
       if (link == null) {
-        // The Registrar unlinked this account: back to the start.
-        _show(StudentStage.welcome);
+        if (cacheFirst) {
+          // Offline and nothing saved on this phone: do not claim the
+          // account is unlinked.
+          _show(
+            StudentStage.error,
+            error: const UnknownFailure(
+              'Could not reach the school server. Check your internet.',
+            ),
+          );
+        } else {
+          // The Registrar unlinked or reset this account: back to the start.
+          _show(StudentStage.welcome);
+        }
         return;
       }
       final record = await _students.findByStudentNumber(link.studentNumber);
@@ -27,7 +38,6 @@ extension StudentProviderEnter on StudentProvider {
       }
       _currentStudent = record;
       _show(StudentStage.active);
-      await _watchExpiry(run);
     } catch (e) {
       if (run != _run) return;
       _show(StudentStage.error, error: _failure(e));
@@ -51,6 +61,30 @@ extension StudentProviderEnter on StudentProvider {
     if (_stage != StudentStage.claim && _stage != StudentStage.confirm) return;
     _preview = null;
     _show(StudentStage.welcome);
+  }
+
+  /// Links the signed-in account with the admission number, full names and the
+  /// one-time activation code. A mismatch is one generic message.
+  Future<void> submitLink({
+    required String studentNumber,
+    required String fullNames,
+    required String code,
+  }) async {
+    final formatError = StudentNumber.basicError(studentNumber);
+    if (formatError != null) {
+      _lastError = UnknownFailure(formatError);
+      notifyListeners();
+      return;
+    }
+    await _guarded(() async {
+      await _api.linkAccount(
+        studentNumber: studentNumber.trim(),
+        fullNames: fullNames.trim(),
+        code: code.trim(),
+      );
+      await _refreshToken();
+      await _resolve();
+    });
   }
 
   /// Checks the three details together. A mismatch gives one generic message

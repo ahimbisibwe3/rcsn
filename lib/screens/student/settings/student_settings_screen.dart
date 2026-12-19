@@ -9,7 +9,7 @@ import '../../../core/utils/student_number.dart';
 import '../../../providers/student_provider.dart';
 import '../../../widgets/common/app_error_display.dart';
 import 'settings_section_label.dart';
-import 'change_pin_dialog.dart';
+import 'username_dialog.dart';
 import 'settings_info_row.dart';
 import 'student_photo_card.dart';
 import '../../../data/models/student_record.dart';
@@ -18,7 +18,7 @@ part 'student_settings_screen_change_pin.dart';
 part 'student_settings_screen_account.dart';
 part 'student_settings_screen_sections.dart';
 
-/// The student's details, PIN change, and sign out (confirmed first), for
+/// The student's details, username, and sign out (confirmed first), for
 /// borrowed phones.
 class StudentSettingsScreen extends StatelessWidget {
   const StudentSettingsScreen({super.key});
@@ -36,7 +36,8 @@ class StudentSettingsScreen extends StatelessWidget {
       );
     }
 
-    final trackLabel = kTrackDefinitions[student.programType]?.label ??
+    final trackLabel =
+        kTrackDefinitions[student.programType]?.label ??
         student.programType.name;
 
     return Scaffold(

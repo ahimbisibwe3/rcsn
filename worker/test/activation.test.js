@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { activate } from '../src/activation_activate.js';
 import { blockAccount, issueActivation } from '../src/activation.js';
 import { resolveLogin, setUsername } from '../src/student_login.js';
+import { linkAccount } from '../src/activation_link.js';
 import { KEY, NUMBER, env, failsWith, post, world } from './_student_account_helpers.js';
 
 // The world's tools plus fake Firebase Auth user admin.
@@ -120,4 +121,21 @@ test('usernames are unique, shaped, and change once every 30 days', async () => 
   await failsWith(set('taken.one'), 409);
   await set('mary.b2');
   assert.equal(w.store.has('student_usernames/mary.banda'), false, 'old name freed');
+});
+
+test('a signed-in Google or email account links with the same checks and burns the code', async () => {
+  const { w, users } = setup();
+  const { code } = await issue(w);
+  w.state.who = 'google-uid';
+  const link = (over = {}) => linkAccount(post({
+    studentNumber: NUMBER, fullNames: 'Mary Anne Banda', code, ...over,
+  }), env, w.tools);
+  await failsWith(link({ fullNames: 'Someone Else' }), 403);
+  assert.equal((await (await link()).json()).linked, true);
+  assert.equal(users.size, 0, 'no new sign-in is created');
+  assert.equal(w.store.get(`student_link_owners/${KEY}`).uid, 'google-uid');
+  assert.equal(w.store.get('student_links/google-uid').studentKey, KEY);
+  await failsWith(link(), 409); // already linked
+  w.state.who = 'another';
+  await failsWith(link(), 403); // code used
 });

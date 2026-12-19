@@ -26,6 +26,7 @@ import { studentTools } from './route_tools.js';
 import { activate } from './activation_activate.js';
 import { blockAccount, issueActivation } from './activation.js';
 import { resolveLogin, setUsername } from './student_login.js';
+import { linkAccount } from './activation_link.js';
 import { guardianSession } from './guardian_session.js';
 
 export function studentRoute(request, env, pathname) {
@@ -39,6 +40,10 @@ export function studentRoute(request, env, pathname) {
   if (pathname === '/student/activate') {
     only('POST');
     return activate(request, env, studentTools);
+  }
+  if (pathname === '/student/link') {
+    only('POST');
+    return linkAccount(request, env, studentTools);
   }
   if (pathname === '/student/guardian/session') {
     only('POST');

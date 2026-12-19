@@ -1,14 +1,15 @@
 part of 'student_settings_screen.dart';
 
-extension StudentSettingsScreenChangePin on StudentSettingsScreen {
-  Future<void> _changePin(BuildContext context) async {
-    final changed = await showDialog<bool>(
+extension StudentSettingsScreenSignIn on StudentSettingsScreen {
+  Future<void> _setUsername(BuildContext context) async {
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => const ChangePinDialog(),
+      builder: (_) => const UsernameDialog(),
     );
-    if (changed == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Your PIN was changed.')));
+    if (saved == true && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Your username was saved.')));
     }
   }
 
@@ -18,8 +19,7 @@ extension StudentSettingsScreenChangePin on StudentSettingsScreen {
       builder: (ctx) => AlertDialog(
         title: const Text('Sign out?'),
         content: const Text(
-          'You will need to sign in and enter your PIN again to see your '
-          'academic information.',
+          'You will need to sign in again to see your academic information.',
         ),
         actions: [
           TextButton(

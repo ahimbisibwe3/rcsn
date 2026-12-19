@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -42,16 +43,16 @@ class StudentWelcomeView extends StatelessWidget {
           ] else ...[
             Text(
               student.rejectionReason == null
-                  ? 'You need a student number from the Registrar. If you have '
-                      'it, enter it below.'
+                  ? 'To use your student account, link it with the activation code '
+                        'on your admission form.'
                   : 'The Registrar did not verify your account: '
-                      '${student.rejectionReason}',
+                        '${student.rejectionReason}',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: student.startClaim,
-              child: const Text('I have my student number'),
+              child: const Text('Link with my activation code'),
             ),
           ],
           const StudentSignOutButton(),

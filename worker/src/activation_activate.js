@@ -7,10 +7,10 @@
 // account uses a hidden address that only this flow knows.
 
 import { HttpError } from './common.js';
-import { jsonBody, sameHash } from './device_common.js';
-import { NO_MATCH, NUMBER_LIMIT, cleanNumber, countAttempt, findStudent, json, studentKey, words } from './student_account.js';
-import { cleanActivationCode, codeHash } from './activation.js';
+import { jsonBody } from './device_common.js';
 import { createUser, deleteUser } from './auth_admin.js';
+import { checkActivation } from './activation_check.js';
+import { json } from './student_account.js';
 
 export const MIN_PASSWORD = 8;
 
@@ -18,27 +18,11 @@ export const hiddenEmail = (key) => `${key.toLowerCase()}@students.rcsn.invalid`
 
 export async function activate(request, env, tools) {
   const body = await jsonBody(request);
-  const number = cleanNumber(body.studentNumber);
-  if (!number || number.length > 80) throw new HttpError(400, 'Enter your admission number.');
   const password = typeof body.password === 'string' ? body.password : '';
   if (password.length < MIN_PASSWORD || password.length > 100) {
     throw new HttpError(400, `Choose a password of at least ${MIN_PASSWORD} characters.`);
   }
-  const key = studentKey(number);
-  await countAttempt(env, tools, `act_${key}`, NUMBER_LIMIT);
-
-  const student = await findStudent(env, tools, number);
-  const record = await tools.read(env, `activation_codes/${key}`);
-  const given = cleanActivationCode(body.code);
-  const givenName = words(body.fullNames);
-  // Everything is evaluated before deciding, so timing does not say which part failed.
-  const checks = [
-    !!student && !student.movedToId,
-    givenName.split(' ').length >= 2 && givenName === words(student?.name),
-    !!record && !record.used && new Date(record.expiresAt).getTime() > Date.now(),
-    !!record && sameHash(await codeHash(env, key, given), record.hash),
-  ];
-  if (!checks.every(Boolean)) throw new HttpError(403, NO_MATCH);
+  const { key, student, record } = await checkActivation(env, tools, body);
 
   const create = tools.createUser ?? createUser;
   const remove = tools.deleteUser ?? deleteUser;

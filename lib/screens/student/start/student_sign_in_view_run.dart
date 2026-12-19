@@ -13,32 +13,55 @@ extension _StudentSignInViewStateRun on _StudentSignInViewState {
     }
   }
 
+  /// The email to sign in with: an email as typed, or the one the school
+  /// holds for a username or admission number.
+  Future<String?> _signInEmail(String identifier) async {
+    if (identifier.contains('@')) return identifier;
+    final api = StudentAccountApi();
+    try {
+      return await api.resolveLogin(identifier);
+    } on AppFailure catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+      return null;
+    } finally {
+      api.close();
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    final email = _email.text.trim();
+    final identifier = _identifier.text.trim();
     final password = _password.text;
-    await _run(
-      (auth) => _creating
-          ? auth.registerStudentAccount(email: email, password: password)
-          : auth.signIn(
-              email: email,
-              password: password,
-              door: LoginDoor.student,
-            ),
-    );
+    await _run((auth) async {
+      final email = await _signInEmail(identifier);
+      if (email == null) return;
+      await auth.signIn(
+        email: email,
+        password: password,
+        door: LoginDoor.student,
+      );
+    });
   }
 
   Future<void> _forgotPassword() async {
-    final email = _email.text.trim();
+    final identifier = _identifier.text.trim();
     final messenger = ScaffoldMessenger.of(context);
-    if (!email.contains('@')) {
+    if (!identifier.contains('@')) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Enter your email above first.')),
+        const SnackBar(
+          content: Text(
+            'Forgot your password? Visit the Registrar to have your account '
+            'reset. If you signed up with an email, enter it above.',
+          ),
+        ),
       );
       return;
     }
     try {
-      await context.read<AuthProvider>().sendPasswordReset(email);
+      await context.read<AuthProvider>().sendPasswordReset(identifier);
       messenger.showSnackBar(
         const SnackBar(
           content: Text(

@@ -3,8 +3,7 @@ part of 'student_settings_screen.dart';
 extension _SettingsSections on StudentSettingsScreen {
   List<Widget> _securitySection(BuildContext context) {
     return [
-      // PIN: changing it needs a sign-in just now.
-      SettingsSectionLabel(text: 'Security'),
+      SettingsSectionLabel(text: 'Sign in'),
       const SizedBox(height: 8),
       Card(
         child: Padding(
@@ -13,20 +12,21 @@ extension _SettingsSections on StudentSettingsScreen {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'PIN',
+                'Username',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               Text(
-                'You enter your PIN each time you sign in. To change it '
-                'you sign in again first.',
+                'Sign in with a username of your choice, your email or your '
+                'admission number. You can change your username once every '
+                '30 days.',
                 style: AppTypography.caption(context),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                icon: const Icon(Icons.pin, size: 18),
-                label: const Text('Change PIN'),
-                onPressed: () => _changePin(context),
+                icon: const Icon(Icons.person_outline, size: 18),
+                label: const Text('Set username'),
+                onPressed: () => _setUsername(context),
               ),
             ],
           ),

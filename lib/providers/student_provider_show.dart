@@ -52,18 +52,15 @@ extension StudentProviderShow on StudentProvider {
         } else {
           _show(StudentStage.welcome);
         }
-      } else if (!status.pinSet) {
-        _show(StudentStage.setPin);
-      } else if (await _pinStillGood()) {
-        await _enter(run);
       } else {
-        _show(StudentStage.enterPin);
+        // Linked: there is no PIN any more, so the account is the way in.
+        await _enter(run);
       }
     } on StudentAccountFailure catch (e) {
       if (run != _run) return;
-      // No connection: a PIN session still in force and a link saved on the
-      // phone are enough to open what is saved here.
-      if (e.isOffline && await _pinStillGood()) {
+      // No connection: a link saved on the phone is enough to open what is
+      // saved here.
+      if (e.isOffline) {
         await _enter(run, cacheFirst: true);
         return;
       }

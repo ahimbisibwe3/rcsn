@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+
 import '../app_routes.dart';
 import '../../../screens/student/results/student_results_screen.dart';
 import '../../../screens/student/results/student_uhpab_screen.dart';
@@ -14,16 +15,48 @@ import '../../../screens/student/account_inactive/student_account_inactive_scree
 
 List<RouteBase> studentRoutes() => [
   // Student
-  GoRoute(path: AppRoutes.studentStart, builder: (_, __) => const StudentStartScreen()),
-  GoRoute(path: AppRoutes.studentDashboard, builder: (_, __) => const StudentDashboardScreen()),
-  GoRoute(path: AppRoutes.studentSubject, builder: (_, __) => const StudentSubjectScreen()),
-  GoRoute(path: AppRoutes.feeLookup, builder: (_, __) => const StudentFeesScreen(lookup: true)),
-  GoRoute(path: AppRoutes.studentFees, builder: (_, __) => const StudentFeesScreen()),
-  GoRoute(path: AppRoutes.studentResults, builder: (_, __) => const StudentResultsScreen()),
-  GoRoute(path: AppRoutes.studentUhpab, builder: (_, __) => const StudentUhpabScreen()),
-  GoRoute(path: AppRoutes.studentDiscipline, builder: (_, __) => const StudentDisciplineScreen()),
-  GoRoute(path: AppRoutes.studentPlacements, builder: (_, __) => const StudentPlacementsScreen()),
-  GoRoute(path: AppRoutes.studentAttendance, builder: (_, __) => const StudentAttendanceScreen()),
-  GoRoute(path: AppRoutes.studentSettings, builder: (_, __) => const StudentSettingsScreen()),
-  GoRoute(path: AppRoutes.studentAccountInactive, builder: (_, __) => const StudentAccountInactiveScreen()),
-    ];
+  GoRoute(
+    path: AppRoutes.studentStart,
+    builder: (_, __) => const StudentStartScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentDashboard,
+    builder: (_, __) => const StudentDashboardScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentSubject,
+    builder: (_, __) => const StudentSubjectScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentFees,
+    builder: (_, __) => const StudentFeesScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentResults,
+    builder: (_, __) => const StudentResultsScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentUhpab,
+    builder: (_, __) => const StudentUhpabScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentDiscipline,
+    builder: (_, __) => const StudentDisciplineScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentPlacements,
+    builder: (_, __) => const StudentPlacementsScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentAttendance,
+    builder: (_, __) => const StudentAttendanceScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentSettings,
+    builder: (_, __) => const StudentSettingsScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.studentAccountInactive,
+    builder: (_, __) => const StudentAccountInactiveScreen(),
+  ),
+];

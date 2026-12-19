@@ -2,10 +2,7 @@
 
 import { HttpError } from './common.js';
 import {
-  claimAccept,
-  decideClaim,
   pendingClaims,
-  claimCheck,
   endSession,
   setPin,
   studentStatus,
@@ -16,12 +13,7 @@ import { relink, resetPin } from './student_recovery.js';
 import { sendPush } from './fcm.js';
 import { askQuestion, questionPhoto } from './questions.js';
 import { sendStudentNotice, studentNotices } from './student_notices.js';
-import {
-  decideRequest,
-  ownRequest,
-  requestVerification,
-  waitingRequests,
-} from './student_claim_requests.js';
+import { ownRequest, waitingRequests } from './student_claim_requests.js';
 import { studentTools } from './route_tools.js';
 import { activate } from './activation_activate.js';
 import { blockAccount, issueActivation } from './activation.js';
@@ -65,27 +57,16 @@ export function studentRoute(request, env, pathname) {
     only('POST');
     return blockAccount(request, env, studentTools);
   }
-  if (pathname === '/student/claim') {
-    only('POST');
-    return claimCheck(request, env, studentTools);
-  }
   const claimRequestTools = { ...studentTools, sendPush };
   if (pathname === '/student/claim/request') {
-    if (request.method === 'GET') return ownRequest(request, env, claimRequestTools);
-    only('POST');
-    return requestVerification(request, env, claimRequestTools);
+    // Read only. Asking the Registrar to check details is gone: the activation
+    // code is the only proof of who a student is.
+    only('GET');
+    return ownRequest(request, env, claimRequestTools);
   }
   if (pathname === '/student/claim/requests') {
     only('GET');
     return waitingRequests(request, env, claimRequestTools);
-  }
-  if (pathname === '/student/claim/requests/decide') {
-    only('POST');
-    return decideRequest(request, env, claimRequestTools);
-  }
-  if (pathname === '/student/claim/accept') {
-    only('POST');
-    return claimAccept(request, env, { ...studentTools, sendPush });
   }
   if (pathname === '/student/pin') {
     only('POST');
@@ -109,10 +90,6 @@ export function studentRoute(request, env, pathname) {
   if (pathname === '/student/claims') {
     only('GET');
     return pendingClaims(request, env, studentTools);
-  }
-  if (pathname === '/student/claims/decide') {
-    only('POST');
-    return decideClaim(request, env, { ...studentTools, sendPush });
   }
   if (pathname === '/student/unlink') {
     only('POST');

@@ -1,5 +1,6 @@
 import 'circular_payment.dart';
 import 'circular_plan.dart';
+import 'circular_reminder_view.dart';
 import 'circular_requirement.dart';
 import 'circular_view_extras.dart';
 import 'fee_line.dart';
@@ -25,6 +26,9 @@ class CircularView {
   final CircularBalanceView? balance;
   final CircularIssuedInfo issued;
 
+  /// Reminders sent to this student this semester, oldest first.
+  final List<ReminderView> reminders;
+
   const CircularView({
     required this.semester,
     required this.title,
@@ -41,6 +45,7 @@ class CircularView {
     this.reporting,
     this.balance,
     this.issued = const CircularIssuedInfo(),
+    this.reminders = const [],
   });
 
   factory CircularView.fromJson(Map<String, dynamic> json) {
@@ -81,6 +86,10 @@ class CircularView {
       issued: json['issued'] == null
           ? const CircularIssuedInfo()
           : CircularIssuedInfo.fromJson(map('issued')),
+      reminders: [
+        for (final r in json['reminders'] as List? ?? const [])
+          ReminderView.fromJson(Map<String, dynamic>.from(r as Map)),
+      ],
     );
   }
 }

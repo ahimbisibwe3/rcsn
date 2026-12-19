@@ -6,7 +6,7 @@
 // Bursar has given it.
 
 import { HttpError } from './common.js';
-import { read } from './service_account.js';
+import { read, query } from './service_account.js';
 import { identify } from './fees_identity.js';
 import { newestPublished } from './circular_pick.js';
 
@@ -38,6 +38,26 @@ const issuedInfo = (issued) => ({
   } : null,
 });
 
+// The student's own reminders for this semester, oldest first. Only his own
+// payment code is asked for, so no other student's reminder can come back.
+async function remindersFor(env, semester, code) {
+  const found = await query(env, '', {
+    from: [{ collectionId: 'circular_reminders' }],
+    where: { fieldFilter: {
+      field: { fieldPath: 'paymentNumber' }, op: 'EQUAL', value: { stringValue: code },
+    } },
+  });
+  return found
+    .filter((r) => r.semester === semester)
+    .sort((a, b) => a.seq - b.seq)
+    .map((r) => ({
+      seq: r.seq, sentAt: r.sentAt ?? null, tuitionOwed: r.tuitionOwed ?? 0,
+      tuitionBehind: r.tuitionBehind ?? 0, note: r.note ?? '',
+      requirementsMissing: r.requirementsMissing ?? [],
+      requirementsBehind: r.requirementsBehind ?? [],
+    }));
+}
+
 // A circular is per student: it exists for him only once the Bursar has given
 // it to him, and then he is shown that frozen copy, not the live class block.
 export async function circular(request, env) {
@@ -50,7 +70,10 @@ export async function circular(request, env) {
   const student = {
     name: latest.name, programType: latest.programType, year: latest.year, semester: latest.semester,
   };
-  const base = { student, issued: issuedInfo(issued) };
+  const base = {
+    student, issued: issuedInfo(issued),
+    reminders: await remindersFor(env, head.id, code),
+  };
   const headers = { 'Cache-Control': 'no-store' };
   if (issued.kind === 'file') {
     return Response.json({

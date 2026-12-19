@@ -66,6 +66,19 @@ The circular has six parts. The app already covers some of them:
     said before (`corrections`, at most 10), and the student sees
     "corrected on <date>".
 
+12. **Reminders in the middle of a semester.** The end-of-semester circular is
+    given once; during the semester the Bursar sends reminders about what is
+    still pending (`circular_reminders/{semester}_{code}_{n}`). Each is worked
+    out from the live fee record (class total less paid), the requirements the
+    student has not yet brought (`circular_receipts`) and his balance from
+    before, and records the figures of that day. Created once, never changed or
+    deleted; the next reminder is a new one (at most 30 per student). The
+    student sees his own on his circular screen (Worker `POST /circular`
+    returns `reminders`). Assistants follow the Auto-verify rule. Registrar and
+    tutor notices are separate and academic.
+13. **Publishing** sets every student of a class to the one class total
+    (answered: keep).
+
 ## 3. Repo conventions you must follow
 
 Read these before writing code. Breaking them fails CI or breaks tests.
@@ -328,7 +341,9 @@ served by the Worker, not read directly:
 
 ## 8. Phases (do them in order, one branch and one merge per phase)
 
-**Status (phase 6, branch `circular-phase6-issue-upload`):** done. 6a: the issued record (rules `07_fees_8_circular_issued.rules`, `CircularIssue`, `issue`/`correct`/`watchIssued`, approval gate). 6b: Worker `PUT/GET /files/circulars/{semester}/{code}/{name}` (Bursar and assistants write, Principal and Deputy read, never overwritten), `POST /circular` returns only the student's own issued copy (404 until given; shows when and why corrected, never the old text), `POST /circular/file` streams his own uploaded file; Flutter: the student's circular screen has Download and Print (built copy as a PDF, or the uploaded file), the Bursar's "Give circulars" screen (per student: give, upload a picture or file, correct with a logged reason, open or print, give to all). Not run here: `flutter analyze`, `flutter test`, the rules emulator (CI).
+**Status (phase 7, branch `circular-phase7-reminders`):** mid-semester reminders: rules fragment `07_fees_9_circular_reminders.rules`, `CircularReminder`, `watchReminders`/`sendReminders` with the approval gate, Worker returns the student's own reminders, the student's circular screen lists them, the Bursar's "Payment reminders" screen sends to one or all who still owe. Not yet: a PDF for a reminder. Not run here: `flutter analyze`, `flutter test`, the rules emulator (CI).
+
+**Earlier status (phase 6, branch `circular-phase6-issue-upload`):** done. 6a: the issued record (rules `07_fees_8_circular_issued.rules`, `CircularIssue`, `issue`/`correct`/`watchIssued`, approval gate). 6b: Worker `PUT/GET /files/circulars/{semester}/{code}/{name}` (Bursar and assistants write, Principal and Deputy read, never overwritten), `POST /circular` returns only the student's own issued copy (404 until given; shows when and why corrected, never the old text), `POST /circular/file` streams his own uploaded file; Flutter: the student's circular screen has Download and Print (built copy as a PDF, or the uploaded file), the Bursar's "Give circulars" screen (per student: give, upload a picture or file, correct with a logged reason, open or print, give to all). Not run here: `flutter analyze`, `flutter test`, the rules emulator (CI).
 
 **Earlier status:** phase 1 is written on branch `circular-phase1-rules`; its emulator
 tests still have to run in CI. Phase 2b (`circular-phase2b-balances-assistants`)
@@ -352,7 +367,7 @@ Phase 5 (`circular-phase5-student`, branched from phase 4) adds `POST /circular`
 ## 9. Open questions to ask the user before the phase that needs them
 
 - Confirm the track mapping in section 4 (DND, DNE/DME).
-- Should publishing set `tuition` to the whole grand total (section 6)?
+- Answered: publishing sets each student to the one class total.
 - Answered: Bursar assistants edit, through approval while Auto-verify is off.
 - Answered: a balance from before is a typed list of items with numbers, plus a
   tuition amount, never added to the class fee.

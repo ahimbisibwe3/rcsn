@@ -11,6 +11,7 @@ import '../models/circular.dart';
 import '../models/circular_class.dart';
 import '../models/circular_dates.dart';
 import '../models/circular_issue.dart';
+import '../models/circular_reminder.dart';
 import '../models/circular_receipt.dart';
 import '../models/coursework.dart';
 import '../models/discipline_case.dart';

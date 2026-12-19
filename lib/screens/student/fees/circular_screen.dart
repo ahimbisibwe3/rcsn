@@ -4,6 +4,7 @@ import '../../../data/models/circular_view.dart';
 import 'circular_get_actions.dart';
 import 'circular_issued_note.dart';
 import 'circular_pay_sections.dart';
+import 'circular_reminders_section.dart';
 import 'circular_sections.dart';
 
 /// One student's circular for the coming semester: the fees, how to pay, what
@@ -43,6 +44,7 @@ class CircularScreen extends StatelessWidget {
               const SizedBox(height: 12),
               CircularGetActions(view, code: code, fetchFile: fetchFile),
               CircularIssuedNote(view.issued),
+              CircularRemindersSection(view.reminders),
               if (view.issued.isFile)
                 const Padding(
                   padding: EdgeInsets.only(top: 16),

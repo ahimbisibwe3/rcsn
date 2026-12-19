@@ -92,6 +92,11 @@ enum PendingType {
     Senior.bursar,
     'Balances from before',
   ),
+  circularReminder(
+    'circular.reminder',
+    Senior.bursar,
+    'Payment reminders',
+  ),
   circularReceipts(
     'circular.receipts',
     Senior.bursar,

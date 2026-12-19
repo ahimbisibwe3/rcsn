@@ -55,6 +55,13 @@ extension PendingActionExecutorTutorFee on PendingActionExecutor {
           text('paymentNumber'),
           List<String>.from(p['names'] as List),
         );
+      case PendingType.studentContactRegistrar:
+      case PendingType.studentContactBursar:
+        return StudentContactRepository().save(
+          text('key'),
+          StudentContact.fromMap(Map<String, dynamic>.from(p['values'] as Map)),
+          office: Office.values.byName(text('office')),
+        );
       case PendingType.feeAttachStudentNumber:
         return FeeRepository().attachStudentNumber(text('paymentNumber'), text('studentNumber'));
       default:

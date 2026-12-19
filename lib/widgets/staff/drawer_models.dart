@@ -9,11 +9,15 @@ class DrawerEntry {
   /// The screen the person is already on.
   final bool selected;
 
+  /// How many items wait for the person; shown as a count when above zero.
+  final Stream<int>? unread;
+
   const DrawerEntry({
     required this.icon,
     required this.label,
     required this.onTap,
     this.selected = false,
+    this.unread,
   });
 }
 

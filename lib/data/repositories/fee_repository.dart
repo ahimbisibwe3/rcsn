@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../models/student_entry.dart';
 import '../models/student_fee.dart';
 import '../../core/constants/academic_structure.dart';
 import '../../core/errors/app_failure.dart';
@@ -12,6 +13,7 @@ part 'fee_numbers_guardians.dart';
 part 'fee_class_tuition.dart';
 part 'fee_records_write.dart';
 part 'fee_records_write_set_tuition.dart';
+part 'fee_status_sync.dart';
 
 /// Tuition records. Rules require `paid` to change with a payment.
 class FeeRepository {

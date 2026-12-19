@@ -2233,6 +2233,23 @@ service cloud.firestore {
         && isFeeStamp();
       allow update, delete: if false;
     }
+    // Tuition status only, no amounts, so the Registrar can show a badge
+    // without seeing balances, plus the parent names so the Registrar can
+    // search by them. Never the payment code: code and parent name together
+    // are what lets a parent see the fees. ID: the bio key of the student
+    // number, else the payment code. Kept in step by the Bursar's app.
+    match /fee_status/{key} {
+      allow read: if isRegistrarDuty() || isBursarDuty() || isPrincipalLevel();
+      allow create, update: if isBursarWriter()
+        && request.resource.data.keys().hasOnly(['statuses', 'guardians', 'updatedBy', 'updatedAt'])
+        && request.resource.data.statuses is map
+        && request.resource.data.statuses.size() <= 12
+        && request.resource.data.get('guardians', []) is list
+        && request.resource.data.get('guardians', []).size() <= 2
+        && isFeeStamp();
+      allow delete: if false;
+    }
+
     // Bio data, private. ID: student number (/ as _) or payment code.
     match /student_bio/{key} {
       function bioShapeOk() {
@@ -3767,6 +3784,64 @@ service cloud.firestore {
             && (studentLinked(resource.data.studentKey) || answeringTutor()));
       allow update: if answers() || takesDown();
       allow create, delete: if false;
+    }
+
+    // Contact details of a student and parent, shared by the Registrar and
+    // the Bursar so both offices hold the same ones. ID: student number
+    // (/ as _) or payment code, as in student_bio. Either office may write
+    // (an assistant waits for approval while Auto-verify is off); the other
+    // office is told through office_alerts.
+    match /student_contacts/{key} {
+      function contactShapeOk() {
+        return request.resource.data.keys().hasOnly(
+             ['phone', 'email', 'guardianPhone', 'updatedBy', 'updatedAt'])
+          && request.resource.data.get('phone', '') is string
+          && request.resource.data.get('phone', '').size() <= 30
+          && request.resource.data.get('guardianPhone', '') is string
+          && request.resource.data.get('guardianPhone', '').size() <= 30
+          && request.resource.data.get('email', '') is string
+          && request.resource.data.get('email', '').size() <= 120
+          && isFeeStamp();
+      }
+
+      allow read: if isRegistrarDuty() || isBursarDuty() || isPrincipalLevel();
+      allow create, update: if (isRegistrarWriter() || isBursarWriter())
+        && contactShapeOk();
+      allow delete: if false;
+    }
+
+    // One office telling the other that it changed shared student data.
+    match /office_alerts/{alertId} {
+      function alertForMe() {
+        return (resource.data.toOffice == 'registrar' && isRegistrarDuty())
+          || (resource.data.toOffice == 'bursar' && isBursarDuty());
+      }
+      function alertShapeOk() {
+        return request.resource.data.keys().hasOnly(
+             ['fromOffice', 'toOffice', 'key', 'summary', 'by', 'byName',
+              'at', 'seen'])
+          && request.resource.data.key is string
+          && request.resource.data.summary is string
+          && request.resource.data.summary.size() <= 300
+          && request.resource.data.byName is string
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time
+          && request.resource.data.seen == false
+          && ((request.resource.data.fromOffice == 'registrar'
+               && request.resource.data.toOffice == 'bursar'
+               && isRegistrarWriter())
+              || (request.resource.data.fromOffice == 'bursar'
+                  && request.resource.data.toOffice == 'registrar'
+                  && isBursarWriter()));
+      }
+
+      allow read: if alertForMe() || isPrincipalLevel();
+      allow create: if alertShapeOk();
+      // The receiving office marks it seen, nothing else.
+      allow update: if alertForMe()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen'])
+        && request.resource.data.seen == true;
+      allow delete: if false;
     }
 
     // fee_attempts (the Worker's guess counter) has no rule: apps are denied.

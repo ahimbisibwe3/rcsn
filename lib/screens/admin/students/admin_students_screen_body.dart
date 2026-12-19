@@ -5,32 +5,43 @@ part of 'admin_students_screen.dart';
 extension _AdminStudentsBody on _AdminStudentsScreenState {
   List<Widget> _searchAndList() {
     return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: TextField(
-          controller: _searchController,
-          decoration: InputDecoration(
-            labelText: 'Search name, student number or payment code',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: 'Clear search',
-                    onPressed: () => setState(_searchController.clear),
-                  ),
-          ),
-          onChanged: (_) => setState(() {}),
-        ),
+      StudentSearchBar(
+        initialQuery: _query,
+        onChanged: (q) => setState(() => _query = q),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: FilterChip(
-            label: const Text('Show archived'),
-            selected: _showArchived,
-            onSelected: (on) => setState(() => _showArchived = on),
+          child: Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilterChip(
+                label: const Text('Show archived'),
+                selected: _showArchived,
+                onSelected: (on) => setState(() => _showArchived = on),
+              ),
+              DropdownButton<StudentSort>(
+                value: _sort,
+                items: [
+                  for (final sort in _sortChoices())
+                    DropdownMenuItem(
+                      value: sort,
+                      child: Text('Sort: ${sort.label}'),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _sort = v ?? _sort),
+              ),
+              IconButton(
+                tooltip: _sortDescending ? 'Descending' : 'Ascending',
+                icon: Icon(
+                  _sortDescending ? Icons.arrow_downward : Icons.arrow_upward,
+                ),
+                onPressed: () =>
+                    setState(() => _sortDescending = !_sortDescending),
+              ),
+            ],
           ),
         ),
       ),
@@ -38,4 +49,12 @@ extension _AdminStudentsBody on _AdminStudentsScreenState {
       Expanded(child: _buildStudentList()),
     ];
   }
+
+  /// Balance is an amount, which the Registrar does not see.
+  List<StudentSort> _sortChoices() => [
+        for (final sort in StudentSort.values)
+          if (sort != StudentSort.balance ||
+              StaffAccess.of(context).isPrincipalLevel)
+            sort,
+      ];
 }

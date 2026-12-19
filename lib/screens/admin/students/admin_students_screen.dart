@@ -23,6 +23,11 @@ import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/common/app_loading_indicator.dart';
 import '../../../widgets/forms/academic_structure_picker.dart';
 import '../../../widgets/forms/app_text_field.dart';
+import '../../../core/utils/student_listing.dart';
+import '../../../core/utils/student_search.dart';
+import '../../../data/models/student_entry.dart';
+import '../../../data/repositories/student_directory_repository.dart';
+import '../../../widgets/staff/student_search_bar.dart';
 import 'student_status_dialog.dart';
 import 'student_claims_screen.dart';
 
@@ -51,7 +56,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
   final _nameController = TextEditingController();
   final _prefixController = TextEditingController();
   final _setController = TextEditingController();
-  final _searchController = TextEditingController();
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   late final _students = _repository.watchAllStudents();
   late final _intakes = IntakeRepository().watchAll();
@@ -61,6 +65,13 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
   String? _selectedIntakeId;
 
   bool _showArchived = false;
+
+  /// The shared search box, sort and (for the Principal) fee data. The
+  /// Registrar sees a tuition status badge but never amounts.
+  String _query = '';
+  StudentSort _sort = StudentSort.name;
+  bool _sortDescending = false;
+  Stream<List<StudentEntry>>? _directory;
   ProgramType? _selectedTrack;
   int? _selectedYear;
   int? _selectedSemester;
@@ -74,7 +85,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     _nameController.dispose();
     _prefixController.dispose();
     _setController.dispose();
-    _searchController.dispose();
     super.dispose();
   }
 

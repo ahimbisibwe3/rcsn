@@ -81,6 +81,7 @@ extension FeeRecordsWrite on FeeRepository {
             ..._stamp(),
           });
         }));
+    await syncStatus(number);
     return ref.id;
   }
 }

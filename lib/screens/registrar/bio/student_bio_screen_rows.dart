@@ -15,6 +15,11 @@ extension _StudentBioRows on _StudentBioScreenState {
             label: const Text('Admission application and documents'),
           ),
         ),
+      StudentContactCard(
+        sharedKey: widget.bioKey,
+        name: widget.label,
+        office: _myOffice(context),
+      ),
       if (!_loaded && _busy) const LinearProgressIndicator(),
       if (!_loaded && _error != null)
         OutlinedButton(
@@ -66,5 +71,13 @@ extension _StudentBioRows on _StudentBioScreenState {
       if (_error != null) AppInlineError(failure: _error!),
       if (_note != null) Text(_note!),
     ];
+  }
+
+  /// The office the viewer works in; the Principal has none and only views.
+  Office? _myOffice(BuildContext context) {
+    final access = StaffAccess.of(context);
+    if (access.isRegistrarDuty) return Office.registrar;
+    if (access.isBursarDuty) return Office.bursar;
+    return null;
   }
 }

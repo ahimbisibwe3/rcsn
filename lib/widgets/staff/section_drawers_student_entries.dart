@@ -58,6 +58,30 @@ List<DrawerEntry> _studentEntries(
           if (access.canVerifyStudentAccounts)
             entry(Icons.how_to_reg, 'Account requests', 'student-requests',
                 AppRoutes.registrarStudentRequests),
+          if (access.isRegistrarDuty)
+            DrawerEntry(
+              icon: Icons.sync_alt,
+              label: 'Changes by the Bursar',
+              unread: StudentContactRepository().unreadFor(Office.registrar),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const OfficeAlertsScreen(viewer: Office.registrar),
+                ),
+              ),
+            ),
+          if (access.isBursarDuty)
+            DrawerEntry(
+              icon: Icons.sync_alt,
+              label: 'Changes by the Registrar',
+              unread: StudentContactRepository().unreadFor(Office.bursar),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const OfficeAlertsScreen(viewer: Office.bursar),
+                ),
+              ),
+            ),
           if (access.canSeeFees && !access.isBursar)
             entry(Icons.payments, 'Student fees', 'fees',
                 AppRoutes.principalFees),

@@ -32,6 +32,7 @@ extension FeeRecordsWriteSetTuition on FeeRepository {
             ..._stamp(),
           });
         }));
+    await syncStatus(FeeStatusSync.paymentOfFeeId(feeId));
   }
 
   /// Adds payment and total atomically; a [paymentId] records only once.
@@ -79,5 +80,6 @@ extension FeeRecordsWriteSetTuition on FeeRepository {
             ..._stamp(),
           });
         }));
+    await syncStatus(FeeStatusSync.paymentOfFeeId(feeId));
   }
 }

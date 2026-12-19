@@ -15,6 +15,7 @@ import '../../../screens/bursar/circular/circular_receipts_screen.dart';
 import '../../../screens/bursar/circular/circular_list_screen.dart';
 import '../../../screens/bursar/detail/bursar_fee_detail_screen.dart';
 import '../../../screens/bursar/dashboard/bursar_dashboard_screen.dart';
+import '../../../screens/bursar/directory/bursar_students_screen.dart';
 
 List<RouteBase> bursarRoutes() => [
   // Bursar
@@ -60,7 +61,7 @@ List<RouteBase> bursarRoutes() => [
         : const CircularListScreen(),
   ),
   GoRoute(path: AppRoutes.bursarDashboard, builder: (_, __) => const StaffHomeScreen()),
-  GoRoute(path: AppRoutes.bursarFees, builder: (_, __) => const BursarDashboardScreen()),
+  GoRoute(path: AppRoutes.bursarFees, builder: (_, __) => const BursarStudentsScreen()),
   GoRoute(
     path: AppRoutes.bursarAdd,
     builder: (_, state) {

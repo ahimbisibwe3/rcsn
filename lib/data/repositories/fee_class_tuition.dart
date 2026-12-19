@@ -68,6 +68,9 @@ extension FeeClassTuition on FeeRepository {
               _commitTuition(group, tuition, why),
           ]);
         }
+        for (final number in {for (final r in changing) r.paymentNumber}) {
+          await syncStatus(number);
+        }
       });
 
   Future<void> _commitTuition(

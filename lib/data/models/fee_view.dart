@@ -24,6 +24,9 @@ class FeeView {
           reference: p['reference'] as String,
           recordedAt:
               DateTime.tryParse(p['createdAt'] as String? ?? '')?.toLocal(),
+          paidAt: DateTime.tryParse(p['paidAt'] as String? ?? '')?.toLocal(),
+          recordedBy: SlipPerson.fromJson(p['recordedBy']),
+          preparedBy: SlipPerson.fromJson(p['preparedBy']),
         ),
     ]);
   }

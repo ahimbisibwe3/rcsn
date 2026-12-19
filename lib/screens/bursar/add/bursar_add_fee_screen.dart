@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/academic_structure.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/utils/fee_totals.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/utils/student_number.dart';
 import '../../../data/models/student_fee.dart';
@@ -35,6 +36,7 @@ class _BursarAddFeeScreenState extends State<BursarAddFeeScreen> {
   late final _number =
       TextEditingController(text: widget.from?.paymentNumber);
   final _tuition = TextEditingController();
+  final _brought = TextEditingController();
   final _guardians = [TextEditingController(), TextEditingController()];
 
   ProgramType? _track;
@@ -42,6 +44,10 @@ class _BursarAddFeeScreenState extends State<BursarAddFeeScreen> {
   int? _semester;
   int _pickerVersion = 0; // rebuilds the picker after a lookup
   String? _lookupNote;
+
+  /// The student's records already on file; null until looked up.
+  List<StudentFee>? _records;
+  bool get _known => _records?.isNotEmpty ?? false;
 
   /// The tuition last filled in from the class, so a typed one is kept.
   String _filled = '';
@@ -61,6 +67,7 @@ class _BursarAddFeeScreenState extends State<BursarAddFeeScreen> {
         _find();
       } else {
         _fillTuition();
+        _loadBalance();
       }
     }
   }
@@ -81,6 +88,7 @@ class _BursarAddFeeScreenState extends State<BursarAddFeeScreen> {
     _name.dispose();
     _number.dispose();
     _tuition.dispose();
+    _brought.dispose();
     for (final c in _guardians) {
       c.dispose();
     }
@@ -90,7 +98,7 @@ class _BursarAddFeeScreenState extends State<BursarAddFeeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add fee record')),
+      appBar: AppBar(title: const Text('Open student record')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(

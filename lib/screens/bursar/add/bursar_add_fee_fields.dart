@@ -37,6 +37,7 @@ extension _BursarAddFeeFields on _BursarAddFeeScreenState {
           _track = track;
           _year = year;
           _semester = semester;
+          setState(() {});
           _fillTuition();
         },
       ),
@@ -55,7 +56,10 @@ extension _BursarAddFeeFields on _BursarAddFeeScreenState {
             ? null
             : 'Enter the tuition in shillings',
       ),
-      for (var i = 0; i < 2; i++) ...[
+      ..._broughtForward(),
+      // Guardian names are already on file for a student with records.
+      if (!_known)
+        for (var i = 0; i < 2; i++) ...[
         const SizedBox(height: 12),
         AppTextField(
           controller: _guardians[i],
@@ -69,6 +73,38 @@ extension _BursarAddFeeFields on _BursarAddFeeScreenState {
       if (_error != null) AppInlineError(failure: _error!),
       const SizedBox(height: 20),
       FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
+    ];
+  }
+
+  List<Widget> _broughtForward() {
+    final earlier = owingBefore(_records ?? const [], _year, _semester);
+    return [
+      if (!_known) ...[
+        const SizedBox(height: 12),
+        AppTextField(
+          controller: _brought,
+          label: 'Brought forward from before (UGX, optional)',
+          keyboardType: TextInputType.number,
+          validator: (v) => (v ?? '').trim().isEmpty ||
+                  (parseUgx(v!) ?? 0) > 0
+              ? null
+              : 'Enter an amount in shillings, or leave empty',
+        ),
+        TextButton(
+          onPressed: _busy ? null : _loadBalance,
+          child: const Text('Fetch balance from the circular'),
+        ),
+      ],
+      if (earlier.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(
+          'Still owing from earlier (pay these on their own records): '
+          '${[
+            for (final f in earlier)
+              'Y${f.year} S${f.semester} ${formatUgx(f.balance)}'
+          ].join(', ')}',
+        ),
+      ],
     ];
   }
 }

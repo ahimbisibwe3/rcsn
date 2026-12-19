@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/utils/money.dart';
 import '../../../data/models/student_fee.dart';
@@ -7,6 +8,7 @@ import '../../../widgets/common/app_error_display.dart';
 import '../../../widgets/forms/app_text_field.dart';
 
 part 'payment_dialog_is_correction.dart';
+part 'payment_dialog_date.dart';
 
 class PaymentDialog extends StatefulWidget {
   final FeeRepository repository;
@@ -22,6 +24,7 @@ class _PaymentDialogState extends State<PaymentDialog> {
   final _amount = TextEditingController();
   final _reference = TextEditingController();
   PaymentMethod _method = PaymentMethod.bank;
+  DateTime _paidAt = DateTime.now();
   AppFailure? _error;
   bool _busy = false;
 
@@ -51,6 +54,7 @@ class _PaymentDialogState extends State<PaymentDialog> {
                 ],
                 onChanged: (m) => setState(() => _method = m!),
               ),
+              _paidAtTile(),
               AppTextField(
                 controller: _amount,
                 label: _isCorrection

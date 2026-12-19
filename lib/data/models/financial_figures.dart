@@ -16,7 +16,7 @@ class FinancialFigures {
     var overpaid = 0;
     final owing = <ProgramType, int>{};
     for (final f in fees) {
-      billed += f.tuition;
+      billed += f.demand;
       paid += f.paid;
       if (f.balance > 0) {
         outstanding += f.balance;

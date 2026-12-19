@@ -21,7 +21,7 @@ void main() {
   test('CSV quotes text and disarms formulas', () {
     final csv = utf8.decode(feesCsv([fee(name: '=Mary "M", A', paid: 1200)]));
     expect(csv, contains('"\'=Mary ""M"", A","PN12345"'));
-    expect(csv, contains(',1000,1200,-200,"Cleared"'));
+    expect(csv, contains(',1000,0,1200,-200,"Cleared"'));
   });
 
   test('earlier balances block clearance, later ones do not', () {

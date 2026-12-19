@@ -62,6 +62,7 @@ extension _BursarAddFeeActions on _BursarAddFeeScreenState {
         }
       });
       _fillTuition();
+      if (StudentFee.numberError(_number.text) == null) await _loadBalance();
     } catch (_) {
       if (mounted) {
         setState(() => _error = const UnknownFailure(
@@ -69,6 +70,30 @@ extension _BursarAddFeeActions on _BursarAddFeeScreenState {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Looks at the student's records on file. With none, the balance the
+  /// circulars show as behind becomes the starting figure (still editable).
+  Future<void> _loadBalance() async {
+    final code = StudentFee.normalizeNumber(_number.text);
+    if (StudentFee.numberError(code) != null) {
+      setState(() =>
+          _error = const UnknownFailure('Enter the payment code first.'));
+      return;
+    }
+    try {
+      final repo = FeeRepository();
+      final records = await repo.recordsFor(code);
+      final owed = records.isEmpty ? await repo.openingBalanceFor(code) : 0;
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        _records = records;
+        _brought.text = owed > 0 ? owed.toString() : '';
+      });
+    } on AppFailure catch (e) {
+      if (mounted) setState(() => _error = e);
     }
   }
 }

@@ -94,7 +94,7 @@ class _BursarStudentsScreenState extends State<BursarStudentsScreen> {
             : FloatingActionButton.extended(
                 onPressed: () => context.push(AppRoutes.bursarAdd),
                 icon: const Icon(Icons.note_add),
-                label: const Text('Add fee record'),
+                label: const Text('Open student record'),
               ),
         body: StreamBuilder<List<StudentEntry>>(
           stream: _entries,

@@ -58,6 +58,8 @@ extension _FeeDetailInfo on _BursarFeeDetailScreenState {
   List<Widget> _amounts(StudentFee fee) {
     return [
       _row('Tuition', formatUgx(fee.tuition)),
+      if (fee.broughtForward > 0)
+        _row('Brought forward', formatUgx(fee.broughtForward)),
       _row('Paid', formatUgx(fee.paid)),
       _row(
         fee.balance < 0 ? 'Credit' : 'Balance',

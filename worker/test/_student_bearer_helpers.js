@@ -91,7 +91,10 @@ async function outbound(request) {
       return MfResponse.json(id ? [{ document: doc(students[id], `x/${id}`) }] : [{}]);
     }
     if (collection === 'payments') {
-      return MfResponse.json([{ document: doc({ amount: 400, method: 'bank', reference: 'R1' }) }]);
+      return MfResponse.json([{ document: doc({
+        amount: 400, method: 'bank', reference: 'R1',
+        recordedBy: 'bursar1', preparedBy: 'assistant1',
+      }) }]);
     }
     if (collection === 'student_fees') {
       const field = q.where.fieldFilter.field.fieldPath;
@@ -148,6 +151,8 @@ beforeEach(async () => {
   ];
   docs = {
     'staff/reg': { role: 'registrar', status: 'active' },
+    'staff/bursar1': { name: 'Grace Namuli', role: 'bursar' },
+    'staff/assistant1': { name: 'Peter Okello', role: 'bursarAssistant' },
     'subjects/anatomy': { programType: 'certificateNursing' },
     'student_links/s1': link('id1', '001'),
     'student_links/s2': link('id2', '002'),

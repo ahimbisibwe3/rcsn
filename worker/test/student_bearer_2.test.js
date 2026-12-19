@@ -57,6 +57,13 @@ describe('student Bearer: fees', () => {
     assert.equal(res.status, 200);
     assert.equal((await res.json()).records[0].paymentNumber, 'PN1001');
   });
+  it('shows who recorded and prepared each payment, and the brought-forward amount', async () => {
+    const body = await (await ask(pinned('s1'), {})).json();
+    const [record] = body.records;
+    assert.deepEqual(record.payments[0].recordedBy, { name: 'Grace Namuli', position: 'bursar' });
+    assert.equal(record.payments[0].preparedBy.name, 'Peter Okello');
+    assert.equal(record.broughtForward, 0);
+  });
   it('ignores a typed payment code and a typed student number', async () => {
     const res = await ask(pinned('s1'), { code: 'PN1002', studentNumber: num('002') });
     assert.equal(res.status, 200);

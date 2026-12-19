@@ -33,6 +33,7 @@ extension _BursarAddFeeActionsSave on _BursarAddFeeScreenState {
           year: _year!,
           semester: _semester!,
           tuition: parseUgx(_tuition.text)!,
+          broughtForward: _known ? 0 : (parseUgx(_brought.text) ?? 0),
         );
       } on SentForApproval {
         // The names are proposed as well, then the notice is shown.

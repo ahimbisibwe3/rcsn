@@ -18,7 +18,8 @@ extension _BursarFeeDetailScreenStateRow on _BursarFeeDetailScreenState {
           if (snapshot.hasError) {
             return const Text('Could not load the payments.');
           }
-          final payments = snapshot.data ?? [];
+          final payments = [...?snapshot.data]..sort((a, b) =>
+              (b.when ?? DateTime(0)).compareTo(a.when ?? DateTime(0)));
           if (payments.isEmpty) return const Text('No payments recorded.');
           return Column(
             children: [
@@ -28,7 +29,7 @@ extension _BursarFeeDetailScreenStateRow on _BursarFeeDetailScreenState {
                   title: Text(formatUgx(p.amount)),
                   subtitle: Text(
                     '${p.method.label} · ${p.reference}'
-                    '${p.recordedAt == null ? '' : '\n${DateFormat('d MMM yyyy, HH:mm').format(p.recordedAt!)}'}',
+                    '${p.when == null ? '' : '\nPaid ${DateFormat('d MMM yyyy, HH:mm').format(p.when!)}'}',
                   ),
                 ),
             ],

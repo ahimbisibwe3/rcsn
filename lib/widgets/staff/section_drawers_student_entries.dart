@@ -85,12 +85,9 @@ List<DrawerEntry> _studentEntries(
           if (access.canSeeFees && !access.isBursar)
             entry(Icons.payments, 'Student fees', 'fees',
                 AppRoutes.principalFees),
-          if (access.isBursarDuty) ...[
+          if (access.isBursarDuty)
             entry(Icons.payments, 'Student fees', 'fees',
                 AppRoutes.bursarFees),
-            entry(Icons.note_add, 'Add fee record', 'add-fee',
-                AppRoutes.bursarAdd),
-          ],
           // The Bursar and assistants; an assistant's change goes for approval.
           if (access.isBursarDuty)
             entry(Icons.description, 'Circulars', 'circulars',

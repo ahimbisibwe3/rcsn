@@ -39,6 +39,7 @@ extension FeeRecordsWriteSetTuition on FeeRepository {
     String feeId,
     FeePayment payment, {
     String? paymentId,
+    String? preparedBy,
   }) async {
     await ConnectivityGuard.requireOnline();
     await FeeRepository._gate.hold(
@@ -51,6 +52,8 @@ extension FeeRecordsWriteSetTuition on FeeRepository {
         'method': payment.method.name,
         'reference': payment.reference.trim(),
         'paidAt': (payment.paidAt ?? DateTime.now()).millisecondsSinceEpoch,
+        // Who entered it, kept if a senior approves it.
+        'preparedBy': _uid,
       },
     );
     final feeRef = _fees.doc(feeId);
@@ -83,6 +86,8 @@ extension FeeRecordsWriteSetTuition on FeeRepository {
             'method': payment.method.name,
             'reference': payment.reference.trim(),
             'paidAt': Timestamp.fromDate(paidAt),
+            if (preparedBy != null && preparedBy != _uid)
+              'preparedBy': preparedBy,
             'recordedBy': _uid,
             'createdAt': FieldValue.serverTimestamp(),
           });

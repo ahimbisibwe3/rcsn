@@ -4,6 +4,8 @@ import '../../../core/constants/academic_structure.dart';
 import '../../../core/utils/money.dart';
 import '../../../data/models/fee_view.dart';
 import '../../bursar/fee_status_label.dart';
+import '../../../data/models/student_fee.dart';
+import 'fee_card_slips.dart';
 
 class FeeCard extends StatelessWidget {
   final FeeView view;
@@ -39,6 +41,8 @@ class FeeCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             FeeStatusLabel(fee.status),
+            const SizedBox(height: 8),
+            FeeSlipButtons(view),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               title: const Text('Payments'),
@@ -50,8 +54,11 @@ class FeeCard extends StatelessWidget {
                     title: Text(formatUgx(p.amount)),
                     subtitle: Text(
                       '${p.method.label} · ${p.reference}'
-                      '${p.recordedAt == null ? '' : '\n${DateFormat('d MMM yyyy').format(p.recordedAt!)}'}',
+                      '${p.when == null ? '' : '\n${DateFormat('d MMM yyyy, HH:mm').format(p.when!)}'}',
                     ),
+                    trailing: p.method == PaymentMethod.correction
+                        ? null
+                        : ReceiptButton(view, p),
                   ),
               ],
             ),

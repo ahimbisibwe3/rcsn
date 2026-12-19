@@ -17,6 +17,8 @@ const record = { paymentNumber: 'PN12345', studentNumber: STUDENT_NUMBER, name: 
   programType: 'certificateNursing', year: 1, semester: 1, tuition: 1000, paid: 400 };
 const DOCS = {
   'fee_guardians/PN12345': { names: ['John Okot'] },
+  'staff/bursar1': { name: 'Grace Namuli', role: 'bursar' },
+  'staff/assistant1': { name: 'Peter Okello', role: 'bursarAssistant' },
   'student_bio/JAN26_U028_MCK_001': { dateOfBirth: '2006-03-14', district: 'Gulu',
     village: 'Pece', primarySchool: 'Pece Primary School', secondarySchool: '' },
 };
@@ -38,7 +40,8 @@ async function outbound(request) {
   if (path.endsWith(':runQuery')) {
     const q = (await request.json()).structuredQuery;
     if (q.from[0].collectionId === 'payments') {
-      return MfResponse.json([{ document: doc({ amount: 400, method: 'bank', reference: 'R1' }) }]);
+      return MfResponse.json([{ document: doc({ amount: 400, method: 'bank', reference: 'R1',
+        recordedBy: 'bursar1', preparedBy: 'assistant1' }) }]);
     }
     return MfResponse.json(q.where.fieldFilter.value.stringValue === 'PN12345'
       ? [{ document: doc(record, 'a/PN12345_Y1S1') }] : [{}]);
@@ -82,6 +85,10 @@ describe('fee lookup', () => {
     assert.equal(res.status, 200);
     assert.equal(res.body.records[0].paid, 400);
     assert.equal(res.body.records[0].payments[0].reference, 'R1');
+    assert.deepEqual(res.body.records[0].payments[0].recordedBy,
+      { name: 'Grace Namuli', position: 'bursar' });
+    assert.equal(res.body.records[0].payments[0].preparedBy.name, 'Peter Okello');
+    assert.equal(res.body.records[0].broughtForward, 0);
   });
   it('rejects any wrong, missing or unrecorded answer', async () => {
     for (const body of [

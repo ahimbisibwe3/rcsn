@@ -54,6 +54,7 @@ extension PendingActionExecutorTutorFee on PendingActionExecutor {
                 : DateTime.fromMillisecondsSinceEpoch(number('paidAt')),
           ),
           paymentId: actionId,
+          preparedBy: p['preparedBy'] as String?,
         );
       case PendingType.feeGuardians:
         return FeeRepository().setGuardians(

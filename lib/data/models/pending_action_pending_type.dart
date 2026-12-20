@@ -80,7 +80,6 @@ enum PendingType {
   feeCreate('fee.create', Senior.bursar, 'Open fee record'),
   feeTuition('fee.tuition', Senior.bursar, 'Change tuition'),
   feePayment('fee.payment', Senior.bursar, 'Record payment'),
-  feeGuardians('fee.guardians', Senior.bursar, 'Guardian names'),
   feeAttachStudentNumber('fee.attachStudentNumber', Senior.bursar, 'Attach student number'),
   resultClearance(
     'bursar.resultClearance',

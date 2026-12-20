@@ -1,6 +1,6 @@
 part of 'fee_repository.dart';
 
-extension FeeNumbersGuardians on FeeRepository {
+extension FeeNumbers on FeeRepository {
   /// The payment number already attached to this student, if any.
   Future<String?> numberFor(String studentNumber) async {
     if (studentNumber.trim().isEmpty) return null;
@@ -11,44 +11,6 @@ extension FeeNumbersGuardians on FeeRepository {
     return found.docs.isEmpty
         ? null
         : StudentFee.fromFirestore(found.docs.first).paymentNumber;
-  }
-
-  DocumentReference<Map<String, dynamic>> _guardians(String paymentNumber) =>
-      _firestore.collection('fee_guardians').doc(paymentNumber);
-
-  /// Parent or guardian names, used to check a parent asking for the fees.
-  Stream<List<String>> watchGuardians(String paymentNumber) =>
-      _guardians(paymentNumber).snapshots().map(
-            (doc) => List<String>.from(doc.data()?['names'] as List? ?? []),
-          );
-
-  /// Every payment code's parent names, for the shared student search.
-  Stream<Map<String, List<String>>> watchAllGuardians() =>
-      _firestore.collection('fee_guardians').snapshots().map(
-            (snap) => {
-              for (final doc in snap.docs)
-                doc.id: List<String>.from(doc.data()['names'] as List? ?? []),
-            },
-          );
-
-  /// One or two names. Blank ones are dropped.
-  Future<void> setGuardians(String paymentNumber, List<String> names) async {
-    await ConnectivityGuard.requireOnline();
-    final kept = [
-      for (final name in names)
-        if (name.trim().isNotEmpty) name.trim(),
-    ];
-    final number = StudentFee.normalizeNumber(paymentNumber);
-    await FeeRepository._gate.hold(
-      PendingType.feeGuardians,
-      target: 'fee_guardians/$number',
-      summary: 'Guardian names for $number',
-      payload: () => {'paymentNumber': number, 'names': kept},
-    );
-    await _run(
-      () => _guardians(number).set({'names': kept, ..._stamp()}),
-    );
-    await syncStatus(number);
   }
 
   /// Attaches a new student number to all records under a payment number, once.

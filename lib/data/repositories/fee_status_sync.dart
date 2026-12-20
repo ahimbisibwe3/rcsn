@@ -17,34 +17,28 @@ extension FeeStatusSync on FeeRepository {
   }
 
   /// The summary of each person among [records]: doc id (bio key of the
-  /// student number, else the payment code), statuses and parent names.
-  static Map<String, FeeSummary> summaries(
-    List<StudentFee> records, [
-    Map<String, List<String>> guardians = const {},
-  ]) {
+  /// student number, else the payment code) and statuses.
+  static Map<String, FeeSummary> summaries(List<StudentFee> records) {
     final statuses = <String, Map<String, String>>{};
-    final names = <String, List<String>>{};
     for (final fee in records) {
       final key = fee.studentNumber.isNotEmpty
           ? StudentNumber.bioKey(fee.studentNumber)
           : fee.paymentNumber;
       (statuses[key] ??= {})[semesterKey(fee.year, fee.semester)] =
           fee.status.name;
-      names[key] ??= guardians[fee.paymentNumber] ?? const [];
     }
     return {
       for (final key in statuses.keys)
-        key: FeeSummary(statuses: statuses[key]!, guardians: names[key]!),
+        key: FeeSummary(statuses: statuses[key]!),
     };
   }
 
   Map<String, dynamic> _summaryDoc(FeeSummary s) => {
         'statuses': s.statuses,
-        'guardians': s.guardians,
         ..._stamp(),
       };
 
-  /// The summaries by doc id, for the Registrar's badge and parent search.
+  /// The summaries by doc id, for the Registrar's badge.
   Stream<Map<String, FeeSummary>> watchStatusSummaries() =>
       _statusDocs.snapshots().map(
             (snap) => {
@@ -59,13 +53,8 @@ extension FeeStatusSync on FeeRepository {
       final records = await _fetch(
         _fees.where('paymentNumber', isEqualTo: paymentNumber),
       );
-      final names = List<String>.from(
-        ((await _firestore.collection('fee_guardians').doc(paymentNumber).get())
-                .data()?['names'] as List?) ??
-            const [],
-      );
       final batch = _firestore.batch();
-      summaries(records, {paymentNumber: names}).forEach((key, summary) {
+      summaries(records).forEach((key, summary) {
         batch.set(_statusDocs.doc(key), _summaryDoc(summary));
       });
       await batch.commit();
@@ -80,11 +69,7 @@ extension FeeStatusSync on FeeRepository {
   /// Bursar opens the student list.
   Future<void> reconcileStatuses(List<StudentFee> all) async {
     try {
-      final guardians = {
-        for (final doc in (await _firestore.collection('fee_guardians').get()).docs)
-          doc.id: List<String>.from((doc.data()['names'] as List?) ?? const []),
-      };
-      final want = summaries(all, guardians);
+      final want = summaries(all);
       final have = {
         for (final doc in (await _statusDocs.get()).docs)
           doc.id: FeeSummary.fromMap(doc.data()),

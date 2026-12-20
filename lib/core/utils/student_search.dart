@@ -46,7 +46,6 @@ class StudentSearch {
       _plain(e.name),
       _plain(e.studentNumber),
       _plain(e.paymentNumber),
-      for (final g in e.guardians) _plain(g),
       _plain(e.contact.phone),
       _plain(e.contact.email),
       _plain(e.contact.guardianPhone),

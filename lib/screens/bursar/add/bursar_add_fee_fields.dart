@@ -57,19 +57,6 @@ extension _BursarAddFeeFields on _BursarAddFeeScreenState {
             : 'Enter the tuition in shillings',
       ),
       ..._broughtForward(),
-      // Guardian names are already on file for a student with records.
-      if (!_known)
-        for (var i = 0; i < 2; i++) ...[
-        const SizedBox(height: 12),
-        AppTextField(
-          controller: _guardians[i],
-          label: i == 0
-              ? 'Parent or guardian full names'
-              : 'Second parent or guardian (optional)',
-          validator: (v) =>
-              (v ?? '').trim().length > 100 ? 'At most 100 characters' : null,
-        ),
-      ],
       if (_error != null) AppInlineError(failure: _error!),
       const SizedBox(height: 20),
       FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),

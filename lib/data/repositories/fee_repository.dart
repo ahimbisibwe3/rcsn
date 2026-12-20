@@ -10,7 +10,7 @@ import '../services/verification_gate.dart';
 import '../../core/utils/student_number.dart';
 import '../services/connectivity_guard.dart';
 
-part 'fee_numbers_guardians.dart';
+part 'fee_numbers.dart';
 part 'fee_class_tuition.dart';
 part 'fee_opening_balance.dart';
 part 'fee_records_write.dart';

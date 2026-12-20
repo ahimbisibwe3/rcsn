@@ -34,11 +34,6 @@ class StudentDirectoryRepository {
         seesFees
             ? _fees.watchAll()
             : Stream<List<StudentFee>>.value(const []),
-        // Parent names are stored under the payment code, which only the
-        // Bursar side may read. The Registrar gets them through fee_status.
-        seesFees
-            ? _fees.watchAllGuardians()
-            : Stream<Map<String, List<String>>>.value(const {}),
         _contacts.watchAll(),
         seesFees
             ? Stream<Map<String, FeeSummary>>.value(const {})
@@ -47,9 +42,8 @@ class StudentDirectoryRepository {
       (v) => StudentEntry.build(
         students: v[0] as List<StudentRecord>,
         fees: v[1] as List<StudentFee>,
-        guardians: v[2] as Map<String, List<String>>,
-        contacts: v[3] as Map<String, StudentContact>,
-        feeStatuses: v[4] as Map<String, FeeSummary>,
+        contacts: v[2] as Map<String, StudentContact>,
+        feeStatuses: v[3] as Map<String, FeeSummary>,
       ),
     );
   }

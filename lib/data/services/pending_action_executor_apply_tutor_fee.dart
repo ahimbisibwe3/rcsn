@@ -56,11 +56,6 @@ extension PendingActionExecutorTutorFee on PendingActionExecutor {
           paymentId: actionId,
           preparedBy: p['preparedBy'] as String?,
         );
-      case PendingType.feeGuardians:
-        return FeeRepository().setGuardians(
-          text('paymentNumber'),
-          List<String>.from(p['names'] as List),
-        );
       case PendingType.studentContactRegistrar:
       case PendingType.studentContactBursar:
         return StudentContactRepository().save(

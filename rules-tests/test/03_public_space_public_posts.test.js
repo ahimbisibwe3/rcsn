@@ -183,18 +183,13 @@ describe('student fees', () => {
     await assertFails(getDocs(collection(db, `${feePath}/payments`)));
     await assertFails(getDoc(doc(db, 'fee_numbers/PN12345')));
   });
-  it('only the bursar records guardians; only the registrar side records bio', async () => {
-    const names = (uid) => setDoc(doc(as(uid), 'fee_guardians/PN12345'),
-      { names: ['John Okot'], ...stamp(uid) });
+  it('only the registrar side records bio', async () => {
     const bio = (uid) => setDoc(doc(as(uid), 'student_bio/PN12345'),
       { dateOfBirth: '2006-03-14', district: 'Gulu', village: 'Pece',
         primarySchool: 'P', secondarySchool: 'S', ...stamp(uid) });
-    await assertSucceeds(names('bursar1'));
-    await assertFails(names('registrar1'));
     await assertSucceeds(bio('registrar1'));
     await assertFails(bio('bursar1'));
     const db = env.unauthenticatedContext().firestore();
-    await assertFails(getDoc(doc(db, 'fee_guardians/PN12345')));
     await assertFails(getDoc(doc(db, 'student_bio/PN12345')));
     await assertFails(getDoc(doc(db, 'fee_attempts/PN12345_2026-01-01')));
   });

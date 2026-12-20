@@ -25,7 +25,6 @@ const baseDocs = () => ({
   'students/s1': { name: 'Mary Anne Banda', studentNumber: NUMBER, setNumber: 6 },
   [`student_bio/${KEY}`]: { dateOfBirth: '2001-05-14' },
   'student_fees/f1': { studentNumber: NUMBER, paymentNumber: 'PAY1' },
-  'fee_guardians/PAY1': { names: ['John Banda'] },
   'staff/reg': { status: 'active', role: 'registrar' },
   'staff/boss': { status: 'active', role: 'principal' },
   'staff/burs': { status: 'active', role: 'bursar' },

@@ -1968,18 +1968,6 @@ service cloud.firestore {
       }
     }
 
-    // Parent / guardian names for a payment code, used to check parents.
-    match /fee_guardians/{number} {
-      allow read: if isBursarDuty() || isPrincipalLevel();
-      allow create, update: if isBursarWriter()
-        && request.resource.data.keys().hasOnly(['names', 'updatedBy', 'updatedAt'])
-        && request.resource.data.names is list
-        && request.resource.data.names.size() >= 1
-        && request.resource.data.names.size() <= 2
-        && isFeeStamp();
-      allow delete: if false;
-    }
-
 
     // --- circulars --- One per semester, named YYYY-MM. Fees, requirements and
     // the payment plan change every semester and for every class, so none of
@@ -2283,11 +2271,9 @@ service cloud.firestore {
     match /fee_status/{key} {
       allow read: if isRegistrarDuty() || isBursarDuty() || isPrincipalLevel();
       allow create, update: if isBursarWriter()
-        && request.resource.data.keys().hasOnly(['statuses', 'guardians', 'updatedBy', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['statuses', 'updatedBy', 'updatedAt'])
         && request.resource.data.statuses is map
         && request.resource.data.statuses.size() <= 12
-        && request.resource.data.get('guardians', []) is list
-        && request.resource.data.get('guardians', []).size() <= 2
         && isFeeStamp();
       allow delete: if false;
     }

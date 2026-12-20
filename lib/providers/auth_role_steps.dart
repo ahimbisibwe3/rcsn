@@ -19,6 +19,7 @@ extension AuthRoleSteps on AuthProvider {
     _studentAccount = false;
     _guardianOf = null;
     _guardianOfId = null;
+    _guardianName = '';
   }
 
   /// Staff first, then tutor, then a waiting application.
@@ -94,6 +95,8 @@ extension AuthRoleSteps on AuthProvider {
       if (of is String && of.isNotEmpty && id is String && id.isNotEmpty) {
         _guardianOf = of;
         _guardianOfId = id;
+        final name = claims?['guardianName'];
+        _guardianName = name is String ? name.trim() : '';
         return true;
       }
     } catch (_) {
@@ -101,6 +104,7 @@ extension AuthRoleSteps on AuthProvider {
     }
     _guardianOf = null;
     _guardianOfId = null;
+    _guardianName = '';
     return false;
   }
 

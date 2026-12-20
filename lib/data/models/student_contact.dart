@@ -4,21 +4,24 @@ class StudentContact {
   final String phone;
   final String email;
   final String guardianPhone;
+  final String guardianName;
 
   const StudentContact({
     this.phone = '',
     this.email = '',
     this.guardianPhone = '',
+    this.guardianName = '',
   });
 
   static const StudentContact empty = StudentContact();
 
-  bool get isEmpty => phone.isEmpty && email.isEmpty && guardianPhone.isEmpty;
+  bool get isEmpty => phone.isEmpty && email.isEmpty && guardianPhone.isEmpty && guardianName.isEmpty;
 
   StudentContact trimmed() => StudentContact(
         phone: phone.trim(),
         email: email.trim(),
         guardianPhone: guardianPhone.trim(),
+        guardianName: guardianName.trim(),
       );
 
   /// Missing fields are blank.
@@ -28,6 +31,7 @@ class StudentContact {
       phone: text('phone'),
       email: text('email'),
       guardianPhone: text('guardianPhone'),
+      guardianName: text('guardianName'),
     );
   }
 
@@ -35,6 +39,7 @@ class StudentContact {
         'phone': phone,
         'email': email,
         'guardianPhone': guardianPhone,
+        'guardianName': guardianName,
       };
 
   /// One line per field that differs from [before], e.g. `Phone: 0772 → 0701`.
@@ -48,6 +53,7 @@ class StudentContact {
     check('Phone', before.phone, phone);
     check('Email', before.email, email);
     check('Parent phone', before.guardianPhone, guardianPhone);
+    check('Parent name', before.guardianName, guardianName);
     return lines;
   }
 
@@ -56,8 +62,9 @@ class StudentContact {
       other is StudentContact &&
       other.phone == phone &&
       other.email == email &&
-      other.guardianPhone == guardianPhone;
+      other.guardianPhone == guardianPhone &&
+      other.guardianName == guardianName;
 
   @override
-  int get hashCode => Object.hash(phone, email, guardianPhone);
+  int get hashCode => Object.hash(phone, email, guardianPhone, guardianName);
 }

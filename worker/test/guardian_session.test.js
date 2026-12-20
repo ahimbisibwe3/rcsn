@@ -27,6 +27,13 @@ test('right number, names and password give a read-only guardian session', async
   assert.deepEqual(claims, { guardianOf: KEY, guardianOfId: 's1' });
 });
 
+test('the parent name the office saved goes into the session', async () => {
+  const w = setup();
+  w.store.set(`student_contacts/${KEY}`, { guardianName: '  Mr Okello  ' });
+  const { token } = await (await enter(w)).json();
+  assert.equal(JSON.parse(token).claims.guardianName, 'Mr Okello');
+});
+
 test('every failure is the same refusal', async () => {
   const w = setup();
   const results = [];

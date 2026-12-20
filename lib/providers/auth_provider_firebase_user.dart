@@ -17,6 +17,9 @@ extension AuthProviderFirebaseUser on AuthProvider {
   /// The students record id a guardian session is for.
   String? get guardianOfId => _guardianOfId;
 
+  /// The parent's name the Registrar or Bursar saved; empty if none.
+  String get guardianName => _guardianName;
+
   UserRole? get resolvedRole => _resolvedRole;
 
   StaffAccount? get staffAccount => _staffAccount;

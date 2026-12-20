@@ -105,6 +105,7 @@ class AuthProvider extends ChangeNotifier {
   // Worker's custom-token claims. Null for everyone else.
   String? _guardianOf;
   String? _guardianOfId;
+  String _guardianName = '';
 
   // Live own record, so role changes apply at once.
   StreamSubscription<StaffAccount?>? _staffWatch;

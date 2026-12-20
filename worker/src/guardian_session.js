@@ -38,8 +38,11 @@ export async function guardianSession(request, env, tools) {
   if (!namesOk || !passwordOk) throw new HttpError(403, NO_MATCH);
 
   await tools.deleteDocument(env, `claim_attempts/guard_${key}`);
+  // The parent's name, if the Registrar or Bursar saved one (shown in the greeting).
+  const saved = (await tools.read(env, `student_contacts/${key}`))?.guardianName;
+  const guardianName = typeof saved === 'string' ? saved.trim().slice(0, 80) : '';
   const token = await (tools.customToken ?? createCustomToken)(env, `g_${key}`, {
-    guardianOf: key, guardianOfId: student.id,
+    guardianOf: key, guardianOfId: student.id, ...(guardianName ? { guardianName } : {}),
   });
   return json({ token });
 }

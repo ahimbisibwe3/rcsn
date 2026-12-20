@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/models/subject.dart';
 import '../../../data/repositories/structure_repository.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/student_provider.dart';
 import '../../../widgets/common/app_empty_state.dart';
 import '../../../widgets/common/app_error_display.dart';
@@ -16,6 +17,7 @@ import '../../../widgets/common/app_loading_indicator.dart';
 import '../../../widgets/discipline/discipline_tile.dart';
 import '../../../widgets/placement/placement_tile.dart';
 import '../../../data/models/student_record.dart';
+import 'guardian_notice.dart';
 import 'student_info_card.dart';
 import 'student_notice_bell.dart';
 import 'student_subject_tile.dart';
@@ -51,7 +53,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Hi, ${student.name.split(' ').first}'),
+        title: Text(_greeting(context, student)),
         actions: _appBarActions(context, student),
       ),
       // Scroll the whole page for small phones.
@@ -59,6 +61,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (context.read<StudentProvider>().isGuardian)
+              GuardianNotice(studentName: student.name),
             ..._linkChildren(context, student),
             ..._subjectChildren(context, student),
           ],

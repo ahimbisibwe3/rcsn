@@ -47,6 +47,7 @@ class _StudentContactCardState extends State<StudentContactCard> {
                 const SizedBox(height: 8),
                 Text('Student phone: ${show(contact.phone)}'),
                 Text('Student email: ${show(contact.email)}'),
+                Text('Parent name: ${show(contact.guardianName)}'),
                 Text('Parent phone: ${show(contact.guardianPhone)}'),
                 if (widget.office != null)
                   Align(

@@ -1,6 +1,16 @@
 part of 'student_dashboard_screen.dart';
 
 extension _StudentDashboardTopChildren on _StudentDashboardScreenState {
+  /// A student is greeted by first name; a parent or guardian by the name the
+  /// Registrar or Bursar saved, or "parent/guardian" if none.
+  String _greeting(BuildContext context, StudentRecord student) {
+    if (!context.read<StudentProvider>().isGuardian) {
+      return 'Hi, ${student.name.split(' ').first}';
+    }
+    final name = context.read<AuthProvider>().guardianName;
+    return 'Hi, ${name.isEmpty ? 'parent/guardian' : name}';
+  }
+
   List<Widget> _appBarActions(BuildContext context, StudentRecord student) {
     return [
       StudentNoticeBell(

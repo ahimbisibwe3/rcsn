@@ -63,6 +63,8 @@ class _StudentContactDialogState extends State<StudentContactDialog> {
   late final _email = TextEditingController(text: widget.initial.email);
   late final _parentPhone =
       TextEditingController(text: widget.initial.guardianPhone);
+  late final _parentName =
+      TextEditingController(text: widget.initial.guardianName);
   AppFailure? _error;
   bool _busy = false;
 
@@ -71,6 +73,7 @@ class _StudentContactDialogState extends State<StudentContactDialog> {
     _phone.dispose();
     _email.dispose();
     _parentPhone.dispose();
+    _parentName.dispose();
     super.dispose();
   }
 
@@ -96,6 +99,7 @@ class _StudentContactDialogState extends State<StudentContactDialog> {
           phone: _phone.text,
           email: _email.text,
           guardianPhone: _parentPhone.text,
+          guardianName: _parentName.text,
         ),
         office: widget.office,
       );
@@ -145,6 +149,13 @@ class _StudentContactDialogState extends State<StudentContactDialog> {
                 label: 'Student email',
                 keyboardType: TextInputType.emailAddress,
                 validator: _emailError,
+              ),
+              AppTextField(
+                controller: _parentName,
+                label: 'Parent or guardian name',
+                validator: (v) => (v ?? '').trim().length > 80
+                    ? 'At most 80 characters'
+                    : null,
               ),
               AppTextField(
                 controller: _parentPhone,

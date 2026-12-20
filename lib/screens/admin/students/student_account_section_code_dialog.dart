@@ -16,6 +16,49 @@ class _ActivationCodeDialog extends StatefulWidget {
 
 class _ActivationCodeDialogState extends State<_ActivationCodeDialog> {
   bool _qr = false;
+  late String _phone = widget.issued.phone.trim();
+  final _phoneField = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _phoneField.dispose();
+    super.dispose();
+  }
+
+  /// No phone on file: the Registrar types it here and it is saved to the
+  /// student's contacts (recorded like any contact change), so the code does
+  /// not have to be thrown away to add it.
+  Future<void> _savePhone() async {
+    final value = _phoneField.text.trim();
+    final messenger = ScaffoldMessenger.of(context);
+    if (value.length < 7) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Enter a valid phone number.')),
+      );
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final contacts = StudentContactRepository();
+      final key = StudentNumber.bioKey(widget.studentNumber);
+      final before = await contacts.load(key);
+      await contacts.save(
+        key,
+        StudentContact(
+          phone: value,
+          email: before.email,
+          guardianPhone: before.guardianPhone,
+        ),
+        office: Office.registrar,
+      );
+      if (mounted) setState(() => _phone = value);
+    } on AppFailure catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   String get _grouped =>
       '${widget.issued.code.substring(0, 4)}-${widget.issued.code.substring(4)}';
@@ -24,9 +67,8 @@ class _ActivationCodeDialogState extends State<_ActivationCodeDialog> {
       'RCSN: download your admission form here: ${widget.issued.link} '
       'Valid 24 hours.';
 
-  Uri get _sms => Uri.parse(
-    'sms:${widget.issued.phone}?body=${Uri.encodeComponent(_message)}',
-  );
+  Uri get _sms =>
+      Uri.parse('sms:$_phone?body=${Uri.encodeComponent(_message)}');
 
   Future<void> _send() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -47,7 +89,7 @@ class _ActivationCodeDialogState extends State<_ActivationCodeDialog> {
     final issued = widget.issued;
     final until = issued.expiresAt.toLocal();
     final time = TimeOfDay.fromDateTime(until).format(context);
-    final hasPhone = issued.phone.trim().isNotEmpty;
+    final hasPhone = _phone.isNotEmpty;
     return AlertDialog(
       title: const Text('Activation code'),
       content: SingleChildScrollView(
@@ -71,16 +113,27 @@ class _ActivationCodeDialogState extends State<_ActivationCodeDialog> {
             Text(
               'Shown once. It works once and expires on '
               '${until.day}/${until.month}/${until.year} at $time. The student '
-              'gets it on their admission form, through the link below.',
+              'gets it on their admission form, through the link sent to their phone.',
             ),
             const SizedBox(height: 12),
-            if (!hasPhone)
+            if (!hasPhone) ...[
               const Text(
-                'No phone number is on file for this student. Add it in their '
-                'contacts, then issue a new code to send the link.',
-              )
-            else ...[
-              Text('Send the link to ${issued.phone}'),
+                'No phone number is on file for this student. Enter it to '
+                'save it to their contacts and send the link.',
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _phoneField,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Student phone'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _saving ? null : _savePhone,
+                child: Text(_saving ? 'Saving…' : 'Save phone'),
+              ),
+            ] else ...[
+              Text('Send the link to $_phone'),
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: _send,

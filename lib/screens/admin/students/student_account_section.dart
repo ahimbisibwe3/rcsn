@@ -6,6 +6,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/utils/student_number.dart';
+import '../../../data/models/office_alert.dart';
+import '../../../data/models/student_contact.dart';
+import '../../../data/repositories/student_contact_repository.dart';
 import '../../../data/services/student_account_api.dart';
 
 part 'student_account_section_run.dart';

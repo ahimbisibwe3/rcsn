@@ -6,11 +6,13 @@
     match /student_contacts/{key} {
       function contactShapeOk() {
         return request.resource.data.keys().hasOnly(
-             ['phone', 'email', 'guardianPhone', 'updatedBy', 'updatedAt'])
+             ['phone', 'email', 'guardianPhone', 'guardianName', 'updatedBy', 'updatedAt'])
           && request.resource.data.get('phone', '') is string
           && request.resource.data.get('phone', '').size() <= 30
           && request.resource.data.get('guardianPhone', '') is string
           && request.resource.data.get('guardianPhone', '').size() <= 30
+          && request.resource.data.get('guardianName', '') is string
+          && request.resource.data.get('guardianName', '').size() <= 80
           && request.resource.data.get('email', '') is string
           && request.resource.data.get('email', '').size() <= 120
           && isFeeStamp();

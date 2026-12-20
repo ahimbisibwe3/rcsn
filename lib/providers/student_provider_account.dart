@@ -1,21 +1,7 @@
 // ignore_for_file: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
 part of 'student_provider.dart';
 
-extension StudentProviderChangePin on StudentProvider {
-  /// Settings: a new PIN. The caller has just signed in again (see
-  /// [AuthService.reauthenticate]); the server refuses otherwise. Returns
-  /// whether it worked, with the reason in [lastError] if not.
-  Future<bool> changePin(String newPin) async {
-    var ok = false;
-    await _guarded(() async {
-      await _refreshToken();
-      await _api.setPin(newPin);
-      await _refreshToken();
-      ok = true;
-    });
-    return ok;
-  }
-
+extension StudentProviderAccount on StudentProvider {
   /// Sets or changes the username (the Worker checks the shape, that it is
   /// free and the 30-day gap). True when saved.
   Future<bool> setUsername(String username) async {
@@ -48,9 +34,9 @@ extension StudentProviderChangePin on StudentProvider {
     notifyListeners();
   }
 
-  /// Ends the PIN session on the server so the next sign-in asks for the PIN.
-  /// Best effort: offline, the claim runs out by itself within 12 hours.
-  Future<void> endPinSession() async {
+  /// Ends the session on the server. Best effort: offline, any leftover claim
+  /// runs out by itself.
+  Future<void> endServerSession() async {
     try {
       await _api.endSession();
     } catch (_) {}
@@ -58,7 +44,7 @@ extension StudentProviderChangePin on StudentProvider {
 
   /// Sign out of the student account on this phone (Settings, borrowed phones).
   Future<void> clearSession() async {
-    await endPinSession();
+    await endServerSession();
     await _auth?.signOut();
   }
 

@@ -6,19 +6,8 @@ extension StudentProviderStage on StudentProvider {
 
   AppFailure? get lastError => _lastError;
 
-  /// The details to confirm, while [stage] is [StudentStage.confirm].
-  ClaimPreview? get preview => _preview;
-
   /// A request is running; disable the buttons.
   bool get isBusy => _busy;
-
-  /// Five wrong PINs in a row lock the account for 15 minutes.
-  bool get isLocked => _locked;
-
-  /// Waiting for the Registrar; [stage] stays [StudentStage.welcome].
-  bool get isAwaitingVerification => _pending;
-
-  String? get rejectionReason => _rejectionReason;
 
   /// True until the first answer about who is signed in; show loading.
   bool get isRestoring => _isRestoring;
@@ -30,7 +19,7 @@ extension StudentProviderStage on StudentProvider {
 
   bool get hasActiveSession => _currentStudent != null;
 
-  /// Linked, PIN checked, and enrolled. Check this, not just [hasActiveSession].
+  /// Linked and enrolled. Check this, not just [hasActiveSession].
   bool get isUsableSession =>
       _stage == StudentStage.active &&
       _currentStudent != null &&
@@ -58,38 +47,14 @@ extension StudentProviderStage on StudentProvider {
     );
   }
 
-  /// Goes back to the PIN screen when the PIN session runs out while the app
-  /// is open.
-  Future<void> _watchExpiry(int run) async {
-    int? until;
-    try {
-      until = await _pinUntil();
-    } catch (_) {
-      return;
-    }
-    if (run != _run || until == null) return;
-    _expiry?.cancel();
-    final left = until - _nowSeconds;
-    _expiry = Timer(Duration(seconds: left > 0 ? left : 0), () {
-      if (_stage != StudentStage.active) return;
-      _currentStudent = null;
-      _show(StudentStage.enterPin);
-    });
-  }
-
   void _reset() {
-    _expiry?.cancel();
     _run++;
     _uid = null;
     _guardianOfId = null;
     _emailVerified = true;
     _stage = StudentStage.signedOut;
     _currentStudent = null;
-    _preview = null;
     _lastError = null;
-    _locked = false;
-    _pending = false;
-    _rejectionReason = null;
     _busy = false;
     _isRestoring = false;
     notifyListeners();

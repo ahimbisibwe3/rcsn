@@ -15,25 +15,10 @@ enum StudentStage {
   /// Signed in, no student number linked: "Welcome to rcsn".
   welcome,
 
-  /// The form: student number, full names, date of birth.
+  /// The form: student number, full names and the activation code.
   claim,
 
-  /// The matched record, to accept or cancel.
-  confirm,
-
-  /// The details did not match and the Registrar was asked to check them.
-  awaitingRegistrar,
-
-  /// Linked, no PIN yet.
-  setPin,
-
-  /// Linked with a PIN, and the PIN has not been entered for this session.
-  enterPin,
-
-  /// Forgotten PIN: the five details.
-  resetPin,
-
-  /// Linked, PIN checked: the dashboard.
+  /// Linked: the dashboard.
   active,
 
   /// The server could not be reached or the record is missing; Retry.

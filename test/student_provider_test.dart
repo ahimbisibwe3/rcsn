@@ -11,14 +11,8 @@ import 'package:rcsn_mobile_app/providers/student_provider.dart';
 // PIN. Every server call is faked.
 
 class _FakeApi implements StudentAccountApi {
-  StudentAccountStatus status0 = const StudentAccountStatus(
-    linked: false,
-    pinSet: false,
-    locked: false,
-  );
+  StudentAccountStatus status0 = const StudentAccountStatus(linked: false);
   Object? statusError;
-  Object? claimError;
-  Object? pinError;
   final calls = <String>[];
 
   @override
@@ -26,38 +20,6 @@ class _FakeApi implements StudentAccountApi {
     calls.add('status');
     if (statusError != null) throw statusError!;
     return status0;
-  }
-
-  @override
-  Future<ClaimPreview> claim({
-    required String studentNumber,
-    required String fullNames,
-    required String dateOfBirth,
-  }) async {
-    calls.add('claim $studentNumber');
-    if (claimError != null) throw claimError!;
-    return const ClaimPreview(
-      name: 'Mary Anne Banda',
-      studentNumber: 'ADM-JULY26-DNE-024',
-      programType: 'certificateNursing',
-      status: 'active',
-      ticket: 'ticket-1',
-    );
-  }
-
-  @override
-  Future<void> acceptClaim(String ticket) async => calls.add('accept $ticket');
-
-  @override
-  Future<void> setPin(String pin) async {
-    calls.add('setPin');
-    if (pinError != null) throw pinError!;
-  }
-
-  @override
-  Future<void> verifyPin(String pin) async {
-    calls.add('verifyPin');
-    if (pinError != null) throw pinError!;
   }
 
   @override
@@ -111,18 +73,15 @@ class _Rig {
   final api = _FakeApi();
   final links = _FakeLinks();
   final students = _FakeStudents();
-  int? pinUntil;
   bool verified = false;
   int tokenRefreshes = 0;
   late final StudentProvider provider = StudentProvider(
     api: api,
     links: links,
     repository: students,
-    pinUntil: () async => pinUntil,
     refreshToken: () async => tokenRefreshes++,
     refreshEmailVerified: () async => verified,
     sendVerification: () async {},
-    now: () => DateTime.fromMillisecondsSinceEpoch(1000 * 1000),
   );
 
   void signIn({bool emailVerified = true}) => provider.syncAccount(
@@ -169,19 +128,12 @@ void main() {
   });
 
   test('a linked account opens the dashboard with no PIN at all', () async {
-    for (final pinSet in [true, false]) {
-      final rig = _Rig()
-        ..api.status0 = StudentAccountStatus(
-          linked: true,
-          pinSet: pinSet,
-          locked: false,
-        );
-      rig.signIn();
-      await _settle();
-      expect(rig.provider.stage, StudentStage.active, reason: 'pinSet $pinSet');
-      expect(rig.provider.isUsableSession, isTrue);
-      expect(rig.provider.currentStudent?.studentNumber, 'ADM-JULY26-DNE-024');
-    }
+    final rig = _Rig()..api.status0 = const StudentAccountStatus(linked: true);
+    rig.signIn();
+    await _settle();
+    expect(rig.provider.stage, StudentStage.active);
+    expect(rig.provider.isUsableSession, isTrue);
+    expect(rig.provider.currentStudent?.studentNumber, 'ADM-JULY26-DNE-024');
   });
 
   test('a badly formed number never reaches the server', () async {
@@ -204,11 +156,7 @@ void main() {
     () async {
       final rig = _Rig()
         ..links.link = null
-        ..api.status0 = const StudentAccountStatus(
-          linked: true,
-          pinSet: false,
-          locked: false,
-        );
+        ..api.status0 = const StudentAccountStatus(linked: true);
       rig.signIn();
       await _settle();
       expect(rig.provider.stage, StudentStage.welcome);
@@ -218,11 +166,7 @@ void main() {
   test('a suspended student is signed in but not usable', () async {
     final rig = _Rig()
       ..students.status = StudentStatus.suspended
-      ..api.status0 = const StudentAccountStatus(
-        linked: true,
-        pinSet: false,
-        locked: false,
-      );
+      ..api.status0 = const StudentAccountStatus(linked: true);
     rig.signIn();
     await _settle();
     expect(rig.provider.stage, StudentStage.active);
@@ -253,11 +197,7 @@ void main() {
 
   test('signing out of the account clears the student and the steps', () async {
     final rig = _Rig()
-      ..api.status0 = const StudentAccountStatus(
-        linked: true,
-        pinSet: false,
-        locked: false,
-      );
+      ..api.status0 = const StudentAccountStatus(linked: true);
     rig.signIn();
     await _settle();
     expect(rig.provider.isUsableSession, isTrue);

@@ -1,4 +1,3 @@
-import '../models/student_claim_request.dart';
 
 import 'dart:convert';
 
@@ -13,8 +12,7 @@ part 'student_account_api_staff.dart';
 part 'student_account_api_extra.dart';
 part 'student_account_api_activation.dart';
 
-/// Client for the Worker's /student endpoints. The PIN is only ever sent to
-/// the Worker; nothing here stores it.
+/// Client for the Worker's /student endpoints.
 class StudentAccountApi {
   final http.Client _client;
   final Future<String?> Function() _idToken;
@@ -35,61 +33,10 @@ class StudentAccountApi {
 
   Future<StudentAccountStatus> status() async {
     final data = await _send('GET', '/student/status');
-    return StudentAccountStatus(
-      linked: data['linked'] == true,
-      pinSet: data['pinSet'] == true,
-      locked: data['locked'] == true,
-      pending: data['pending'] == true,
-      rejectionReason: data['rejectionReason'] as String?,
-    );
+    return StudentAccountStatus(linked: data['linked'] == true);
   }
 
-  /// Checks the number, names and date of birth together. A mismatch is one
-  /// generic 403 that never says which part was wrong. [dateOfBirth] is
-  /// YYYY-MM-DD.
-  Future<ClaimPreview> claim({
-    required String studentNumber,
-    required String fullNames,
-    required String dateOfBirth,
-  }) async {
-    final data = await _send(
-      'POST',
-      '/student/claim',
-      body: {
-        'studentNumber': studentNumber,
-        'fullNames': fullNames,
-        'dateOfBirth': dateOfBirth,
-      },
-    );
-    final student = (data['student'] as Map).cast<String, dynamic>();
-    return ClaimPreview(
-      name: (student['name'] as String?) ?? '',
-      studentNumber: (student['studentNumber'] as String?) ?? '',
-      programType: (student['programType'] as String?) ?? '',
-      status: (student['status'] as String?) ?? '',
-      ticket: data['ticket'] as String,
-    );
-  }
-
-  /// Ties the number to this account. Cancel is simply not calling this.
-  Future<void> acceptClaim(String ticket) async {
-    await _send('POST', '/student/claim/accept', body: {'ticket': ticket});
-  }
-
-  /// Sets the PIN once linked. Changing an existing PIN needs a sign-in
-  /// within the last 5 minutes (403 otherwise).
-  Future<void> setPin(String pin) async {
-    await _send('POST', '/student/pin', body: {'pin': pin});
-  }
-
-  /// A wrong PIN is 401; five wrong ones lock the account for 15 minutes
-  /// (429). On success the Worker sets the `pinUntil` sign-in claim.
-  Future<void> verifyPin(String pin) async {
-    await _send('POST', '/student/pin/verify', body: {'pin': pin});
-  }
-
-  /// Clears the PIN session on the server, so the next sign-in asks for the
-  /// PIN again. Call as the student signs out.
+  /// Ends the session on the server. Call as the student signs out.
   Future<void> endSession() async {
     await _send('POST', '/student/signout');
   }

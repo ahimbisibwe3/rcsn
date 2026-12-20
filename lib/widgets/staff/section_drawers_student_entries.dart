@@ -55,9 +55,6 @@ List<DrawerEntry> _studentEntries(
           if (access.canReenterStudents)
             entry(Icons.login, 'Re-entry', 'reentry',
                 AppRoutes.registrarReentry),
-          if (access.canVerifyStudentAccounts)
-            entry(Icons.how_to_reg, 'Account requests', 'student-requests',
-                AppRoutes.registrarStudentRequests),
           if (access.isRegistrarDuty)
             DrawerEntry(
               icon: Icons.sync_alt,

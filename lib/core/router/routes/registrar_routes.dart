@@ -8,7 +8,6 @@ import '../../../screens/registrar/uhpab/uhpab_screen.dart';
 import '../../../screens/registrar/uhpab/uhpab_sittings_screen.dart';
 import '../../../screens/registrar/uhpab/uhpab_publish_screen.dart';
 import '../../../screens/registrar/reentry/reentry_list_screen.dart';
-import '../../../screens/registrar/student_requests/student_requests_screen.dart';
 import '../../../screens/registrar/reentry/reentry_sheet_screen.dart';
 import '../../../screens/registrar/reentry/student_history_screen.dart';
 import '../../../screens/registrar/discipline/discipline_screen.dart';

@@ -1,10 +1,6 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../data/services/student_topics.dart';
-import '../../../providers/auth_provider.dart';
 import '../../../providers/student_provider.dart';
 import '../../../widgets/common/auth_scaffold.dart';
 import 'student_start_widgets.dart';
@@ -17,11 +13,6 @@ class StudentWelcomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final student = context.watch<StudentProvider>();
-    final uid = context.read<AuthProvider>().firebaseUser?.uid;
-    if (student.isAwaitingVerification && uid != null) {
-      // So the Registrar's decision reaches this phone. Safe to repeat.
-      unawaited(StudentTopics.follow(['user_$uid']));
-    }
     return AuthScaffold(
       title: 'RCSN Student Access',
       child: Column(
@@ -30,31 +21,16 @@ class StudentWelcomeView extends StatelessWidget {
         children: [
           const StartHeading('Welcome to rcsn'),
           const SizedBox(height: 8),
-          if (student.isAwaitingVerification) ...[
-            const Text(
-              'Your account is waiting for the Registrar to verify it.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: student.retry,
-              child: const Text('Check again'),
-            ),
-          ] else ...[
-            Text(
-              student.rejectionReason == null
-                  ? 'To use your student account, link it with the activation code '
-                        'on your admission form.'
-                  : 'The Registrar did not verify your account: '
-                        '${student.rejectionReason}',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: student.startClaim,
-              child: const Text('Link with my activation code'),
-            ),
-          ],
+          const Text(
+            'To use your student account, link it with the activation code '
+            'on your admission form.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: student.startClaim,
+            child: const Text('Link with my activation code'),
+          ),
           const StudentSignOutButton(),
         ],
       ),

@@ -29,7 +29,6 @@ import '../../../data/models/student_entry.dart';
 import '../../../data/repositories/student_directory_repository.dart';
 import '../../../widgets/staff/student_search_bar.dart';
 import 'student_status_dialog.dart';
-import 'student_claims_screen.dart';
 
 part 'student_register_drawer.dart';
 part 'student_admission_fields.dart';
@@ -109,19 +108,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
       appBar: AppBar(
         leading: const DrawerMenuButton(),
         title: const Text('Students'),
-        actions: [
-          if (StaffAccess.of(context).isRegistrar ||
-              StaffAccess.of(context).isPrincipalLevel)
-            IconButton(
-              tooltip: 'Accounts to verify',
-              icon: const Icon(Icons.how_to_reg_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const StudentClaimsScreen(),
-                ),
-              ),
-            ),
-        ],
       ),
       drawer: studentsDrawer(
         context,

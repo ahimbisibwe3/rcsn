@@ -9,20 +9,9 @@ extension StudentProviderShow on StudentProvider {
     notifyListeners();
   }
 
-  int get _nowSeconds => _now().millisecondsSinceEpoch ~/ 1000;
-
-  Future<bool> _pinStillGood() async {
-    try {
-      return (await _pinUntil() ?? 0) > _nowSeconds;
-    } catch (_) {
-      return false;
-    }
-  }
-
   /// Where does this account stand? Asks the server, then picks the step.
   Future<void> _resolve() async {
     final run = ++_run;
-    _preview = null;
     _currentStudent = null;
     _show(StudentStage.checking);
     if (_guardianOfId != null) {
@@ -36,28 +25,10 @@ extension StudentProviderShow on StudentProvider {
     try {
       final status = await _api.status();
       if (run != _run) return;
-      _locked = status.locked;
-      _pending = status.pending;
-      _rejectionReason = status.rejectionReason;
       if (!status.linked) {
-        final request = await _requestState();
-        if (run != _run) return;
-        if (request.isPending) {
-          _show(StudentStage.awaitingRegistrar);
-        } else if (request.isRejected) {
-          _show(
-            StudentStage.claim,
-            error: UnknownFailure(
-              'The Registrar could not verify your details'
-              '${request.reason.isEmpty ? '' : ': ${request.reason}'}. '
-              'Check them and try again, or visit the Registrar.',
-            ),
-          );
-        } else {
-          _show(StudentStage.welcome);
-        }
+        _show(StudentStage.welcome);
       } else {
-        // Linked: there is no PIN any more, so the account is the way in.
+        // Linked: the account is the way in.
         await _enter(run);
       }
     } on StudentAccountFailure catch (e) {
@@ -72,15 +43,6 @@ extension StudentProviderShow on StudentProvider {
     } catch (e) {
       if (run != _run) return;
       _show(StudentStage.error, error: _failure(e));
-    }
-  }
-
-  /// A failed lookup must not block the student: they just see Welcome.
-  Future<ClaimRequestState> _requestState() async {
-    try {
-      return await _api.requestState();
-    } catch (_) {
-      return const ClaimRequestState('none');
     }
   }
 

@@ -81,10 +81,9 @@ extension StudentProviderEnter on StudentProvider {
     _show(StudentStage.claim);
   }
 
-  /// Back to Welcome from the form or the confirm screen. Nothing changes.
+  /// Back to Welcome from the form. Nothing changes.
   void cancelClaim() {
-    if (_stage != StudentStage.claim && _stage != StudentStage.confirm) return;
-    _preview = null;
+    if (_stage != StudentStage.claim) return;
     _show(StudentStage.welcome);
   }
 
@@ -109,30 +108,6 @@ extension StudentProviderEnter on StudentProvider {
       );
       await _refreshToken();
       await _resolve();
-    });
-  }
-
-  /// Checks the three details together. A mismatch gives one generic message
-  /// that never says which part was wrong.
-  Future<void> submitClaim({
-    required String studentNumber,
-    required String fullNames,
-    required String dateOfBirth,
-  }) async {
-    final formatError = StudentNumber.basicError(studentNumber);
-    if (formatError != null) {
-      _lastError = UnknownFailure(formatError);
-      notifyListeners();
-      return;
-    }
-    await _guarded(() async {
-      final preview = await _api.claim(
-        studentNumber: studentNumber.trim(),
-        fullNames: fullNames.trim(),
-        dateOfBirth: dateOfBirth,
-      );
-      _preview = preview;
-      _show(StudentStage.confirm);
     });
   }
 }

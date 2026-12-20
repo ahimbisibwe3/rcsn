@@ -48,6 +48,14 @@ extension StudentAccountSectionLogin on StudentAccountSection {
     return sure == true;
   }
 
+  /// After the Registrar corrected the email on the student's record (for
+  /// example it was disabled), the account's sign-in email follows it.
+  Future<void> _syncEmail(BuildContext context) => _run(
+    context,
+    'The sign-in email now matches the email on the student\u2019s record.',
+    (api) => api.syncRegistrarEmail(studentNumber),
+  );
+
   Future<void> _block(BuildContext context) async {
     final sure = await showDialog<bool>(
       context: context,

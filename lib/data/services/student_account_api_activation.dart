@@ -1,5 +1,14 @@
 part of 'student_account_api.dart';
 
+/// A student's login details: the emails and username on the account, and the
+/// phone the Registrar holds. Never a password or a code.
+typedef StudentLoginDetails = ({
+  String registrarEmail,
+  String aliasEmail,
+  String username,
+  String phone,
+});
+
 /// What issuing a code gives the Registrar: the code (shown once), when it
 /// expires, the single-use link to send and the student's phone on file.
 typedef ActivationIssued = ({
@@ -117,6 +126,37 @@ extension StudentAccountActivationCalls on StudentAccountApi {
     await _send(
       'POST',
       '/student/activation/block',
+      body: {'studentNumber': studentNumber},
+    );
+  }
+
+  Future<StudentLoginDetails> loginDetails() async {
+    final data = await _send('GET', '/student/emails');
+    String field(String k) => (data[k] as String?) ?? '';
+    return (
+      registrarEmail: field('registrarEmail'),
+      aliasEmail: field('aliasEmail'),
+      username: field('username'),
+      phone: field('phone'),
+    );
+  }
+
+  /// One extra sign-in email. The Registrar's email stays; a new one replaces
+  /// an earlier extra one.
+  Future<void> addEmail(String email) async {
+    await _send('POST', '/student/email/add', body: {'email': email});
+  }
+
+  Future<void> removeEmail() async {
+    await _send('POST', '/student/email/remove', body: {});
+  }
+
+  /// Registrar level: after correcting the email on the student's record, the
+  /// account's sign-in email follows it.
+  Future<void> syncRegistrarEmail(String studentNumber) async {
+    await _send(
+      'POST',
+      '/student/email/sync',
       body: {'studentNumber': studentNumber},
     );
   }

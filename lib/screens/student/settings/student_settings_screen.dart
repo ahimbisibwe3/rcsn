@@ -9,6 +9,7 @@ import '../../../core/utils/student_number.dart';
 import '../../../providers/student_provider.dart';
 import '../../../widgets/common/app_error_display.dart';
 import 'settings_section_label.dart';
+import 'student_login_details_screen.dart';
 import 'username_dialog.dart';
 import 'settings_info_row.dart';
 import 'student_photo_card.dart';

@@ -60,3 +60,9 @@ export async function verifyPassword(env, email, password) {
   if (!res.ok) throw new HttpError(503, 'This service is unavailable. Try again.');
   return true;
 }
+
+// Changes the sign-in email. Used when the Registrar has corrected the email
+// on the student's record: the sign-in follows it.
+export async function setEmail(env, uid, email) {
+  await call(env, '/accounts:update', { localId: uid, email, emailVerified: true });
+}

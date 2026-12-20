@@ -28,6 +28,16 @@ extension _SettingsSections on StudentSettingsScreen {
                 label: const Text('Set username'),
                 onPressed: () => _setUsername(context),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.badge_outlined, size: 18),
+                label: const Text('Login details and emails'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const StudentLoginDetailsScreen(),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

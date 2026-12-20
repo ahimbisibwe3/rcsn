@@ -12,6 +12,7 @@ import { createUser, deleteUser } from './auth_admin.js';
 import { checkActivation } from './activation_check.js';
 import { dropLink } from './form_link.js';
 import { json } from './student_account.js';
+import { cleanEmail } from './student_email.js';
 
 export const MIN_PASSWORD = 8;
 
@@ -27,8 +28,20 @@ export async function activate(request, env, tools) {
 
   const create = tools.createUser ?? createUser;
   const remove = tools.deleteUser ?? deleteUser;
-  const email = hiddenEmail(key);
-  const uid = await create(env, { email, password, displayName: student.name });
+  // The email the Registrar holds is the sign-in email; a student with none
+  // (or one already used by another account) gets a hidden address instead.
+  const registrar = cleanEmail((await tools.read(env, `student_contacts/${key}`))?.email);
+  let email = hiddenEmail(key);
+  let uid = null;
+  if (registrar) {
+    try {
+      uid = await create(env, { email: registrar, password, displayName: student.name });
+      email = registrar;
+    } catch (_) {
+      uid = null;
+    }
+  }
+  uid ??= await create(env, { email, password, displayName: student.name });
   const reserved = await tools.createDocument(env, 'student_link_owners', key, {
     uid, linkedAt: new Date(),
   });
@@ -38,7 +51,8 @@ export async function activate(request, env, tools) {
   }
   await tools.writeDocument(env, `student_links/${uid}`, {
     studentId: student.id, studentNumber: student.studentNumber, studentKey: key,
-    loginEmail: email, linkedAt: new Date(),
+    loginEmail: email, ...(email === registrar ? { registrarEmail: registrar } : {}),
+    linkedAt: new Date(),
   });
   await tools.writeDocument(env, `account_kinds/${uid}`, { kind: 'student' });
   await tools.writeDocument(env, `activation_codes/${key}`, {

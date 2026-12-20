@@ -21,6 +21,7 @@ import { resolveLogin, setUsername } from './student_login.js';
 import { linkAccount } from './activation_link.js';
 import { redeemForm } from './form_link.js';
 import { formPage } from './form_page.js';
+import { addEmail, ownEmails, removeEmail, syncRegistrarEmail } from './student_email.js';
 import { guardianSession } from './guardian_session.js';
 
 export function studentRoute(request, env, pathname) {
@@ -34,6 +35,22 @@ export function studentRoute(request, env, pathname) {
   if (pathname === '/student/activate') {
     only('POST');
     return activate(request, env, studentTools);
+  }
+  if (pathname === '/student/emails') {
+    only('GET');
+    return ownEmails(request, env, studentTools);
+  }
+  if (pathname === '/student/email/add') {
+    only('POST');
+    return addEmail(request, env, studentTools);
+  }
+  if (pathname === '/student/email/remove') {
+    only('POST');
+    return removeEmail(request, env, studentTools);
+  }
+  if (pathname === '/student/email/sync') {
+    only('POST');
+    return syncRegistrarEmail(request, env, studentTools);
   }
   if (pathname === '/f') {
     only('GET');

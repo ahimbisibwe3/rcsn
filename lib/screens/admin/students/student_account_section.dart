@@ -14,7 +14,8 @@ part 'student_account_section_code_dialog.dart';
 
 /// The Registrar's and Principal level's controls for a student's sign-in:
 /// issue the one-time activation code for the admission form, reset the
-/// account (new code), block it, or move it to another student number.
+/// account (new code), block it, make the sign-in email follow the email on
+/// the student's record, or move it to another student number.
 class StudentAccountSection extends StatelessWidget {
   final String studentNumber;
   const StudentAccountSection({super.key, required this.studentNumber});

@@ -12,6 +12,7 @@
 import { HttpError } from './common.js';
 import { jsonBody } from './device_common.js';
 import { NUMBER_LIMIT, cleanNumber, countAttempt, hmac, json, signedIn, studentKey } from './student_account.js';
+import { aliasId, cleanEmail } from './student_email.js';
 
 export const USERNAME = /^[a-z0-9.]{4,20}$/;
 
@@ -27,7 +28,13 @@ export async function resolveLogin(request, env, tools) {
   const body = await jsonBody(request);
   const raw = typeof body.identifier === 'string' ? body.identifier.trim() : '';
   if (!raw || raw.length > 120) throw new HttpError(400, 'Enter your username, email or admission number.');
-  if (raw.includes('@')) return json({ email: raw });
+  if (raw.includes('@')) {
+    // An extra email a student added signs in to their account; any other
+    // email is what Firebase already knows.
+    const alias = cleanEmail(raw) ? await tools.read(env, `student_email_aliases/${await aliasId(env, cleanEmail(raw))}`) : null;
+    const viaAlias = alias?.studentKey ? await accountEmail(env, tools, alias.studentKey) : null;
+    return json({ email: viaAlias ?? raw });
+  }
 
   const name = raw.toLowerCase();
   await countAttempt(env, tools, `login_${await hmac(env, 'login', name)}`, NUMBER_LIMIT * 3);

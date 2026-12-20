@@ -1,18 +1,6 @@
 part of 'student_settings_screen.dart';
 
 extension StudentSettingsScreenSignIn on StudentSettingsScreen {
-  Future<void> _setUsername(BuildContext context) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => const UsernameDialog(),
-    );
-    if (saved == true && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Your username was saved.')));
-    }
-  }
-
   Future<void> _confirmSignOut(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,

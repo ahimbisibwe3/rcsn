@@ -23,11 +23,7 @@ extension _SettingsSections on StudentSettingsScreen {
                 style: AppTypography.caption(context),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.person_outline, size: 18),
-                label: const Text('Set username'),
-                onPressed: () => _setUsername(context),
-              ),
+              const UsernameButton(),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 icon: const Icon(Icons.badge_outlined, size: 18),

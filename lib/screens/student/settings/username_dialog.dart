@@ -6,14 +6,15 @@ import '../../../providers/student_provider.dart';
 /// Sets or changes the student's username: 4 to 20 letters, numbers or dots,
 /// unique, and changeable once every 30 days.
 class UsernameDialog extends StatefulWidget {
-  const UsernameDialog({super.key});
+  final String initial;
+  const UsernameDialog({super.key, this.initial = ''});
 
   @override
   State<UsernameDialog> createState() => _UsernameDialogState();
 }
 
 class _UsernameDialogState extends State<UsernameDialog> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.initial);
   bool _busy = false;
   String? _error;
 
@@ -49,7 +50,7 @@ class _UsernameDialogState extends State<UsernameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Username'),
+      title: Text(widget.initial.isEmpty ? 'Set username' : 'Edit username'),
       content: TextField(
         controller: _name,
         autofocus: true,

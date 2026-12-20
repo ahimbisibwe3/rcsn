@@ -21,10 +21,7 @@ extension _StudentFeesScreenStateShow on _StudentFeesScreenState {
   /// The circular of the student's class in its own screen. It counts as one
   /// of the day's lookups.
   Future<void> _showCircular() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    setState(() => _busy = true);
     try {
       final view = await _circulars.forStudent();
       if (!mounted) return;
@@ -38,7 +35,10 @@ extension _StudentFeesScreenStateShow on _StudentFeesScreenState {
         ),
       );
     } on AppFailure catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -103,7 +103,6 @@ class AuthProvider extends ChangeNotifier {
 
   // A parent or guardian's read-only session: the student it is for, from the
   // Worker's custom-token claims. Null for everyone else.
-  String? _guardianOf;
   String? _guardianOfId;
   String _guardianName = '';
 

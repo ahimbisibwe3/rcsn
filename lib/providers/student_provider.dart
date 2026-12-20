@@ -10,7 +10,7 @@ import '../data/services/auth_service.dart';
 import '../data/services/student_account_api.dart';
 import 'auth_provider.dart';
 
-part 'student_provider_student_stage.dart';
+part 'student_provider_steps.dart';
 part 'student_provider_stage.dart';
 part 'student_provider_show.dart';
 part 'student_provider_enter.dart';

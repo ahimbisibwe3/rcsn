@@ -17,7 +17,6 @@ extension AuthRoleSteps on AuthProvider {
     _resolvedRole = null;
     _awaitingRegistration = false;
     _studentAccount = false;
-    _guardianOf = null;
     _guardianOfId = null;
     _guardianName = '';
   }
@@ -93,7 +92,6 @@ extension AuthRoleSteps on AuthProvider {
       final of = claims?['guardianOf'];
       final id = claims?['guardianOfId'];
       if (of is String && of.isNotEmpty && id is String && id.isNotEmpty) {
-        _guardianOf = of;
         _guardianOfId = id;
         final name = claims?['guardianName'];
         _guardianName = name is String ? name.trim() : '';
@@ -102,7 +100,6 @@ extension AuthRoleSteps on AuthProvider {
     } catch (_) {
       // Not a guardian, or the claims cannot be read: an ordinary account.
     }
-    _guardianOf = null;
     _guardianOfId = null;
     _guardianName = '';
     return false;

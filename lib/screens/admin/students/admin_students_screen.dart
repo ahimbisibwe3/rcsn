@@ -56,7 +56,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
   final _prefixController = TextEditingController();
   final _setController = TextEditingController();
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  late final _students = _repository.watchAllStudents();
   late final _intakes = IntakeRepository().watchAll();
 
   /// Intakes open for admission, as last shown on the form.

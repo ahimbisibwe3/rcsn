@@ -6,8 +6,8 @@
     // to can read it, and the Registrar, assistants and Principal level can
     // read and list. student_link_owners/{studentKey}: which account owns a
     // number (one account per number); the same staff read it, nobody else.
-    // student_pins (the PIN hashes) and claim_attempts (the guess counters)
-    // have no rule: apps are denied, like fee_attempts.
+    // claim_attempts (the guess counters) has no rule: apps are denied, like
+    // fee_attempts. Old student_pins and student_claims documents are unused.
 
     match /student_links/{uid} {
       allow get: if request.auth != null

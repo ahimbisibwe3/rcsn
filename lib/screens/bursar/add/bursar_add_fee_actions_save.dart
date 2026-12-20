@@ -20,39 +20,16 @@ extension _BursarAddFeeActionsSave on _BursarAddFeeScreenState {
         final mismatch = await StudentNumberRepository().check(number);
         if (mismatch != null) throw UnknownFailure(mismatch);
       }
-      // Left blank (e.g. for another semester), existing names are kept.
-      final names = [for (final c in _guardians) c.text];
-      final hasNames = names.any((n) => n.trim().isNotEmpty);
-      final String id;
-      try {
-        id = await FeeRepository().create(
-          paymentNumber: _number.text,
-          studentNumber: _studentNumber.text,
-          name: _name.text,
-          programType: _track!,
-          year: _year!,
-          semester: _semester!,
-          tuition: parseUgx(_tuition.text)!,
-          broughtForward: _known ? 0 : (parseUgx(_brought.text) ?? 0),
-        );
-      } on SentForApproval {
-        // The names are proposed as well, then the notice is shown.
-        if (hasNames) {
-          try {
-            await FeeRepository().setGuardians(_number.text, names);
-          } on SentForApproval {
-            // Expected.
-          }
-        }
-        rethrow;
-      }
-      if (hasNames) {
-        try {
-          await FeeRepository().setGuardians(_number.text, names);
-        } on AppFailure {
-          // Saved; detail screen asks for missing names.
-        }
-      }
+      final id = await FeeRepository().create(
+        paymentNumber: _number.text,
+        studentNumber: _studentNumber.text,
+        name: _name.text,
+        programType: _track!,
+        year: _year!,
+        semester: _semester!,
+        tuition: parseUgx(_tuition.text)!,
+        broughtForward: _known ? 0 : (parseUgx(_brought.text) ?? 0),
+      );
       if (mounted) {
         context.pushReplacement(AppRoutes.bursarRecord, extra: id);
       }

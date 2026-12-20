@@ -47,11 +47,6 @@ extension _FeeDetailInfo on _BursarFeeDetailScreenState {
       Text(kTrackDefinitions[fee.programType]?.label ??
           fee.programType.name),
       Text('Year ${fee.year} · Semester ${fee.semester}'),
-      GuardianNames(
-        repository: _repository,
-        paymentNumber: fee.paymentNumber,
-        readOnly: widget.readOnly,
-      ),
     ];
   }
 

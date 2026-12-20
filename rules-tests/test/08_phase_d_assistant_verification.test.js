@@ -31,8 +31,8 @@ describe('Phase D: assistant verification', () => {
   const attendance = (uid) =>
     setDoc(doc(as(uid), 'student_attendance/ABC_1'),
       { studentNumber: 'ABC/1', units: {}, ...stamp(uid) });
-  const guardians = (uid) =>
-    setDoc(doc(as(uid), 'fee_guardians/PN12345'), { names: ['Parent'], ...stamp(uid) });
+  const feeStatus = (uid) =>
+    setDoc(doc(as(uid), 'fee_status/N_ADM_001'), { statuses: { Y1S1: 'cleared' }, ...stamp(uid) });
 
   const proposal = (uid, name, senior, extra = {}) => ({
     senior, type: 'attendance.save', target: 'student_attendance/ABC_1',
@@ -48,24 +48,24 @@ describe('Phase D: assistant verification', () => {
 
   it('assistants write directly while Auto-verify is on or unset', async () => {
     await assertSucceeds(attendance('regasst1'));
-    await assertSucceeds(guardians('bursarasst1'));
+    await assertSucceeds(feeStatus('bursarasst1'));
     await switches({ registrar: true });
     await assertSucceeds(attendance('regasst1'));
-    await assertSucceeds(guardians('bursarasst1'));
+    await assertSucceeds(feeStatus('bursarasst1'));
   });
 
   it('switching Registrar Auto-verify off stops only Registrar assistants', async () => {
     await switches({ registrar: false });
     await assertFails(attendance('regasst1'));
     await assertSucceeds(attendance('registrar1'));
-    await assertSucceeds(guardians('bursarasst1'));
+    await assertSucceeds(feeStatus('bursarasst1'));
     await assertSucceeds(getDoc(doc(as('regasst1'), 'coursework/c1')));
   });
 
   it('switching Bursar Auto-verify off stops only Bursar assistants', async () => {
     await switches({ bursar: false });
-    await assertFails(guardians('bursarasst1'));
-    await assertSucceeds(guardians('bursar1'));
+    await assertFails(feeStatus('bursarasst1'));
+    await assertSucceeds(feeStatus('bursar1'));
     await assertSucceeds(attendance('regasst1'));
     await assertSucceeds(getDoc(doc(as('bursarasst1'), 'fee_numbers/PN12345')));
   });

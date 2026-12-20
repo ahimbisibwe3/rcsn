@@ -45,7 +45,6 @@ const BASE = {
     studentId: 's1', studentNumber: 'JAN26/U028/MCK/001', studentKey: 'JAN26_U028_MCK_001',
   },
   'students/s1': { studentNumber: 'JAN26/U028/MCK/001', name: 'Mary Achieng', status: 'active' },
-  'fee_guardians/PN12345': { names: ['John Okot'] },
   'student_bio/JAN26_U028_MCK_001': {
     dateOfBirth: '2006-03-14', district: 'Gulu', village: 'Pece',
     primarySchool: 'Pece Primary School', secondarySchool: '',

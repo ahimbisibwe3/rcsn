@@ -78,10 +78,6 @@ void main() {
         fee('PN9', '', 'Grace Newcomer', cm, paid: 100000), // no number yet
         fee('PN8', 'ADM/777', 'Hannah Orphan', cn), // no student record
       ],
-      guardians: {
-        'PN1': ['John Okello'],
-        'PN2': ['Mary Mugisha', 'Peter Mugisha'],
-      },
       contacts: {
         'ADM_001': const StudentContact(phone: '0772111222', email: 'anna@example.com'),
         'PN9': const StudentContact(guardianPhone: '0701999888'),
@@ -91,7 +87,7 @@ void main() {
 
   StudentEntry named(String name) => entries.firstWhere((e) => e.name == name);
 
-  group('joining students, fees, parents and contacts', () {
+  group('joining students, fees and contacts', () {
     test('nobody disappears: unmatched fee records stay as their own entry', () {
       expect(entries.length, 8);
       expect(named('Hannah Orphan').student, isNull);
@@ -103,7 +99,6 @@ void main() {
       final anna = named('Anna Okello');
       expect(anna.fees.length, 2);
       expect(anna.paymentNumber, 'PN1');
-      expect(anna.guardians, ['John Okello']);
       expect(anna.contact.phone, '0772111222');
     });
 
@@ -125,9 +120,6 @@ void main() {
     test('blank shows everyone', () => expect(find('  ').length, 8));
     test('by name, in any order', () {
       expect(find('okello anna'), ['Anna Okello']);
-    });
-    test('by parent name', () {
-      expect(find('peter mugisha'), ['Brian Mugisha']);
     });
     test('by payment code', () => expect(find('pn3'), ['Carol Namuli']));
     test('by student number, ignoring punctuation', () {
@@ -262,12 +254,10 @@ void main() {
       final view = StudentEntry.build(
         students: [student('ADM/001', 'Anna Okello', cm, set: 7)],
         fees: const [],
-        guardians: const {},
         contacts: const {},
         feeStatuses: {
           'ADM_001': const FeeSummary(
             statuses: {'Y1S1': 'partlyPaid', 'Y1S2': 'notPaid'},
-            guardians: ['John Okello'],
           ),
         },
       ).single;
@@ -279,8 +269,6 @@ void main() {
         [view],
       );
       expect(StudentListing.withFeeStatus([view], FeeStatus.cleared), isEmpty);
-      // Parent names reach the Registrar through the summary.
-      expect(StudentSearch.matches(view, 'john okello'), isTrue);
     });
 
     test('keys of the summary: bio key of the number, else payment code', () {
@@ -288,13 +276,9 @@ void main() {
         fee('PN1', 'ADM/001', 'Anna', cm, paid: 1000000),
         fee('PN1', 'ADM/001', 'Anna', cm, year: 1, semester: 2),
         fee('PN9', '', 'Grace', cm, paid: 1),
-      ], {
-        'PN1': ['John Okello'],
-      });
+      ]);
       expect(summary['ADM_001']!.statuses, {'Y1S1': 'cleared', 'Y1S2': 'notPaid'});
-      expect(summary['ADM_001']!.guardians, ['John Okello']);
       expect(summary['PN9']!.statuses, {'Y1S1': 'partlyPaid'});
-      expect(summary['PN9']!.guardians, isEmpty);
       expect(FeeStatusSync.paymentOfFeeId('PN12345_Y1S2'), 'PN12345');
     });
   });

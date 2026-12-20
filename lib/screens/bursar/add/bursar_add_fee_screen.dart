@@ -37,7 +37,6 @@ class _BursarAddFeeScreenState extends State<BursarAddFeeScreen> {
       TextEditingController(text: widget.from?.paymentNumber);
   final _tuition = TextEditingController();
   final _brought = TextEditingController();
-  final _guardians = [TextEditingController(), TextEditingController()];
 
   ProgramType? _track;
   int? _year;
@@ -89,9 +88,6 @@ class _BursarAddFeeScreenState extends State<BursarAddFeeScreen> {
     _number.dispose();
     _tuition.dispose();
     _brought.dispose();
-    for (final c in _guardians) {
-      c.dispose();
-    }
     super.dispose();
   }
 

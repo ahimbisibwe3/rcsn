@@ -155,7 +155,6 @@ describe('Phase A: ownership split', () => {
 
   it('the registrar side never sees tuition', async () => {
     await assertFails(getDoc(doc(as('registrar1'), 'student_fees/PN12345_Y1S1')));
-    await assertFails(getDoc(doc(as('registrar1'), 'fee_guardians/PN12345')));
     await assertFails(getDoc(doc(as('regasst1'), 'student_fees/PN12345_Y1S1')));
     await assertFails(getDoc(doc(as('bursar1'), 'coursework/PN12345')));
   });

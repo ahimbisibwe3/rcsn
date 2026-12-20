@@ -14,7 +14,7 @@
 import { HttpError } from './common.js';
 import { jsonBody } from './device_common.js';
 import { cleanNumber, findStudent, hmac, json, studentKey } from './student_account.js';
-import { requireLinkAdmin } from './student_pin.js';
+import { requireLinkAdmin } from './student_unlink.js';
 import { cutOff } from './activation_cut_off.js';
 import { createFormLink } from './form_link.js';
 

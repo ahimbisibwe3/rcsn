@@ -1,43 +1,24 @@
-// Student accounts: a Google or email sign-in tied to one student number and
-// protected by a PIN that only this Worker checks.
+// Student accounts: a Firebase sign-in tied to one student number by an
+// activation code (see activation.js). Shared helpers for the student routes.
 //
-//   GET  /student/status         {linked, pinSet, locked}
-//   POST /student/claim          {studentNumber, fullNames, dateOfBirth}
-//                                -> the student's details and a 10 minute ticket
-//   POST /student/claim/accept   {ticket} -> ties the number to the account
-//   POST /student/pin            {pin} sets the PIN (6 digits); changing it
-//                                needs a sign-in within the last 5 minutes
-//   POST /student/pin/verify     {pin} -> {pinUntil}; also sets the pinUntil
-//                                claim the rules read
-//   POST /student/signout        clears the pinUntil claim, so the next sign-in
-//                                asks for the PIN again
-//   POST /student/unlink         {studentNumber}  Registrar, Principal, Deputy
+//   GET  /student/status    {linked}
+//   POST /student/signout   clears any leftover session claim
+//   POST /student/unlink    {studentNumber}  Registrar, Principal, Deputy
 //
-// Collections, written and read by this Worker only (default-deny blocks apps
-// until the rules phase adds owner reads):
+// Collections, written and read by this Worker only:
 //   student_links/{uid}              studentId, studentNumber, studentKey
 //   student_link_owners/{studentKey} uid (one account per number)
-//   student_pins/{uid}               keyed hash of the PIN
 //   claim_attempts/{key}_{window}    attempts, counted atomically per 15 minutes
 //
 // Secrets: STUDENT_PIN_KEY (`wrangler secret put STUDENT_PIN_KEY`) keys the
-// PIN hashes and claim tickets. Never change it once students have PINs.
+// activation-code hashes and the login lookups. Never change it once students
+// have activated.
 
 import { HttpError } from './common.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
 
-export const UID_LIMIT = 5; // claim attempts per account per window
-
 export const NUMBER_LIMIT = 10; // claim attempts per student number per window
-
-export const PIN_LIMIT = 5; // PIN attempts per account per window
-
-export const TICKET_MS = 10 * 60 * 1000;
-
-export const PIN_SESSION_SECONDS = 12 * 60 * 60;
-
-export const REAUTH_SECONDS = 300;
 
 export const UNLINK_ROLES = ['registrar', 'principal', 'deputyPrincipal'];
 
@@ -105,14 +86,5 @@ export async function findStudent(env, tools, number) {
 export const cleanNumber = (value) =>
   typeof value === 'string' ? value.trim().toUpperCase() : '';
 
-// A ticket proves this account passed the check for this student: a signed
-// payload {studentId, studentKey, expires}, bound to the account.
-export async function ticketFor(env, uid, payload) {
-  const text = btoa(JSON.stringify(payload));
-  return `${text}.${await hmac(env, 'claim-ticket', `${uid}|${text}`)}`;
-}
-
-export { claimCheck, refuseStaff, studentStatus } from './student_ticket.js';
-export { claimAccept, pendingClaims } from './student_claim_accept.js';
-export { decideClaim, linkedAccount, setPin } from './student_claim_decide.js';
-export { endSession, requireLinkAdmin, unlink, verifyPin } from './student_pin.js';
+export { studentStatus } from './student_status.js';
+export { endSession, requireLinkAdmin, unlink } from './student_unlink.js';

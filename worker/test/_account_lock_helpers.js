@@ -91,14 +91,6 @@ const link = (w) => {
   w.store.set(`student_link_owners/${KEY}`, { uid: 'uid-1' });
 };
 
-const answers = {
-  studentNumber: NUMBER,
-  fullNames: 'banda mary anne',
-  dateOfBirth: '2001-05-14',
-  setNumber: 6,
-  guardian: 'John Banda',
-};
-
 const reenter = (w) => {
   w.store.set('students/s1', { ...w.store.get('students/s1'), movedTo: NEXT, movedToId: 's2' });
   w.store.set('students/s2', { name: 'Mary Anne Banda', studentNumber: NEXT });
@@ -119,6 +111,5 @@ export {
   record,
   reset,
   link,
-  answers,
   reenter,
 };

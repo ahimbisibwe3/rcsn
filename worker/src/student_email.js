@@ -18,7 +18,7 @@
 import { HttpError } from './common.js';
 import { jsonBody } from './device_common.js';
 import { hmac, json, signedIn, studentKey, cleanNumber } from './student_account.js';
-import { requireLinkAdmin } from './student_pin.js';
+import { requireLinkAdmin } from './student_unlink.js';
 import { setEmail } from './auth_admin.js';
 
 export const HIDDEN_DOMAIN = '@students.rcsn.invalid';

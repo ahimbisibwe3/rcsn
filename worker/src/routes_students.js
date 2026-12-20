@@ -1,19 +1,11 @@
 // Student account, claim, notice and question routes.
 
 import { HttpError } from './common.js';
-import {
-  pendingClaims,
-  endSession,
-  setPin,
-  studentStatus,
-  unlink,
-  verifyPin,
-} from './student_account.js';
-import { relink, resetPin } from './student_recovery.js';
+import { endSession, studentStatus, unlink } from './student_account.js';
+import { relink } from './student_recovery.js';
 import { sendPush } from './fcm.js';
 import { askQuestion, questionPhoto } from './questions.js';
 import { sendStudentNotice, studentNotices } from './student_notices.js';
-import { ownRequest, waitingRequests } from './student_claim_requests.js';
 import { studentTools } from './route_tools.js';
 import { activate } from './activation_activate.js';
 import { blockAccount, issueActivation } from './activation.js';
@@ -84,25 +76,6 @@ export function studentRoute(request, env, pathname) {
     only('POST');
     return blockAccount(request, env, studentTools);
   }
-  const claimRequestTools = { ...studentTools, sendPush };
-  if (pathname === '/student/claim/request') {
-    // Read only. Asking the Registrar to check details is gone: the activation
-    // code is the only proof of who a student is.
-    only('GET');
-    return ownRequest(request, env, claimRequestTools);
-  }
-  if (pathname === '/student/claim/requests') {
-    only('GET');
-    return waitingRequests(request, env, claimRequestTools);
-  }
-  if (pathname === '/student/pin') {
-    only('POST');
-    return setPin(request, env, studentTools);
-  }
-  if (pathname === '/student/pin/verify') {
-    only('POST');
-    return verifyPin(request, env, studentTools);
-  }
   if (pathname === '/student/signout') {
     only('POST');
     return endSession(request, env, studentTools);
@@ -113,10 +86,6 @@ export function studentRoute(request, env, pathname) {
     }
     only('POST');
     return sendStudentNotice(request, env, { ...studentTools, sendPush });
-  }
-  if (pathname === '/student/claims') {
-    only('GET');
-    return pendingClaims(request, env, studentTools);
   }
   if (pathname === '/student/unlink') {
     only('POST');
@@ -131,10 +100,6 @@ export function studentRoute(request, env, pathname) {
   if (photoOfQuestion) {
     only('GET');
     return questionPhoto(request, env, questionTools, photoOfQuestion[1]);
-  }
-  if (pathname === '/student/pin/reset') {
-    only('POST');
-    return resetPin(request, env, studentTools);
   }
   if (pathname === '/student/relink') {
     only('POST');

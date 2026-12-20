@@ -1,18 +1,16 @@
-// A linked student account after the claim: a forgotten PIN, re-entry under a
-// new number, and the Registrar's corrections.
+// A linked student account: re-entry under a new number and the Registrar's
+// corrections.
 //
-//   POST /student/pin/reset  {studentNumber, fullNames, dateOfBirth,
-//                             setNumber, guardian}
 //   POST /student/relink     {studentNumber, newStudentNumber}  Registrar,
 //                             Principal, Deputy
 
 import { HttpError } from './common.js';
 import { jsonBody } from './device_common.js';
 import { cleanNumber, findStudent, requireLinkAdmin, studentKey } from './student_account.js';
-import { moveSome } from './student_reset_pin.js';
+import { moveSome } from './student_question_move.js';
 
 // The link, with `questionsFrom` listing old keys whose questions are still
-// being moved (finished on the student's next status check or PIN entry).
+// being moved (finished on the student's next status check).
 function saveLink(env, tools, uid, link, questionsFrom) {
   return tools.writeDocument(env, `student_links/${uid}`, {
     studentId: link.studentId,
@@ -99,5 +97,3 @@ export async function relink(request, env, tools) {
   console.log(`student relinked ${fromKey} to ${studentKey(to)} by ${sub}`);
   return Response.json({ relinked: true });
 }
-
-export { resetPin } from './student_reset_pin.js';

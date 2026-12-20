@@ -1,27 +1,10 @@
 import { HttpError } from './common.js';
-import { jsonBody, sameHash } from './device_common.js';
-import { followReentry } from './student_recovery.js';
-import { PIN_LIMIT, UNLINK_ROLES, cleanNumber, countAttempt, counterPath, hmac, json, signedIn, studentKey } from './student_account.js';
-import { linkedAccount, verified } from './student_claim_decide.js';
-
-export async function verifyPin(request, env, tools) {
-  const { sub } = await signedIn(request, env, tools);
-  const body = await jsonBody(request);
-  const link = await linkedAccount(env, tools, sub);
-  await countAttempt(env, tools, `pin_${sub}`, PIN_LIMIT);
-  const record = await tools.read(env, `student_pins/${sub}`);
-  const given = typeof body.pin === 'string' && /^[0-9]{6}$/.test(body.pin)
-    ? await hmac(env, `student-pin:${sub}`, body.pin) : '';
-  if (!record || !sameHash(given, record.hash)) throw new HttpError(401, 'Wrong PIN.');
-  await tools.deleteDocument(env, counterPath(`pin_${sub}`));
-  await followReentry(env, tools, sub, link);
-  return verified(env, tools, sub);
-}
+import { jsonBody } from './device_common.js';
+import { UNLINK_ROLES, cleanNumber, json, signedIn, studentKey } from './student_account.js';
 
 // ---------------------------------------------------------------- Sign-out
 
-// The app calls this as the student signs out. Without it the claim would
-// stay valid for its 12 hours and a new sign-in would skip the PIN.
+// The app calls this as the student signs out; it clears any leftover session claim.
 export async function endSession(request, env, tools) {
   const { sub } = await signedIn(request, env, tools);
   await tools.setPinClaim(env, sub, 0);

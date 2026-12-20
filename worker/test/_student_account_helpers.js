@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { claimAccept, claimCheck, decideClaim, studentKey } from '../src/student_account.js';
+import { studentKey } from '../src/student_account.js';
 
 const env = { FIREBASE_PROJECT_ID: 'test-project', STUDENT_PIN_KEY: 'test-pin-key' };
 
@@ -68,30 +68,12 @@ async function failsWith(promise, status) {
   await assert.rejects(promise, (e) => e.status === status);
 }
 
-const claim = async (w, body = good) => (await claimCheck(post(body), env, w.tools)).json();
-
-const decide = async (w, uid, approve, reason) => {
-  const who = w.state.who;
-  w.state.who = 'reg';
-  try {
-    return await decideClaim(post({ uid, approve, reason }), env, w.tools);
-  } finally {
-    w.state.who = who;
-  }
-};
-
-const link = async (w) => {
-  const { ticket } = await claim(w);
-  return claimAccept(post({ ticket }), env, w.tools);
-};
-
-// A request left waiting by the earlier "Registrar approves every account" step.
-const waitingClaim = (w) => {
-  w.store.set('student_claims/uid-1', {
-    studentId: 's1', studentNumber: NUMBER, studentKey: KEY, name: 'Mary Anne Banda',
-    status: 'pending', requestedAt: new Date(),
+// A student account already tied to its number (what activation leaves behind).
+const link = (w, uid = 'uid-1') => {
+  w.store.set(`student_links/${uid}`, {
+    studentId: 's1', studentNumber: NUMBER, studentKey: KEY, linkedAt: new Date(),
   });
-  w.store.set(`student_link_owners/${KEY}`, { uid: 'uid-1' });
+  w.store.set(`student_link_owners/${KEY}`, { uid });
 };
 
 export {
@@ -105,8 +87,5 @@ export {
   get,
   good,
   failsWith,
-  claim,
-  decide,
   link,
-  waitingClaim,
 };

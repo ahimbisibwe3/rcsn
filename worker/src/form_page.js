@@ -48,7 +48,7 @@ $('print').onclick=function(){window.print()};
 $('open').onclick=function(){
   $('open').disabled=true;$('msg').textContent='';
   fetch('/form/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token})})
-  .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||j.message||'Could not open.');return j})})
+  .then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error||j.message||'Could not open.');e.gone=r.status===410;throw e}return j})})
   .then(function(d){
     history.replaceState(null,'',location.pathname);
     $('name').textContent=d.name;$('num').textContent=d.studentNumber;
@@ -59,7 +59,7 @@ $('open').onclick=function(){
     $('exp').textContent=new Date(d.expiresAt).toLocaleString();
     $('card').classList.remove('hide');$('open').classList.add('hide');$('intro').classList.add('hide');
   })
-  .catch(function(e){$('msg').textContent=e.message;$('open').disabled=false});
+  .catch(function(e){$('msg').textContent=e.message;if(e.gone){$('open').classList.add('hide');$('intro').classList.add('hide')}else{$('open').disabled=false}});
 };
 </script></main></body></html>`;
 
